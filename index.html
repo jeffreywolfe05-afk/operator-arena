@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Operator Arena</title>
+<meta name="claude:search" content="Operator Arena is a browser-based process operator simulator with several maps: Portline, a harbour with seven connected plants, and Kestrel Bay LNG, a liquefied natural gas export plant. Live 3D sites, DCS faceplates, trends, alarms, scored assignments and a 3D equipment library.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070c16;--bg2:#0d1526;--card:#111b2f;--line:#22304d;--ink:#e8eef8;--mute:#93a3bd;--org:#ff6a13;--lng:#5fc4ef;--mono:'IBM Plex Mono',ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+header{position:sticky;top:0;z-index:5;background:rgba(7,12,22,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:62px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:21px;font-stretch:88%;text-decoration:none;letter-spacing:.01em}
+.logo svg{width:32px;height:32px}
+header nav{display:flex;gap:6px}
+header nav a{text-decoration:none;color:var(--mute);font-size:14px;padding:8px 12px;border-radius:8px}
+header nav a:hover{color:#fff;background:#ffffff10}
+.hero{position:relative;overflow:hidden;padding:70px 0 40px}
+.hero:before{content:"";position:absolute;inset:-40% -10% auto -10%;height:120%;background:radial-gradient(60% 50% at 25% 40%,#ff6a1322,transparent 70%),radial-gradient(50% 45% at 80% 30%,#5fc4ef22,transparent 70%);pointer-events:none}
+.hero .wrap{position:relative}
+.kick{font:600 12px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+h1{font-size:clamp(36px,6.4vw,72px);line-height:1.02;font-stretch:82%;font-weight:850;margin:14px 0 16px;max-width:15ch}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,var(--lng));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:#c3cfe2;font-size:clamp(16px,2vw,19px);max-width:44em;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chips span{font:12px var(--mono);color:#c9d6ea;border:1px solid var(--line);background:#0d1526;padding:6px 10px;border-radius:999px}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 0 54px}
+.map{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.map:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 18px 50px -20px var(--c)}
+.map .pic{position:relative;aspect-ratio:16/9;background:#0a1220 center/cover no-repeat;border-bottom:1px solid var(--line)}
+.map .pic:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,16,28,.85))}
+.map .tag{position:absolute;left:14px;top:14px;z-index:1;font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:rgba(7,12,22,.78);border:1px solid var(--c);color:#fff;padding:7px 10px;border-radius:999px}
+.map .best{position:absolute;right:14px;top:14px;z-index:1;font:600 12px/1 var(--mono);background:rgba(7,12,22,.78);border:1px solid var(--line);padding:7px 10px;border-radius:999px;color:#dfe8f6}
+.map .best[hidden]{display:none}
+.map .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
+.map h2{margin:0;font-size:30px;line-height:1.05;font-stretch:85%;font-weight:850}
+.map h2 small{display:block;font:500 13px/1.4 var(--mono);color:var(--c);letter-spacing:.04em;margin-bottom:6px}
+.map p{margin:0;color:#c3cfe2}
+.units{display:flex;flex-wrap:wrap;gap:6px}
+.units span{font:12px var(--mono);padding:4px 8px;border-radius:6px;background:#0b1424;border:1px solid var(--line);color:#c9d6ea}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
+.stats div{background:#0b1424;border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center}
+.stats b{display:block;font:700 20px/1.1 var(--mono);color:#fff}
+.stats i{font-style:normal;font-size:11px;color:var(--mute);letter-spacing:.04em}
+.go{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
+.go .btn{white-space:nowrap;font-weight:750;background:var(--c);color:#06101c;padding:12px 18px;border-radius:10px;font-size:16px}
+.go .lvl{font:12px var(--mono);color:var(--mute)}
+.band{padding:54px 0;border-top:1px solid var(--line)}
+.band.alt{background:var(--bg2)}
+.band h3{font-size:clamp(26px,3.6vw,38px);font-stretch:85%;margin:0 0 10px;line-height:1.1}
+.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
+.feat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.feat b{display:block;font-size:17px;margin:8px 0 6px}
+.feat p{margin:0;color:var(--mute);font-size:14.5px}
+.feat svg{width:34px;height:34px}
+.cmp{width:100%;border-collapse:collapse;margin-top:22px;font-size:15px}
+.cmp th,.cmp td{text-align:left;padding:12px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp th{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.cmp td:first-child{color:var(--mute);width:22%}
+.cmp .p{color:#ffb36b}.cmp .l{color:#9fdcf7}
+.career{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;margin-top:22px}
+.career > div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.career .big{font:700 46px/1 var(--mono);color:#fff}
+.career small{color:var(--mute)}
+.bar{height:8px;border-radius:9px;background:#0b1424;border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--c)}
+footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media (max-width:900px){.maps{grid-template-columns:1fr}.feat{grid-template-columns:1fr 1fr}.career{grid-template-columns:1fr}}
+@media (max-width:560px){.wrap{padding:0 16px}.hero{padding:40px 0 24px}header nav a:not(.cta){display:none}.feat{grid-template-columns:1fr}.stats b{font-size:17px}.map h2{font-size:26px}.map .body{padding:16px}.cmp{font-size:13.5px}.cmp th,.cmp td{padding:10px 6px}.cmp td:first-child{width:28%}.go .lvl{font-size:11px}.go .btn{padding:11px 14px;font-size:15px}}
+header nav a.cta{color:#06101c;background:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#top" aria-label="Operator Arena home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#111b2f" stroke="#2a3a5c"/><rect x="7" y="14" width="5" height="12" rx="1" fill="#fff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff6a13"/><rect x="20" y="11" width="5" height="15" rx="1" fill="#5fc4ef"/></svg>Operator Arena</a>
+  <nav><a href="#maps">Maps</a><a href="#how">How it works</a><a href="#career">Your career</a><a class="cta" href="#maps">Play</a></nav>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="wrap">
+  <div class="kick">Process operator simulator · in your browser</div>
+  <h1>Pick a plant. <em>Take the board.</em></h1>
+  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on the cold side at the LNG plant.</p>
+  <div class="chips"><span>2 maps</span><span>14 process units</span><span>40 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span></div>
+</div></section>
+
+<section id="maps"><div class="wrap maps">
+  <a class="map" href="portline/index.html" style="--c:#ff8a3d" data-map="portline">
+    <div class="pic" style="background-image:url(assets/portline.jpg)"><span class="tag">Map 1 · Harbour</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>Oil, refining and utilities</small>Portline</h2>
+      <p>A busy harbour with seven connected plants. Crude comes off the tanker, is distilled, the sour water and off-gas are treated, the boiler makes steam and power for everyone, and every drop of water leaves through treatment.</p>
+      <div class="units"><span>Tank terminal</span><span>Crude unit</span><span>Sour water</span><span>Gas treating</span><span>Steam &amp; power</span><span>Water treatment</span><span>Oil regeneration</span></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="portline-scn">17</b><i>assignments</i></div><div><b>51</b><i>models</i></div><div><b data-n="portline-done">0</b><i>completed</i></div></div>
+      <div class="go"><span class="lvl">Start here · guided shifts available</span><span class="btn">Enter Portline ›</span></div>
+    </div>
+  </a>
+  <a class="map" href="lng/index.html" style="--c:#5fc4ef" data-map="lng">
+    <div class="pic" style="background-image:url(assets/lng.jpg)"><span class="tag">Map 2 · New</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>Liquefied natural gas export</small>Kestrel Bay LNG</h2>
+      <p>Pipeline gas in, LNG carriers out. Clean and dry the gas, cool it to -162 °C in the main cryogenic exchanger, keep the refrigerant compressors out of surge, manage boil-off in the tanks and load a 174 000 m³ carrier on time.</p>
+      <div class="units"><span>Inlet &amp; slug catcher</span><span>Acid gas &amp; drying</span><span>Liquefaction</span><span>Refrigerant compressors</span><span>LNG storage</span><span>Jetty &amp; loading</span><span>Power &amp; utilities</span></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="lng-scn">23</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="lng-done">0</b><i>completed</i></div></div>
+      <div class="go"><span class="lvl">Harder · cryogenic, fast trips</span><span class="btn">Enter Kestrel Bay ›</span></div>
+    </div>
+  </a>
+</div></section>
+
+<section class="band alt" id="how"><div class="wrap">
+  <h3>The same control room on every map</h3>
+  <p class="lead">Learn the controls once. Every map uses the same screens, so what you learn on the harbour carries straight over to the LNG plant.</p>
+  <div class="feat">
+    <div><svg viewBox="0 0 34 34" fill="none" stroke="#ffb36b" stroke-width="2"><rect x="3" y="6" width="28" height="19" rx="2"/><path d="M8 19l5-6 5 4 7-8"/><path d="M12 30h10"/></svg><b>DCS screens and faceplates</b><p>Grey-when-normal schematics. Change setpoints, switch MAN, AUTO and CASCADE, tune loops, start standby pumps, reset trips.</p></div>
+    <div><svg viewBox="0 0 34 34" fill="none" stroke="#9fdcf7" stroke-width="2"><path d="M4 26l7-9 6 5 6-11 7 6"/><path d="M4 30h26"/></svg><b>Trend workspace</b><p>A dozen charts and as many pens as you like, with pinned key values, alarms and trips on the same page.</p></div>
+    <div><svg viewBox="0 0 34 34" fill="none" stroke="#ffb36b" stroke-width="2"><path d="M17 3l12 7v14l-12 7-12-7V10z"/><path d="M17 3v28M5 10l12 7 12-7"/></svg><b>Live 3D site</b><p>Orbit the whole plant, tap equipment to open its faceplate, and watch flows, flames and ships move with the process.</p></div>
+    <div><svg viewBox="0 0 34 34" fill="none" stroke="#9fdcf7" stroke-width="2"><circle cx="17" cy="17" r="13"/><path d="M11 17l4 4 8-9"/></svg><b>Scored assignments</b><p>Guided start-ups, then faults you have to find yourself. Every shift ends with a debrief and feeds your operator profile.</p></div>
+  </div>
+  <table class="cmp" aria-label="Map comparison">
+    <tr><th></th><th>Portline</th><th>Kestrel Bay LNG</th></tr>
+    <tr><td>What you make</td><td class="p">Refined crude, steam, power, clean water</td><td class="l">LNG at -162 °C, loaded onto carriers</td></tr>
+    <tr><td>Hardest thing</td><td class="p">Keeping seven plants in balance when one upsets</td><td class="l">Keeping the cold box cold while the gas turbines, tanks and ship all move</td></tr>
+    <tr><td>Signature emergency</td><td class="p">Boiler trip with the whole site on steam</td><td class="l">Refrigerant compressor trip and a warm LNG rundown</td></tr>
+    <tr><td>Library highlights</td><td class="p">Fired heater, boiler, vacuum column, clarifier</td><td class="l">Spiral-wound exchanger, full-containment tank, Moss carrier, loading arm</td></tr>
+  </table>
+</div></section>
+
+<section class="band" id="career"><div class="wrap">
+  <h3>Your career</h3>
+  <p class="lead">Saved on this device only. Each map keeps its own operator profile; this is the combined view.</p>
+  <div class="career">
+    <div style="--c:linear-gradient(90deg,#ff6a13,#5fc4ef)"><small>Assignments completed, all maps</small><div class="big" id="cTot">0</div><div class="bar"><i id="cBar" style="width:0"></i></div><small id="cTxt">Start with a guided shift on Portline.</small></div>
+    <div style="--c:#ff8a3d"><small>Portline</small><div class="big" id="cP">–</div><div class="bar"><i id="cPb" style="width:0"></i></div><small id="cPt">Average best score</small></div>
+    <div style="--c:#5fc4ef"><small>Kestrel Bay LNG</small><div class="big" id="cL">–</div><div class="bar"><i id="cLb" style="width:0"></i></div><small id="cLt">Average best score</small></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><b style="color:#fff">Operator Arena</b><br>An original process operator training simulator.</div>
+  <div style="max-width:46em">The plant models are simplified teaching models: the cause and effect is realistic, the numbers are not design data. Never use them to operate a real plant.</div>
+</div></footer>
+
+<script>
+(() => {
+  const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
+  const maps = [{ id: 'portline', key: 'portline.best', n: 17, big: 'cP', bar: 'cPb', txt: 'cPt' }, { id: 'lng', key: 'arena-lng.best', n: 23, big: 'cL', bar: 'cLb', txt: 'cLt' }];
+  let tot = 0, all = 0;
+  for (const m of maps) {
+    const b = read(m.key), v = Object.values(b).filter(x => typeof x === 'number'), done = v.length, avg = done ? Math.round(v.reduce((a, x) => a + x, 0) / done) : null;
+    tot += done; all += m.n;
+    document.querySelector(`[data-n="${m.id}-done"]`).textContent = done;
+    const chip = document.querySelector(`[data-map="${m.id}"] .best`); if (done) { chip.hidden = false; chip.textContent = `★ ${done}/${m.n} · avg ${avg}`; }
+    document.getElementById(m.big).textContent = avg == null ? '–' : avg;
+    document.getElementById(m.bar).style.width = (avg || 0) + '%';
+    document.getElementById(m.txt).textContent = done ? `Average best score over ${done} of ${m.n} assignments` : 'No graded shifts yet';
+  }
+  document.getElementById('cTot').textContent = `${tot}/${all}`;
+  document.getElementById('cBar').style.width = (tot / all * 100) + '%';
+  if (tot) document.getElementById('cTxt').textContent = tot === all ? 'Every assignment on every map. Chief operator.' : `${all - tot} assignments left across both maps.`;
+})();
+</script>
+</body>
+</html>
