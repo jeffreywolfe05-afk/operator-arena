@@ -1,10 +1,10 @@
 /* Portline operator profile: tracks how the player runs the plant, scores it on several metrics, and turns that into insights */
 window.Profile = (() => {
-  const KEY = 'arena-lng.profile';
+  const MK = window.MAPKEY || 'arena-lng', KEY = MK + '.profile';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const best = () => { try { return JSON.parse(localStorage.getItem('arena-lng.best')) || {}; } catch { return {}; } };
+  const best = () => { try { return JSON.parse(localStorage.getItem(MK + '.best')) || {}; } catch { return {}; } };
   const D = Object.assign({ name: 'Operator', since: Date.now(), simSec: 0, sessions: 0, alarms: 0, acks: [], trips: 0, crit: 0, sp: 0, mode: 0, ops: 0, fieldReq: 0, fieldDone: 0, models: {}, lib: {}, explode: 0, cut: 0, night: 0, history: [], days: {} }, load());
   let dirty = false; const save = () => { dirty = true; };
   setInterval(() => { if (dirty) { dirty = false; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } } }, 2000);
@@ -134,11 +134,11 @@ window.Profile = (() => {
     </div>
     <p class="note pfoot">Progress is kept in this browser. <button class="mlink" id="profReset">Reset profile</button></p>`;
     const inp = document.getElementById('profName'); inp.onchange = () => { D.name = inp.value.trim() || 'Operator'; save(); updNav(); root.querySelector('.pav').textContent = initials(D.name); };
-    document.getElementById('profReset').onclick = e => { if (e.target.dataset.sure) { localStorage.removeItem(KEY); localStorage.removeItem('arena-lng.best'); location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase all progress'; } };
+    document.getElementById('profReset').onclick = e => { if (e.target.dataset.sure) { localStorage.removeItem(KEY); localStorage.removeItem(MK + '.best'); location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase all progress'; } };
   }
   function sparkHist() { const h = D.history.slice(0, 12).reverse(); if (h.length < 2) return ''; const W = 300, H = 60, pts = h.map((q, i) => `${(i / (h.length - 1) * W).toFixed(1)},${(H - 6 - q.score / 100 * (H - 12)).toFixed(1)}`).join(' '); return `<svg viewBox="0 0 ${W} ${H}" class="phspark" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#ff8a3d" stroke-width="2"/></svg><p class="note">Score trend, last ${h.length} shifts</p>`; }
   const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'OP';
   function updNav() { try { const X = metrics(); document.querySelectorAll('[data-prof-av]').forEach(e => e.textContent = initials(D.name)); document.querySelectorAll('[data-prof-score]').forEach(e => e.textContent = X.overall); } catch { } }
   setTimeout(updNav, 300); setInterval(updNav, 15000);
-  return { render, shift, metrics, updNav };
+  return { render, shift, metrics, updNav, data: () => D, median };
 })();

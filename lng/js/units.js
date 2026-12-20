@@ -464,9 +464,16 @@
       const s1 = pos(S, 'XV-511'), s2 = pos(S, 'XV-512'), stot = s1 + s2;
       const so = g('FI-601');
       st('FI-508', so);
-      const dL = (oin, sout) => (rd * (ot > 0 ? oin / ot : 0) - so * (stot > 0 ? sout / stot : 0)) / 180000 * 100 / 3600 * dt;
+      const ev = Math.max(0, g('FI-504') - g('FI-604')) / 0.45 / 2; // liquid boiled off, m³/h per tank
+      const dL = (oin, sout) => (rd * (ot > 0 ? oin / ot : 0) - so * (stot > 0 ? sout / stot : 0) - ev) / 180000 * 100 / 3600 * dt;
       const L1 = clamp(u.L1 ?? g('LI-501'), 0, 100) + dL(o1, s1), L2 = clamp(u.L2 ?? g('LI-502'), 0, 100) + dL(o2, s2);
       u.L1 = L1; u.L2 = L2; st('LI-501', L1); st('LI-502', L2);
+      { // balance as the board sees it: accumulation is worked out from the level gauges, so a stuck gauge shows up as a balance gap
+        const Ls = g('LI-501') + g('LI-502'), dInv = u.Lprev == null ? 0 : (Ls - u.Lprev) / 100 * 180000 * 450 / dt * 3600; u.Lprev = Ls; u.accF = (u.accF ?? dInv) + (dInv - (u.accF ?? dInv)) * Math.min(1, dt / 60);
+        PL.bal('tnk', 'in', 'LNG rundown FI-306', g('FI-306') * 1000, 0); PL.bal('tnk', 'in', 'Heat leak into tanks', 0, 2400); PL.bal('tnk', 'in', 'Vapour return from ship FI-604', g('FI-604') * 1000);
+        PL.bal('tnk', 'out', 'Send-out to jetty FI-508', so * 450, 0); PL.bal('tnk', 'out', 'Boil-off to compressors FI-505', g('FI-505') * 1000, g('FI-505') * 1000 * 510 / 3600); PL.bal('tnk', 'out', 'Boil-off to flare FI-506', g('FI-506') * 1000, g('FI-506') * 1000 * 510 / 3600);
+        PL.balAcc('tnk', u.accF, 2400 - (g('FI-505') + g('FI-506')) * 1000 * 510 / 3600);
+      }
       [[L1, 'XV-501', 'T-501'], [L2, 'XV-502', 'T-502']].forEach(([l, xv, t]) => { if (l >= 95 && S.vlv[xv].cmd > 0) { S.vlv[xv].cmd = 0; PL.raise(t + '.LAHH', `${t} independent high-high level: rundown inlet closed`, 1, { unit: 'tnk', trip: true }); } if (l >= 99.5) PL.raise(t + '.OVF', `${t} overfilled into the outer tank`, 1, { unit: 'tnk', crit: true }); });
       const np = nrun(S, 'P-501A', 'P-501B');
       if (np && ((s1 > 0.5 && L1 < 4) || (s2 > 0.5 && L2 < 4))) ['P-501A', 'P-501B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'tank level low-low (pump suction)'));
@@ -726,6 +733,10 @@
   PL.CTRL_ROOM = { id: 'CR', t: 'bld', x: -20, z: -150, w: 30, d: 18, h: 9, col: 0xe8e2d4, label: 'Control room' };
   // map-specific settings read by the shared app
   PL.MAP = {
+    history: {
+      steps: [{ bump: ['FIC-301', -40] }, { bump: ['TIC-305', 1.5], wait: 260 }, { bump: ['PIC-503', 10], wait: 240 }, { undo: true, wait: 400 }],
+      log: [[-1100, 'op', 'Night shift: FIC-301 train feed SP lowered 40 kNm³/h (offshore well test)'], [-1100, 'op', 'Night shift: TIC-305 LNG temperature SP raised 1.5 °C while feed was reduced'], [-950, 'radio', 'Field: cold box walk-round done, casing even, no cold spots'], [-840, 'op', 'Night shift: PIC-503 tank pressure SP raised 10 mbar to save BOG compressor load'], [-600, 'op', 'Night shift: setpoints back to normal']],
+    },
     id: 'lng', name: 'Kestrel Bay LNG', allUnit: 'utl',
     ovsum: [['FI-306', 'LNG production'], ['PI-503', 'Tank pressure'], ['FI-601', 'Loading rate'], ['FI-FLR', 'Flare flow']],
     ovpens: ['FI-101', 'AI-202', 'TI-305', 'XI-405', 'PI-503', 'FI-601', 'JI-702'],

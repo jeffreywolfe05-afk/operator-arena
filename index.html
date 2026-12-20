@@ -62,7 +62,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .cmp th{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .cmp td:first-child{color:var(--mute);width:22%}
 .cmp .p{color:#ffb36b}.cmp .l{color:#9fdcf7}
-.career{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;margin-top:22px}
+.career{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:22px}
 .career > div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .career .big{font:700 46px/1 var(--mono);color:#fff}
 .career small{color:var(--mute)}
@@ -85,8 +85,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 <section class="hero"><div class="wrap">
   <div class="kick">Process operator simulator · in your browser</div>
   <h1>Pick a plant. <em>Take the board.</em></h1>
-  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on the cold side at the LNG plant.</p>
-  <div class="chips"><span>2 maps</span><span>14 process units</span><span>40 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span></div>
+  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on LNG, ammonia, ethylene oxide and green hydrogen.</p>
+  <div class="chips"><span>5 maps</span><span>35 process units</span><span>90 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span><span>Leaderboards and certificates</span><span>Scenario editor</span></div>
 </div></section>
 
 <section id="maps"><div class="wrap maps">
@@ -110,11 +110,41 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <div class="go"><span class="lvl">Harder · cryogenic, fast trips</span><span class="btn">Enter Kestrel Bay ›</span></div>
     </div>
   </a>
+  <a class="map" href="nh3/index.html" style="--c:#e0763a" data-map="nh3">
+    <div class="pic" style="background-image:url(assets/nh3.jpg)"><span class="tag">Map 3 · New</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>Ammonia from natural gas</small>Northgate Ammonia</h2>
+      <p>Make 1,500 tonnes of ammonia a day. Reform methane with steam at 800 °C, add air for nitrogen, strip out the CO₂, compress to 150 bar and push the synthesis loop to equilibrium, then load a refrigerated gas carrier.</p>
+      <div class="units"><span>Desulphurisation</span><span>Reformers</span><span>Shift &amp; CO₂ removal</span><span>Syngas compressor</span><span>Synthesis loop</span><span>Storage &amp; ship</span><span>Steam system</span></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="nh3-scn">17</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="nh3-done">0</b><i>completed</i></div></div>
+      <div class="go"><span class="lvl">Deep chemistry · equilibrium reactors</span><span class="btn">Enter Northgate ›</span></div>
+    </div>
+  </a>
+  <a class="map" href="chem/index.html" style="--c:#d9a13a" data-map="chem">
+    <div class="pic" style="background-image:url(assets/chem.jpg)"><span class="tag">Map 4 · New</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>Ethylene oxide and glycol</small>Halden Chemicals</h2>
+      <p>Mix pure oxygen into ethylene one step from the flammable limit, hold a boiling-water reactor away from runaway, remove CO₂, wash out the EO and turn it into polyester-grade glycol under vacuum.</p>
+      <div class="units"><span>Oxygen mixing</span><span>EO reactor</span><span>Cycle gas &amp; CO₂</span><span>EO recovery</span><span>Glycol reactor</span><span>Evaporation &amp; MEG column</span><span>Utilities &amp; EO storage</span></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="chem-scn">17</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="chem-done">0</b><i>completed</i></div></div>
+      <div class="go"><span class="lvl">Hardest · flammability and runaway</span><span class="btn">Enter Halden ›</span></div>
+    </div>
+  </a>
+  <a class="map" href="h2/index.html" style="--c:#43c29a" data-map="h2">
+    <div class="pic" style="background-image:url(assets/h2.jpg)"><span class="tag">Map 5 · New</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>Green hydrogen from wind and sun</small>Saltmarsh Hydrogen Hub</h2>
+      <p>Follow the wind and the sun with 200 MW of PEM and alkaline electrolysers, keep hydrogen out of the oxygen, purify, compress and store the gas, fill tube trailers and help the grid when frequency drops.</p>
+      <div class="units"><span>Renewables &amp; grid</span><span>PEM electrolyser</span><span>Alkaline electrolyser</span><span>Purification</span><span>Compression</span><span>Storage &amp; dispatch</span><span>Water &amp; cooling</span></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="h2-scn">16</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="h2-done">0</b><i>completed</i></div></div>
+      <div class="go"><span class="lvl">Modern energy · fast power swings</span><span class="btn">Enter Saltmarsh ›</span></div>
+    </div>
+  </a>
 </div></section>
 
 <section class="band alt" id="how"><div class="wrap">
   <h3>The same control room on every map</h3>
-  <p class="lead">Learn the controls once. Every map uses the same screens, so what you learn on the harbour carries straight over to the LNG plant.</p>
+  <p class="lead">Learn the controls once. Every map uses the same screens, so what you learn on the harbour carries straight over to every other plant.</p>
   <div class="feat">
     <div><svg viewBox="0 0 34 34" fill="none" stroke="#ffb36b" stroke-width="2"><rect x="3" y="6" width="28" height="19" rx="2"/><path d="M8 19l5-6 5 4 7-8"/><path d="M12 30h10"/></svg><b>DCS screens and faceplates</b><p>Grey-when-normal schematics. Change setpoints, switch MAN, AUTO and CASCADE, tune loops, start standby pumps, reset trips.</p></div>
     <div><svg viewBox="0 0 34 34" fill="none" stroke="#9fdcf7" stroke-width="2"><path d="M4 26l7-9 6 5 6-11 7 6"/><path d="M4 30h26"/></svg><b>Trend workspace</b><p>A dozen charts and as many pens as you like, with pinned key values, alarms and trips on the same page.</p></div>
@@ -137,6 +167,9 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div style="--c:linear-gradient(90deg,#ff6a13,#5fc4ef)"><small>Assignments completed, all maps</small><div class="big" id="cTot">0</div><div class="bar"><i id="cBar" style="width:0"></i></div><small id="cTxt">Start with a guided shift on Portline.</small></div>
     <div style="--c:#ff8a3d"><small>Portline</small><div class="big" id="cP">–</div><div class="bar"><i id="cPb" style="width:0"></i></div><small id="cPt">Average best score</small></div>
     <div style="--c:#5fc4ef"><small>Kestrel Bay LNG</small><div class="big" id="cL">–</div><div class="bar"><i id="cLb" style="width:0"></i></div><small id="cLt">Average best score</small></div>
+    <div style="--c:#e0763a"><small>Northgate Ammonia</small><div class="big" id="c_nh3">–</div><div class="bar"><i id="c_nh3b" style="width:0"></i></div><small id="c_nh3t">Average best score</small></div>
+    <div style="--c:#d9a13a"><small>Halden Chemicals</small><div class="big" id="c_chem">–</div><div class="bar"><i id="c_chemb" style="width:0"></i></div><small id="c_chemt">Average best score</small></div>
+    <div style="--c:#43c29a"><small>Saltmarsh Hydrogen Hub</small><div class="big" id="c_h2">–</div><div class="bar"><i id="c_h2b" style="width:0"></i></div><small id="c_h2t">Average best score</small></div>
   </div>
 </div></section>
 </main>
@@ -149,7 +182,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 <script>
 (() => {
   const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-  const maps = [{ id: 'portline', key: 'portline.best', n: 17, big: 'cP', bar: 'cPb', txt: 'cPt' }, { id: 'lng', key: 'arena-lng.best', n: 23, big: 'cL', bar: 'cLb', txt: 'cLt' }];
+  const maps = [{ id: 'portline', key: 'portline.best', n: 17, big: 'cP', bar: 'cPb', txt: 'cPt' }, { id: 'lng', key: 'arena-lng.best', n: 23, big: 'cL', bar: 'cLb', txt: 'cLt' }, { id: 'nh3', key: 'arena-nh3.best', n: 17, big: 'c_nh3', bar: 'c_nh3b', txt: 'c_nh3t' }, { id: 'chem', key: 'arena-chem.best', n: 17, big: 'c_chem', bar: 'c_chemb', txt: 'c_chemt' }, { id: 'h2', key: 'arena-h2.best', n: 16, big: 'c_h2', bar: 'c_h2b', txt: 'c_h2t' }];
   let tot = 0, all = 0;
   for (const m of maps) {
     const b = read(m.key), v = Object.values(b).filter(x => typeof x === 'number'), done = v.length, avg = done ? Math.round(v.reduce((a, x) => a + x, 0) / done) : null;
@@ -162,7 +195,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
   }
   document.getElementById('cTot').textContent = `${tot}/${all}`;
   document.getElementById('cBar').style.width = (tot / all * 100) + '%';
-  if (tot) document.getElementById('cTxt').textContent = tot === all ? 'Every assignment on every map. Chief operator.' : `${all - tot} assignments left across both maps.`;
+  if (tot) document.getElementById('cTxt').textContent = tot === all ? 'Every assignment on every map. Chief operator.' : `${all - tot} assignments left across all maps.`;
 })();
 </script>
 </body>

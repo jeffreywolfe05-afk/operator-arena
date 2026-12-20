@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TOUCH = matchMedia('(pointer:coarse)').matches;
-  const store = { get(k, d) { try { const v = localStorage.getItem('arena-lng.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('arena-lng.' + k, JSON.stringify(v)); } catch { } } };
+  const store = { get(k, d) { try { const v = localStorage.getItem((window.MAPKEY || 'arena-lng') + '.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem((window.MAPKEY || 'arena-lng') + '.' + k, JSON.stringify(v)); } catch { } } };
   const { SCN, LIB } = window.CONTENT;
   const S = () => PL.S;
   const UI = { unit: store.get('unit', 'ov'), view: store.get('view', 'sch'), sel: null, pens: [], twin: 600, focusPen: 0, cursor: null, horn: false, run: null, random: false, nextFault: 0 };
@@ -21,7 +21,7 @@
   const tagUnit = id => S().tags[id]?.unit;
 
   // ---------- routing ----------
-  const VIEWS = ['home', 'control', 'trends', 'assignments', 'library', 'profile'];
+  const VIEWS = ['home', 'control', 'trends', 'assignments', 'library', 'profile', ...Object.keys((window.ArenaX && ArenaX.views) || {}).filter(k => $('v-' + k))];
   Scene3D.setNight(!!store.get('night', false));
   if (matchMedia('(pointer:coarse)').matches) { const c = document.querySelector('#heroGl .cap'); if (c) c.textContent = 'Drag to orbit · tap a plant'; }
   if (store.get('night', false)) document.querySelectorAll('[data-night]').forEach(b => b.innerHTML = '☀<span> Day</span>');
@@ -33,11 +33,12 @@
     if (v !== 'library' && !$('mv').hidden) { stopTour(); $('mv').hidden = true; document.body.style.overflow = ''; Models.close(); }
     VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.body.dataset.view = v;
     document.querySelectorAll('.site nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    if (v === 'home') Scene3D.mount($('heroGl'), { spin: true, pitch: 0.4, tour: u => { const c = $('heroGl').querySelector('.cap'); if (c) c.innerHTML = u ? `<b style="color:${u.hue}">●</b> ${esc(u.name)}: ${esc(u.blurb.split('. ')[0])}` : 'The whole site: seven units, one LNG train. Drag to take over the camera.'; }, onPick: id => { const q = S().eq[id]; setUnit(q.unit || 'ov'); select({ k: 'eq', id }); location.hash = 'control'; } });
+    if (v === 'home') Scene3D.mount($('heroGl'), { spin: true, pitch: 0.4, tour: u => { const c = $('heroGl').querySelector('.cap'); if (c) c.innerHTML = u ? `<b style="color:${u.hue}">●</b> ${esc(u.name)}: ${esc(u.blurb.split('. ')[0])}` : 'The whole site: ' + PL.UNITS.length + ' units, ' + esc((PL.MAP && PL.MAP.name) || 'one plant') + '. Drag to take over the camera.'; }, onPick: id => { const q = S().eq[id]; setUnit(q.unit || 'ov'); select({ k: 'eq', id }); location.hash = 'control'; } });
     if (v === 'control') { renderScreen(); }
     if (v === 'trends') renderTrends();
     if (v === 'assignments') renderAssign();
     if (v === 'profile') { scrollTo(0, 0); Profile.render(); }
+    if (window.ArenaX && ArenaX.views[v]) { try { ArenaX.views[v](sub); } catch (e) { console.error(e); } }
     if (v === 'library') { renderLib(); if (sub != null && LIB[+sub] && Models.has(LIB[+sub])) setTimeout(() => openMV(+sub), 0); }
     window.scrollTo(0, 0);
   }
@@ -201,8 +202,8 @@
     sc.querySelectorAll('[data-flow]').forEach(n => { const id = n.dataset.flow, t = S().tags[id], p = S().pmp[id]; n.classList.toggle('on', p ? p.run : t ? t.v > (t.hi - t.lo) * 0.02 : false); });
     const bb = sc.querySelector('[data-bubbles]'); if (bb) bb.style.display = S().pmp['B-606'].run ? '' : 'none';
     sc.querySelectorAll('[data-cvp]').forEach(n => { const v = S().vlv[n.dataset.cvp]; n.textContent = `${n.dataset.cvp} ${v.pos.toFixed(0)}%`; });
-    const b = sc.querySelector('[data-bms]'); if (b && UI.unit === 'oru') { const on = S().u.oru.heat; b.textContent = on ? 'Heater: FIRING' : 'Heater: TRIPPED'; sc.querySelector('[data-flame]').setAttribute('fill', on ? '#ff8a2a' : 'var(--hmi2)'); } else if (b && S().u.utl && !S().u.cdu) { const h = S().u.utl, st = h.heater; b.textContent = (st === 'run' ? 'FIRING' : st === 'purge' ? `PURGE ${Math.ceil(h.purge || 0)} s` : 'TRIPPED'); sc.querySelector('[data-flame]').setAttribute('fill', st === 'run' ? '#ff8a2a' : 'var(--hmi2)'); } else if (b) { const st = S().u.cdu.bms; b.textContent = 'BMS: ' + st.toUpperCase() + (st === 'purge' ? ` ${Math.ceil(S().u.cdu.purge)} s` : ''); sc.querySelector('[data-flame]').setAttribute('fill', st === 'fire' ? '#ff8a2a' : st === 'pilot' ? '#ffd28a' : 'var(--hmi2)'); }
-    const bo = sc.querySelector('[data-boiler]'); if (bo) bo.textContent = 'Boiler: ' + S().u.utl.boiler.toUpperCase();
+    const b = sc.querySelector('[data-bms]'); if (b && UI.unit === 'oru') { const on = S().u.oru.heat; b.textContent = on ? 'Heater: FIRING' : 'Heater: TRIPPED'; sc.querySelector('[data-flame]').setAttribute('fill', on ? '#ff8a2a' : 'var(--hmi2)'); } else if (b && PL.MAP && PL.MAP.bms) { const r = PL.MAP.bms(S()); b.textContent = r[0]; sc.querySelector('[data-flame]').setAttribute('fill', r[1] ? '#ff8a2a' : 'var(--hmi2)'); } else if (b && S().u.utl && S().u.utl.heater != null && !S().u.cdu) { const h = S().u.utl, st = h.heater; b.textContent = (st === 'run' ? 'FIRING' : st === 'purge' ? `PURGE ${Math.ceil(h.purge || 0)} s` : 'TRIPPED'); sc.querySelector('[data-flame]').setAttribute('fill', st === 'run' ? '#ff8a2a' : 'var(--hmi2)'); } else if (b) { const st = S().u.cdu.bms; b.textContent = 'BMS: ' + st.toUpperCase() + (st === 'purge' ? ` ${Math.ceil(S().u.cdu.purge)} s` : ''); sc.querySelector('[data-flame]').setAttribute('fill', st === 'fire' ? '#ff8a2a' : st === 'pilot' ? '#ffd28a' : 'var(--hmi2)'); }
+    const bo = sc.querySelector('[data-boiler]'); if (bo && S().u.utl && S().u.utl.boiler) bo.textContent = 'Boiler: ' + S().u.utl.boiler.toUpperCase();
   }
   function markSel() { $('screen').querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); if (UI.sel) $('screen').querySelectorAll(`[data-k="${UI.sel.k}"][data-id="${UI.sel.id}"]`).forEach(n => n.classList.add('sel')); }
 
@@ -234,13 +235,17 @@
     const a = t.alm || {};
     return `<div class="bar"><i style="width:${pc(t.v)}%"></i>${['h', 'l'].map(k => a[k] != null ? `<u style="left:${pc(a[k])}%"></u>` : '').join('')}${['hh', 'll'].map(k => a[k] != null ? `<u class="c" style="left:${pc(a[k])}%"></u>` : '').join('')}${extra}</div>`;
   }
+  function atText(c) { if (c.at) { const n = c.at.sw.length; return `Relay test running: ${n} of 7 switches, ${Math.round(S().t - c.at.t0)} s. Keep the plant steady.`; } if (c.atRes?.fail) return 'Last auto-tune found no clean oscillation (the process is too slow or too noisy). Tune by hand.'; return c.atRes ? 'Auto-tune result below. Tyreus-Luyben is gentler than Ziegler-Nichols.' : 'Not tuned automatically yet.'; }
+  function stepText(c) { const k = c.stepT; if (!k) return 'none yet'; return `overshoot ${Math.max(0, k.peak - 100).toFixed(0)} %, ${k.settled != null ? 'settled in ' + Math.round(k.settled) + ' s' : 'settling…'}`; }
+  function vcurve(v) { const P = [], cur = PL.vchar(v, v.pos); for (const ch of ['lin', 'eq', 'qo']) { let d = ''; for (let x = 0; x <= 100; x += 4) d += (x ? 'L' : 'M') + (10 + x * 1.8) + ' ' + (110 - PL.vchar(Object.assign({}, v, { char: ch, leak: 0 }), x) * 100); P.push(`<path d="${d}" fill="none" stroke="${ch === v.char ? '#5fc4ef' : 'var(--hmiline)'}" stroke-width="${ch === v.char ? 2.5 : 1}"/>`); } return `<svg viewBox="0 0 200 124" class="vcv" aria-label="Valve characteristic"><rect x="10" y="10" width="180" height="100" fill="none" stroke="var(--hmiline)"/>${P.join('')}<circle cx="${10 + v.pos * 1.8}" cy="${110 - cur * 100}" r="4.5" fill="#ff8a3d"/><text x="12" y="121" style="font-size:9px" fill="var(--hmiink)">0 % open</text><text x="188" y="121" text-anchor="end" style="font-size:9px" fill="var(--hmiink)">100 %</text><text x="14" y="21" style="font-size:9px" fill="var(--hmiink)">flow</text></svg>`; }
+  function balPanel(u) { const b = S().bal[u]; if (!b) return ''; const sum = o => Object.values(o).reduce((a, [m, e]) => [a[0] + m, a[1] + e], [0, 0]); const [mi, ei] = sum(b.in), [mo, eo] = sum(b.out); const cl = mi > 0 ? (mo + b.acc) / mi * 100 : 100; const row = ([n, [m, e]]) => `<tr><td>${esc(n)}</td><td>${(m / 1000).toFixed(1)}</td><td>${(e / 1000).toFixed(1)}</td></tr>`; return `<div class="balp"><h5>Mass and energy balance · ${esc(PL.U[u].name)}</h5><table><tr><th></th><th>t/h</th><th>MW</th></tr><tr class="bh"><td colspan="3">In</td></tr>${Object.entries(b.in).map(row).join('')}<tr class="bh"><td colspan="3">Out</td></tr>${Object.entries(b.out).map(row).join('')}<tr class="bh"><td>Accumulation</td><td>${(b.acc / 1000).toFixed(1)}</td><td>${(b.accE / 1000).toFixed(1)}</td></tr><tr class="bt"><td>Mass closure</td><td colspan="2">${cl.toFixed(1)} %</td></tr><tr class="bt"><td>Energy in − out</td><td colspan="2">${((ei - eo - b.accE) / 1000).toFixed(1)} MW</td></tr></table><p class="note">Out plus accumulation should equal in. A gap means a leak, a meter error, or a stream you are not seeing.</p></div>`; }
   function renderFP(force) {
     const fp = $('fp');
     const sg = fpSig();
     if (!force && (sg === UI.fpSig || (fp.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') || fp.querySelector('details[open]'))) { updFPLive(); return; }
     UI.fpSig = sg;
     const s = UI.sel; let h = '';
-    $('fpPanel').classList.toggle('empty', !s); if (!s) { $('fpTitle').textContent = 'Faceplate'; fp.innerHTML = `<p class="note">${TOUCH ? 'Tap' : 'Click'} any value, controller, pump, valve or vessel on the screen to open its faceplate. In 3D, ${TOUCH ? 'tap' : 'click'} equipment.</p>`; return; }
+    $('fpPanel').classList.toggle('empty', !s); if (!s) { $('fpTitle').textContent = 'Faceplate'; fp.innerHTML = `<p class="note">${TOUCH ? 'Tap' : 'Click'} any value, controller, pump, valve or vessel on the screen to open its faceplate. In 3D, ${TOUCH ? 'tap' : 'click'} equipment.</p>${UI.unit && UI.unit !== 'ov' ? balPanel(UI.unit) : ''}`; return; }
     if (s.k === 'ctl') {
       const c = S().ctl[s.id], t = S().tags[c.pv], d = t.dec, man = c.mode === 'MAN';
       $('fpTitle').innerHTML = `<span class="fpid">${c.id}</span> <span class="fpds">${esc(c.desc)}</span>`;
@@ -250,7 +255,14 @@
       <div class="row"><span>SP</span><input id="fpSp" inputmode="decimal" value="${c.sp.toFixed(d)}" ${c.mode === 'CAS' ? 'disabled' : ''} aria-label="Setpoint"><button data-act="sp">Set</button><button data-act="nud" data-w="sp" data-d="-1" aria-label="Lower setpoint">−</button><button data-act="nud" data-w="sp" data-d="1" aria-label="Raise setpoint">+</button></div>
       <div class="row"><span>OP</span>${man ? `<input id="fpOp" inputmode="decimal" value="${c.op.toFixed(1)}" aria-label="Output">` : `<code class="opro" data-live="op4">${c.op.toFixed(1)} %</code>`}${man ? `<button data-act="op">Set</button><button data-act="nud" data-w="op" data-d="-1" aria-label="Lower output">−</button><button data-act="nud" data-w="op" data-d="1" aria-label="Raise output">+</button>` : '<span class="opnote">Set by the controller in AUTO</span>'}</div>
       <div class="note">Output <span data-live="op">${c.op.toFixed(1)}</span> %${c.out ? ` to ${c.out} (actual <span data-live="vp">${S().vlv[c.out].pos.toFixed(1)}</span> %)` : ''}</div><div class="bar" title="Controller output"><i data-live="opbar" style="width:${c.op}%"></i></div>${man ? '<div class="note">In MAN you set the output; the setpoint tracks the measurement.</div>' : ''}
-      <details class="tune"><summary>Tuning <span class="note">Kp ${c.kp} · Ti ${c.ti} s</span></summary><div class="row"><span>Kp</span><input id="fpKp" value="${c.kp}" inputmode="decimal" aria-label="Gain"><span style="width:auto">Ti s</span><input id="fpTi" value="${c.ti}" inputmode="decimal" aria-label="Integral time"></div><div class="row"><button data-act="tune">Apply tuning</button></div><div class="note">${c.dir > 0 ? 'Reverse acting: output rises when PV is below SP.' : 'Direct acting: output rises when PV is above SP.'} Range ${t.lo} to ${t.hi} ${t.eu}.</div></details>
+      <details class="tune"><summary>Tuning and loop health <span class="note">Kp ${c.kp} · Ti ${c.ti} s${c.td ? ' · Td ' + c.td + ' s' : ''}</span></summary>
+        <div class="row"><span>Kp</span><input id="fpKp" value="${c.kp}" inputmode="decimal" aria-label="Gain"><span style="width:auto">Ti s</span><input id="fpTi" value="${c.ti}" inputmode="decimal" aria-label="Integral time"><span style="width:auto">Td s</span><input id="fpTd" value="${c.td}" inputmode="decimal" aria-label="Derivative time"></div>
+        <div class="row"><button data-act="tune">Apply tuning</button><button data-act="tune0">Restore design tuning</button></div>
+        <div class="row"><button data-act="atune" class="${c.at ? 'on' : ''}">${c.at ? 'Cancel auto-tune' : 'Relay auto-tune'}</button></div>
+        <div class="note" data-live="atst">${atText(c)}</div>
+        ${c.atRes && !c.atRes.fail ? `<table class="atr"><tr><td>Ultimate gain Ku</td><td>${c.atRes.ku}</td></tr><tr><td>Ultimate period Pu</td><td>${c.atRes.pu} s</td></tr></table><div class="row"><button data-act="atap" data-r="tl">Use Tyreus-Luyben PI (Kp ${c.atRes.tl.kp}, Ti ${c.atRes.tl.ti})</button><button data-act="atap" data-r="zn">Use Ziegler-Nichols PI (Kp ${c.atRes.zn.kp}, Ti ${c.atRes.zn.ti})</button><button data-act="atap" data-r="pid">Use ZN PID (Td ${c.atRes.pid.td})</button></div>` : ''}
+        <table class="lph"><tr><td>Error, last 10 min (IAE)</td><td data-live="iae">${(c.iae / 60).toFixed(1)} %·min</td></tr><tr><td>Last setpoint step</td><td data-live="stp">${stepText(c)}</td></tr></table>
+        <div class="note">${c.dir > 0 ? 'Reverse acting: output rises when PV is below SP.' : 'Direct acting: output rises when PV is above SP.'} Range ${t.lo} to ${t.hi} ${t.eu}. Velocity-form PID, derivative on the measurement (filtered), output limits ${c.olo} to ${c.ohi} %. The relay test swings the output ±5 % around its current value and measures the oscillation it causes.</div></details>
       <div class="row"><button data-act="trend" data-id="${c.pv}" style="flex:1 1 100%">Trend ${c.id} (PV ${c.pv})</button></div>`;
     } else if (s.k === 'tag') {
       const t = S().tags[s.id]; const c = ctlOfPv(s.id); $('fpTitle').innerHTML = `<span class="fpid">${t.id}</span> <span class="fpds">${esc(t.desc)}</span>`;
@@ -269,20 +281,21 @@
       ${p.id === 'SP-1' ? '<p class="note">The ship\'s crew run these pumps on your request over the radio.</p>' : ''}`;
     } else if (s.k === 'vlv') {
       const v = S().vlv[s.id]; $('fpTitle').innerHTML = `<span class="fpid">${v.id}</span> <span class="fpds">${esc(v.desc)}</span>`;
-      h = `<div class="big"><span data-live="vpos">${v.pos.toFixed(0)}</span><small>% open</small></div><div class="bar"><i data-live="vbar" style="width:${v.pos}%"></i></div><div class="note">Full stroke takes ${v.stroke} s.</div>
+      h = `<div class="big"><span data-live="vpos">${v.pos.toFixed(0)}</span><small>% open</small></div><div class="bar"><i data-live="vbar" style="width:${v.pos}%"></i></div><div class="note">Full stroke takes ${v.stroke} s.${v.cv ? ` Cv ${v.cv}.` : ''}${v.stic ? ` Sticks: needs a ${v.stic} % change before it moves.` : ''}</div>${v.kind === 'cv' || /^[FLPT]V-/.test(v.id) ? `<details class="tune"><summary>Valve trim and characteristic <span class="note">${{ lin: 'linear', eq: 'equal percentage', qo: 'quick opening' }[v.char]}</span></summary>${vcurve(v)}<div class="row">${[['lin', 'Linear'], ['eq', 'Equal %'], ['qo', 'Quick opening']].map(([k, n]) => `<button data-act="vchar" data-c="${k}" class="${v.char === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="note">Flow now <b data-live="vfl">${(PL.vchar(v, v.pos) * 100).toFixed(0)}</b> % of capacity. Equal-percentage trim gives about the same loop gain across the range when the valve takes most of the pressure drop; linear suits a valve that takes only a little of it. Changing trim changes the loop gain: retune after.</div></details>` : ''}
       <div class="row"><button data-act="open">Open</button><button data-act="close">Close</button></div><div class="note">Commanded: <b data-live="vcmd">${v.cmd > 50 ? 'OPEN' : 'CLOSED'}</b></div>`;
     } else if (s.k === 'eq') {
       const q = S().eq[s.id]; $('fpTitle').textContent = 'Equipment';
       const u = PL.U[q.unit]; const acts = (u?.eqActions || {})[q.id] || [];
       const jobs = Object.values(S().field).filter(f => f.at === q.id);
       const pumps = [q.p, q.p2].filter(Boolean);
-      h = `<div class="id">${esc(q.label)}</div><div class="note">${u ? u.name : 'Site'}${q.id === 'H-201' ? ` · burner management: <b data-live="bms">${S().u.cdu.bms.toUpperCase()}</b>` : ''}${q.id === 'B-501' ? ` · boiler: <b>${S().u.utl.boiler.toUpperCase()}</b>` : ''}</div>
+      h = `<div class="id">${esc(q.label)}</div><div class="note">${u ? u.name : 'Site'}${q.id === 'H-201' && S().u.cdu ? ` · burner management: <b data-live="bms">${S().u.cdu.bms.toUpperCase()}</b>` : ''}${q.id === 'B-501' ? ` · boiler: <b>${S().u.utl.boiler.toUpperCase()}</b>` : ''}</div>
       ${q.tags?.length ? `<table>${q.tags.map(t => `<tr data-act="sel" data-k="tag" data-id="${t}" style="cursor:pointer"><td>${t} ${esc(S().tags[t].desc)}</td><td data-livet="${t}" class="${almState(t) ? 'alm' : ''}">${fmtv(t)}</td></tr>`).join('')}</table>` : ''}
       ${pumps.length || q.sel ? `<div class="row">${pumps.map(p => `<button data-act="sel" data-k="pmp" data-id="${p}">${p}</button>`).join('')}${q.sel ? `<button data-act="sel" data-k="${q.sel.k}" data-id="${q.sel.id}">${q.sel.id}</button>` : ''}</div>` : ''}
       ${acts.length ? `<div class="row">${acts.map((a, i) => `<button data-act="eqa" data-i="${i}" class="pri">${esc(a.label)}</button>`).join('')}</div>` : ''}
       ${jobs.length ? `<div class="note" style="margin-top:4px">Field tasks:</div>${jobs.map(f => jobRow(f)).join('')}` : ''}`;
     }
-    fp.innerHTML = h;
+    const wasOpen = UI.fpSigPrev === sg ? [...fp.querySelectorAll("details[open]")].length : 0; UI.fpSigPrev = sg;
+    fp.innerHTML = h; if (wasOpen) fp.querySelectorAll("details.tune").forEach(d => d.open = true);
   }
   function fpSig() {
     const s = UI.sel; if (!s) return '';
@@ -295,10 +308,12 @@
     return '';
   }
   function updFPLive() {
-    const s = UI.sel, fp = $('fp'); if (!s) return;
+    const s = UI.sel, fp = $('fp'); if (!s) { const bp = fp.querySelector('.balp'); if (bp && UI.unit && S().bal[UI.unit]) bp.outerHTML = balPanel(UI.unit); return; }
     const set = (k, v) => { const n = fp.querySelector(`[data-live="${k}"]`); if (n) n.textContent = v; };
     if (s.k === 'ctl') { const c = S().ctl[s.id], t = S().tags[c.pv]; set('pv', t.v.toFixed(t.dec)); set('op', c.op.toFixed(1)); set('op4', c.op.toFixed(1) + ' %'); if (c.out) set('vp', S().vlv[c.out].pos.toFixed(1)); const b = fp.querySelector('[data-live="opbar"]'); if (b) b.style.width = c.op + '%'; const pc = v => PL.clamp((v - t.lo) / (t.hi - t.lo) * 100, 0, 100); const h = (k, v) => { const n = fp.querySelector(`[data-live="${k}"]`); if (n) n.style.height = v + '%'; }; h('vpv', pc(t.v)); h('vsp', pc(c.sp)); h('vop', c.op); { const mk = fp.querySelector('[data-live="vspm"]'); if (mk) mk.style.bottom = pc(c.sp) + '%'; } set('pv2', t.v.toFixed(t.dec)); set('op2', c.op.toFixed(0) + '%'); }
     if (s.k === 'tag') { const t = S().tags[s.id]; set('pv', t.v.toFixed(t.dec)); }
+    if (s.k === 'ctl') { const c = S().ctl[s.id]; set('atst', atText(c)); set('iae', (c.iae / 60).toFixed(1) + ' %·min'); set('stp', stepText(c)); if (c.atRes && !c.atDone && !c.at) { c.atDone = true; renderFP(true); } if (c.at) c.atDone = false; }
+    if (s.k === 'vlv') { const v = S().vlv[s.id]; set('vfl', (PL.vchar(v, v.pos) * 100).toFixed(0)); }
     fp.querySelectorAll('[data-livet]').forEach(n => n.textContent = fmtv(n.dataset.livet));
   }
   function jobRow(f) {
@@ -318,7 +333,10 @@
       if (a === 'sp') { const v = num('fpSp'); if (v != null) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); } }
       if (a === 'op') { const v = num('fpOp'); if (v != null) c.op = PL.clamp(v, 0, 100); }
       if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && c.mode !== 'CAS') { c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (c.mode === 'MAN') c.sp = t.v; } if (b.dataset.w === 'op') c.op = PL.clamp(c.op + d, 0, 100); }
-      if (a === 'tune') { const kp = num('fpKp'), ti = num('fpTi'); if (kp > 0) c.kp = kp; if (ti > 0) c.ti = ti; c.e1 = null; toast(`${c.id} tuning: Kp ${c.kp}, Ti ${c.ti} s`); }
+      if (a === 'tune') { const kp = num('fpKp'), ti = num('fpTi'), td = num('fpTd'); if (kp > 0) c.kp = kp; if (ti > 0) c.ti = ti; if (td != null && td >= 0) c.td = td; c.e1 = null; PL.log('op', `${c.id} tuning Kp ${c.kp} Ti ${c.ti} Td ${c.td}`); toast(`${c.id} tuning: Kp ${c.kp}, Ti ${c.ti} s, Td ${c.td} s`); }
+      if (a === 'tune0') { c.kp = c.kp0; c.ti = c.ti0; c.td = c.td0; c.e1 = null; toast(`${c.id} back to design tuning`); }
+      if (a === 'atune') { const r = PL.autotune(c.id); if (r) toast(r); }
+      if (a === 'atap') { const r = c.atRes[b.dataset.r]; c.kp = r.kp; c.ti = r.ti; c.td = r.td || 0; c.e1 = null; PL.log('op', `${c.id} auto-tune applied: Kp ${c.kp} Ti ${c.ti} Td ${c.td}`); toast(`${c.id}: Kp ${c.kp}, Ti ${c.ti} s${c.td ? ', Td ' + c.td + ' s' : ''}`); }
     }
     if (s.k === 'pmp') {
       const p = S().pmp[s.id];
@@ -327,6 +345,7 @@
       if (a === 'reset') { const r = PL.resetPump(p.id); if (r) toast(r); }
       if (a === 'auto') { p.auto = !p.auto; PL.log('op', `${p.id} auto-start ${p.auto ? 'on' : 'off'}`); }
     }
+    if (s.k === 'vlv' && a === 'vchar') { const v = S().vlv[s.id]; v.char = b.dataset.c; PL.log('op', `${v.id} trim changed to ${b.dataset.c}`); }
     if (s.k === 'vlv') { const v = S().vlv[s.id]; if (a === 'open') { v.cmd = 100; PL.log('op', `${v.id} open command`); } if (a === 'close') { v.cmd = 0; PL.log('op', `${v.id} close command`); } }
     if (s.k === 'eq' && a === 'eqa') { const q = S().eq[s.id]; const r = PL.U[q.unit].eqActions[q.id][+b.dataset.i].fn(S()); toast(r); }
     renderFP(true); updScreen();
@@ -430,6 +449,7 @@
     const cats = [['all', 'All'], ...PL.UNITS.map(u => [u.id, u.name]), ['ov', 'Whole site']];
     $('afilter').innerHTML = `<div class="fpr"><button class="pri" data-free="0">▶ Free play</button><button class="blue" data-free="1">▶ <span class="dl">Free play with random faults</span><span class="pl">Random faults</span></button></div><span class="fsep" aria-hidden="true"></span><div class="fch">` + cats.map(([k, n]) => `<button data-f="${k}" aria-pressed="${afl === k}">${n}</button>`).join('') + '</div>';
     $('acards').innerHTML = SCN.filter(s => afl === 'all' || s.unit === afl).map(s => { const u = PL.U[s.unit]; const b = best[s.id]; return `<article class="acard" style="--c:${u ? u.hue : '#1546c8'}"><div class="meta"><span>${u ? u.name : 'Whole site'}</span><span class="dots" aria-label="Difficulty ${s.level} of 3">${'●'.repeat(s.level)}${'○'.repeat(3 - s.level)}</span><span>${s.guided ? 'Guided' : 'Unguided'}</span><span>${Math.round(s.limit / 60)} min</span></div><h3>${esc(s.title)}</h3><p>${esc(s.brief)}</p>${s.brief.length>120?'<button class="amore" data-amore>Read full brief</button>':''}<div class="row arow"><span class="meta">${b != null ? `<span class="best">Best score ${b}</span>` : '<span>Not played yet</span>'}</span><button class="pri" data-start="${s.id}">Start</button></div></article>`; }).join('');
+    document.dispatchEvent(new CustomEvent('arena:assign', { detail: { filter: afl } }));
   }
   $('afilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { afl = b.dataset.f; renderAssign(); return; } const f = e.target.closest('[data-free]'); if (f) freePlay(f.dataset.free === '1'); });
   $('acards').addEventListener('click', e => { const b = e.target.closest('[data-start]'); if (b) startScn(SCN.find(s => s.id === b.dataset.start)); });
@@ -474,13 +494,15 @@
     if (s.t < 60) { pen.push(['Finished before the shift really started', score]); score = 0; }
     const mainFail = r.st[0] === 'bad'; if (mainFail && score > 40) { pen.push(['Main objective missed: score capped at 40', score - 40]); score = 40; }
     if (s.t < 60) { S().paused = true; updSpeed(); modal(`<p class="note">${esc(d.title)} · ${PL.clock(s.t)} of simulated time</p><div class="score ug">Ungraded</div><p>Too short to grade. Run the shift for at least a minute of plant time before you finish, so there is something to score.</p><div class="mbtns"><button class="pri" data-m="stay">Continue shift</button><button data-m="retry">Start over</button></div><button class="mlink" data-m="list">All assignments</button>`); return; }
-    const best = store.get('best', {}); if (best[d.id] == null || score > best[d.id]) { best[d.id] = score; store.set('best', best); } try { Profile.shift(d, score, pen); } catch (e) { }
+    const prevBest = store.get('best', {})[d.id];
+    if (!d.custom) { const best = store.get('best', {}); if (best[d.id] == null || score > best[d.id]) { best[d.id] = score; store.set('best', best); } } if (!r.sent) try { Profile.shift(d, score, pen); } catch (e) { }
     S().paused = true; updSpeed();
     modal(`<p class="note">${esc(d.title)} · ${PL.clock(s.t)} of simulated time</p><div class="score" style="color:${score >= 75 ? '#3ecf6e' : score >= 50 ? '#f2c200' : '#ff6a5a'}">${score}<small> / 100</small></div><p class="grade" style="color:${score >= 75 ? '#3ecf6e' : score >= 50 ? '#f2c200' : '#ff6a5a'}">${score >= 90 ? 'Clean shift' : score >= 75 ? 'Good shift' : score >= 50 ? 'Pass' : 'Not yet'}</p><p>${s.t < 60 ? 'Too short to grade. Run the shift for at least a minute of plant time.' : mainFail ? 'The main job did not get done. Everything else counts for less when that happens: read the first objective below.' : score >= 90 ? 'Clean shift. That\'s how it\'s done.' : score >= 50 ? 'The plant survived. A few things to tighten up.' : 'The plant got away from you this time. Read why below and try again.'}${s.t < 60 ? '' : score === 0 && ok ? ` <b>Why zero:</b> you met ${ok} of ${d.obj.length} objectives, but the deductions below took the rest.` : ''}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px"><button class="pri" data-m="retry">Try again</button><button data-m="stay">Continue shift</button></div>
       ${replaySvg(d)}
       <h3>Objectives</h3><ul class="deb">${d.obj.map((o, i) => `<li><b>${r.st[i] === 'ok' ? '✓' : '✗'} ${esc(o.t)}</b><br><span class="note">${esc(o.why)}</span></li>`).join('')}</ul>
       ${pen.length ? `<h3>Deductions</h3><ul class="deb">${pen.map(p => `<li>${esc(p[0])}: −${p[1]}</li>`).join('')}</ul>` : ''}
       <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="pri" data-m="retry">Try again</button><button class="blue" data-m="list">All assignments</button></div>`);
+    document.dispatchEvent(new CustomEvent('arena:result', { detail: { def: d, score, pen: pen.slice(), st: r.st.slice(), t: s.t, stats: Object.assign({}, s.stats), hint: !!r.hint, prevBest, mainFail, repeat: !!r.sent } })); r.sent = true;
   }
   function replaySvg(d) {
     if (S().t < 30) return '<h3>Replay of your shift</h3><p class="note">The shift was too short to replay: run it for at least 30 simulated seconds.</p>';
@@ -522,6 +544,7 @@
     if (m === 'ps-save') { saveLayout(); $('modal').classList.remove('on'); return; }
     if (m === 'cancel' || (!b && ($('pkl') || $('pedit') || $('psave')))) { $('modal').classList.remove('on'); return; }
     $('modal').classList.remove('on');
+    if (m && m.startsWith('x-') && window.ArenaX && ArenaX.modal) { ArenaX.modal(m, b); return; }
     if (m === 'retry') startScn(UI.run.def);
     else if (m === 'list') { UI.run = null; renderScn(); location.hash = 'assignments'; }
     else { UI.run = null; renderScn(); S().paused = false; updSpeed(); }
@@ -784,6 +807,9 @@
     updScreen(); renderFP(false); updCrew(); renderRadio(); updTabs(); drawTrend();
     if (almDirty) { renderAlarms(); almDirty = false; } else document.querySelectorAll('[data-avt]').forEach(n => n.textContent = fmtv(n.dataset.avt));
   }
+
+  // ---------- platform hooks (engine/net.js, platform.js, editor.js, crew.js, analytics.js) ----------
+  window.APP = { startScn, freePlay, store, toast, modal, esc, renderAssign, setUnit, beep, get run() { return UI.run; }, endRun() { UI.run = null; renderScn(); }, almDirty() { almDirty = true; }, closeModal() { $('modal').classList.remove('on'); } };
 
   // ---------- boot ----------
   renderHome(); renderTabs(); setUnit(UI.unit); renderFP(true); renderCrew(); renderAlarms(); renderScn();

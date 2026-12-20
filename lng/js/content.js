@@ -1564,3 +1564,14 @@ window.CONTENT = (() => {
   ];
   return { SCN, LIB };
 })();
+
+// Where the generic equipment types are used at Kestrel Bay LNG.
+window.MAP_LIB_AT = LIB => {
+  const AT = {
+    'Pressure safety valve': ['tnk', 'inl', 'liq'], 'Gate valve': ['inl', 'jty'], 'Check valve': ['agr', 'utl'],
+    'Butterfly valve': ['mrc'], 'Orifice flow meter': ['inl', 'liq'], 'Knock-out drum': ['utl', 'tnk'], 'Gas turbine': ['utl', 'mrc'], 'Pig launcher': ['inl'], 'Three-phase separator': ['inl']
+  };
+  const TAGS = { 'Air-cooled exchanger (fin-fan)': [['mrc', 'eq', 'E-404']], 'Knock-out drum': [['utl', 'eq', 'D-708']], 'Gas turbine': [['utl', 'eq', 'GTG-701'], ['mrc', 'eq', 'K-401']], 'Concept: inside a distillation tray': [['liq', 'eq', 'C-303'], ['agr', 'eq', 'C-201']], 'Concept: the feedback control loop': [['liq', 'ctl', 'TIC-305'], ['tnk', 'ctl', 'PIC-503']], 'Concept: pump cavitation': [['tnk', 'pmp', 'P-501A'], ['agr', 'pmp', 'P-203A']] };
+  for (const l of LIB) if (TAGS[l.n]) l.at = TAGS[l.n];
+  for (const l of LIB) if (AT[l.n] && !(l.at && l.at.length)) l.at = AT[l.n].map(u => [u, 'u', '']);
+};

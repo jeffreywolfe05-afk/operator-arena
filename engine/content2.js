@@ -29,13 +29,5 @@
     { n: 'Concept: pump cavitation', c: 'Concepts', s: 'cav', sum: 'Why a pump sounds like it is pumping gravel, and what it does to the impeller.', how: 'If the pressure at the impeller eye falls below the vapour pressure, bubbles form. They collapse violently as the pressure rises, pitting the metal. The margin is NPSH: available must exceed required.', watch: 'Noisy pumps, erratic discharge pressure and amps, and a low suction vessel level.', wrong: 'Throttling on the suction side, a blocked strainer, hot liquid near its boiling point, and running far beyond the design flow.' }
   );
 })();
-// Where the generic equipment types are used at Kestrel Bay LNG.
-(() => {
-  const AT = {
-    'Pressure safety valve': ['tnk', 'inl', 'liq'], 'Gate valve': ['inl', 'jty'], 'Check valve': ['agr', 'utl'],
-    'Butterfly valve': ['mrc'], 'Orifice flow meter': ['inl', 'liq'], 'Knock-out drum': ['utl', 'tnk'], 'Gas turbine': ['utl', 'mrc'], 'Pig launcher': ['inl'], 'Three-phase separator': ['inl']
-  };
-  const TAGS = { 'Air-cooled exchanger (fin-fan)': [['mrc', 'eq', 'E-404']], 'Knock-out drum': [['utl', 'eq', 'D-708']], 'Gas turbine': [['utl', 'eq', 'GTG-701'], ['mrc', 'eq', 'K-401']], 'Concept: inside a distillation tray': [['liq', 'eq', 'C-303'], ['agr', 'eq', 'C-201']], 'Concept: the feedback control loop': [['liq', 'ctl', 'TIC-305'], ['tnk', 'ctl', 'PIC-503']], 'Concept: pump cavitation': [['tnk', 'pmp', 'P-501A'], ['agr', 'pmp', 'P-203A']] };
-  for (const l of window.CONTENT.LIB) if (TAGS[l.n]) l.at = TAGS[l.n];
-  for (const l of window.CONTENT.LIB) if (AT[l.n] && !(l.at && l.at.length)) l.at = AT[l.n].map(u => [u, 'u', '']);
-})();
+// Each map links the generic entries to its own equipment.
+if (window.MAP_LIB_AT) try { window.MAP_LIB_AT(window.CONTENT.LIB); } catch (e) { console.error(e); }

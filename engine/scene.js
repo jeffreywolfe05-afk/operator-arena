@@ -213,7 +213,7 @@ window.Scene3D = (() => {
         const dmp = cyl(2.3, 2.3, 1, stl); dmp.position.set(m.x, m.h + 14, m.z); scene.add(dmp);
         const pd = new THREE.MeshBasicMaterial({ color: 0x1a0c06 }); for (const yy of [m.h * 0.25, m.h * 0.6]) for (const sx of [-1, 1]) { const d = box(0.3, 1.2, 1.2, pd); d.position.set(m.x + sx * (m.w / 2 + 0.1), yy, m.z); scene.add(d); NT.win && NT.win.length >= 0 && (d.userData.peep = 1); }
         const pl = box(m.w + 4, 0.6, m.d + 4, M(0x8a8680)); pl.position.set(m.x, 0.6, m.z); scene.add(pl); }
-      anim.push(t => { const f = m.glow ? ((PL.S.u.oru ? PL.S.u.oru.heat : PL.S.u.utl?.heater === 'run') ? PL.clamp(g(m.glow) / m.gmax, 0, 1.2) : 0) : PL.S.u.cdu?.bms === 'fire' ? PL.clamp(g('TI-201') / 360, 0, 1.2) : PL.S.u.cdu?.bms === 'pilot' ? 0.15 : 0; glow.material.color.setRGB(0.12 + 0.5 * f * (0.92 + 0.08 * Math.sin(t * 9)), 0.06 + 0.2 * f, 0.03).convertSRGBToLinear(); });
+      anim.push(t => { const f = m.glow ? ((m.on ? m.on(PL.S) : PL.S.u.oru ? PL.S.u.oru.heat : PL.S.u.utl?.heater === 'run') ? PL.clamp(g(m.glow) / m.gmax, 0, 1.2) : 0) : PL.S.u.cdu?.bms === 'fire' ? PL.clamp(g('TI-201') / 360, 0, 1.2) : PL.S.u.cdu?.bms === 'pilot' ? 0.15 : 0; glow.material.color.setRGB(0.12 + 0.5 * f * (0.92 + 0.08 * Math.sin(t * 9)), 0.06 + 0.2 * f, 0.03).convertSRGBToLinear(); });
       top = m.h + 38;
     } else if (m.t === 'flare') {
       const st = cyl(1, 1.6, m.h, M(0x8a9096, { roughness: 0.5, metalness: 0.4 })); st.position.set(m.x, m.h / 2, m.z); add(st, m.id); for (let b = 0; b < 4; b++) { const bd = cyl(1.12, 1.12, 3, M(b % 2 ? 0xf2f0ea : 0xc0392b), 14); bd.position.set(m.x, m.h - 1.5 - b * 3, m.z); scene.add(bd); }
@@ -275,7 +275,7 @@ window.Scene3D = (() => {
       grp.position.set(m.x, 0, m.z);
       grp.children.forEach(c => { c.userData.eq = m.id; clickables.push(c); });
       scene.add(grp);
-      anim.push(t => { const cargo = g('TT-SHIP'); grp.position.y = -6 + (1 - cargo / 12000) * 7 + Math.sin(t * 0.7) * 0.3; grp.rotation.x = Math.sin(t * 0.5) * 0.004; });
+      anim.push(t => { const cargo = g(m.cargo || 'TT-SHIP'); grp.position.y = -6 + (1 - cargo / (m.cap || 12000)) * 7 + Math.sin(t * 0.7) * 0.3; grp.rotation.x = Math.sin(t * 0.5) * 0.004; });
       top = 40;
     } else if (m.t === 'jetty') {
       const j = box(14, 2, 60, M(0x8a8a84)); j.position.set(m.x, 1, m.z + 5); add(j, m.id);
