@@ -66,7 +66,7 @@ window.ArenaX = (() => {
     RT.lastBox = null;
     const kind = k => objs.map((o, i) => [o, d.st[i]]).filter(([o]) => o.k === k);
     const keep = kind('keep'), reach = kind('reach');
-    const x = { f: objs.filter((o, i) => d.st[i] === 'bad').map(o => o.t).slice(0, 6), a: RT.acks.slice(0, 40), fr: RT.fr, fd: Object.keys(PL.S.done || {}).length - RT.fd0, rg: RT.roger.slice(0, 20), al: d.stats.alarms || 0, tr: d.stats.trips || 0, cr: d.stats.crit || 0, h: d.hint ? 1 : 0, kp: [keep.filter(q => q[1] === 'ok').length, keep.length], rc: [reach.filter(q => q[1] === 'ok').length, reach.length], mf: d.mainFail ? 1 : 0 };
+    const x = { f: objs.filter((o, i) => d.st[i] === 'bad').map(o => o.t).slice(0, 6), a: RT.acks.slice(0, 40), fr: RT.fr, fd: Object.keys(PL.S.done || {}).length - RT.fd0, rg: RT.roger.slice(0, 20), al: d.stats.alarms || 0, tr: d.stats.trips || 0, cr: d.stats.crit || 0, h: d.hint ? 1 : 0, kp: [keep.filter(q => q[1] === 'ok').length, keep.length], rc: [reach.filter(q => q[1] === 'ok').length, reach.length], mf: d.mainFail ? 1 : 0, dc: d.calls || [0, 0] };
     const entry = { map: MAP, scn: def.id, title: def.title, unit: def.unit, score: d.score, time: Math.round(d.t), limit: def.limit, safety: safetyOf(d.stats), level: def.level || 1, x, meta: { level: def.level, limit: def.limit, title: def.title } };
     if (def.custom) entry.custom = 1;
     emit('pre-submit', entry);

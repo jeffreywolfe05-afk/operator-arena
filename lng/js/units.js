@@ -355,7 +355,7 @@
       u.filt = Math.min(1.6, u.filt + u.filtRate * dt);
       const aux = S.pmp['P-407B'];
       if (aux.auto && !aux.run && g('PI-407') < 1.6) { aux.run = true; PL.log('sys', 'P-407B auxiliary lube oil pump auto-started on low oil pressure.'); }
-      st('PI-407', lag(g('PI-407'), Math.max(0, (K.run ? 2.4 - u.filt : 0.1) + (aux.run ? 0.75 : 0)), 5, dt));
+      st('PI-407', lag(g('PI-407'), Math.max(0, (K.run ? 2.4 - u.filt : 0.1) + (aux.run ? (K.run ? 0.75 : 1.8) : 0)), 5, dt));
       if (K.run && g('PI-407') < 1.2) PL.tripPump('K-401', 'lube oil pressure low-low');
       // MR compressor: flow, power, speed
       const Q = K.run ? g('FI-309') + 1100 * pos(S, 'FV-404') : 0;
@@ -369,12 +369,13 @@
       if (K.run && g('TI-402') > 600) PL.tripPump('K-401', 'GT-401 exhaust temperature high-high');
       const sm = K.run ? (g('FI-404') - 1350) / 1500 * 100 : 30;
       st('XI-405', sm);
-      if (K.run && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
+      u.kOn = K.run ? (u.kOn || 0) + dt : 0; // the first seconds of a start run on recycle, below the surge line
+      if (K.run && u.kOn > 12 && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
         u.surge.push(S.t); u.surge = u.surge.filter(x => S.t - x < 120);
         PL.raise('K-401.SURGE', 'K-401 surge cycle detected', 1, { unit: 'mrc' }); st('VI-406', 14);
         if (u.surge.length >= 3) PL.tripPump('K-401', 'repeated surge');
       }
-      st('VI-406', lag(g('VI-406'), K.run ? 2.4 + Math.max(0, 8 - sm) * 0.35 : 0, 6, dt));
+      st('VI-406', lag(g('VI-406'), K.run ? 2.4 + (u.kOn > 12 ? Math.max(0, 8 - sm) * 0.35 : 0) : 0, 6, dt));
       if (K.run && g('VI-406') > 11) PL.tripPump('K-401', 'vibration high-high');
       K.load = g('FI-404') / 2000;
       // propane string

@@ -29,7 +29,7 @@
   document.querySelector('.site nav').addEventListener('click', () => { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); });
   function route() {
     const [h, sub] = location.hash.slice(1).split('/'); const v = VIEWS.includes(h) ? h : 'home';
-    if (route.last && route.last !== v) { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); } route.last = v;
+    if (route.last && route.last !== v && !(v === 'control' && UI.mk === 'brief')) { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); } route.last = v;
     if (v !== 'library' && !$('mv').hidden) { stopTour(); $('mv').hidden = true; document.body.style.overflow = ''; Models.close(); }
     VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.body.dataset.view = v;
     document.querySelectorAll('.site nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -263,7 +263,7 @@
     } else if (s.k === 'vlv') {
       const v = S().vlv[s.id]; $('fpTitle').innerHTML = `<span class="fpid">${v.id}</span> <span class="fpds">${esc(v.desc)}</span>`;
       h = `<div class="big"><span data-live="vpos">${v.pos.toFixed(0)}</span><small>% open</small></div><div class="bar"><i data-live="vbar" style="width:${v.pos}%"></i></div><div class="note">Full stroke takes ${v.stroke} s.</div>
-      <div class="row"><button data-act="open">Open</button><button data-act="close">Close</button></div><div class="note">Commanded: <b data-live="vcmd">${v.cmd > 50 ? 'OPEN' : 'CLOSED'}</b></div>`;
+      <div class="row"><button data-act="open">Open</button><button data-act="close">Close</button></div>${handSet(v) ? `<div class="row">${[-10, -5, -1, 1, 5, 10].map(d => `<button data-act="vset" data-d="${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</div>` : ''}<div class="note">Commanded: <b data-live="vcmd">${vcmdText(v)}</b></div>`;
     } else if (s.k === 'eq') {
       const q = S().eq[s.id]; $('fpTitle').textContent = 'Equipment';
       const u = PL.U[q.unit]; const acts = (u?.eqActions || {})[q.id] || [];
@@ -294,6 +294,7 @@
     if (s.k === 'tag') { const t = S().tags[s.id]; set('pv', t.v.toFixed(t.dec)); }
     fp.querySelectorAll('[data-livet]').forEach(n => n.textContent = fmtv(n.dataset.livet));
   }
+  const handSet = v => v.kind !== 'xv' && !/^XV/.test(v.id) && !Object.values(S().ctl).some(c => c.out === v.id), vcmdText = v => handSet(v) ? v.cmd.toFixed(0) + ' %' : v.cmd > 50 ? 'OPEN' : 'CLOSED';
   function jobRow(f) {
     const j = PL.jobOf(f.id), d = S().done[f.id];
     return `<div class="job${j ? ' run' : ''}"><span>${esc(f.label)}${d != null && !j ? ' <small class="ok">✓ done ' + PL.clock(d) + '</small>' : ''}</span>${j ? `<span class="jprog"><i style="width:${(1 - j.left / j.tot) * 100}%"></i><b>${PL.clock(Math.ceil(j.left)).slice(3)}</b></span>` : `<button data-act="send" data-f="${f.id}"${d != null ? ' class="again"' : ''}>${d != null ? 'Repeat' : 'Request'}</button>`}</div>`;
@@ -309,8 +310,8 @@
       const c = S().ctl[s.id], t = S().tags[c.pv];
       if (a === 'mode') { PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
       if (a === 'sp') { const v = num('fpSp'); if (v != null) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); } }
-      if (a === 'op') { const v = num('fpOp'); if (v != null) c.op = PL.clamp(v, 0, 100); }
-      if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && c.mode !== 'CAS') { c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (c.mode === 'MAN') c.sp = t.v; } if (b.dataset.w === 'op') c.op = PL.clamp(c.op + d, 0, 100); }
+      if (a === 'op') { const v = num('fpOp'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); } }
+      if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && c.mode !== 'CAS') { c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (c.mode === 'MAN') c.sp = t.v; } if (b.dataset.w === 'op') c.op = PL.clamp(c.op + d, 0, 100); clearTimeout(UI.opT); const w = b.dataset.w, now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', w === 'op' ? `${c.id} output ${c.op.toFixed(0)} %` : `${c.id} setpoint ${c.sp.toFixed(t.dec)}`); }, 900); }
       if (a === 'tune') { const kp = num('fpKp'), ti = num('fpTi'); if (kp > 0) c.kp = kp; if (ti > 0) c.ti = ti; c.e1 = null; toast(`${c.id} tuning: Kp ${c.kp}, Ti ${c.ti} s`); }
     }
     if (s.k === 'pmp') {
@@ -320,8 +321,9 @@
       if (a === 'reset') { const r = PL.resetPump(p.id); if (r) toast(r); }
       if (a === 'auto') { p.auto = !p.auto; PL.log('op', `${p.id} auto-start ${p.auto ? 'on' : 'off'}`); }
     }
+    if (s.k === 'vlv' && a === 'vset') { const v = S().vlv[s.id]; v.cmd = PL.clamp(Math.round(v.cmd) + +b.dataset.d, 0, 100); clearTimeout(UI.opT); const now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', `${v.id} set to ${v.cmd} %`); }, 900); }
     if (s.k === 'vlv') { const v = S().vlv[s.id]; if (a === 'open') { v.cmd = 100; PL.log('op', `${v.id} open command`); } if (a === 'close') { v.cmd = 0; PL.log('op', `${v.id} close command`); } }
-    if (s.k === 'eq' && a === 'eqa') { const q = S().eq[s.id]; const r = PL.U[q.unit].eqActions[q.id][+b.dataset.i].fn(S()); toast(r); }
+    if (s.k === 'eq' && a === 'eqa') { const q = S().eq[s.id]; const x = PL.U[q.unit].eqActions[q.id][+b.dataset.i], n = S().log.length, r = x.fn(S()); if (S().log.length === n) PL.log('op', x.label); toast(r); }
     renderFP(true); updScreen();
   }
   $('fp').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b); });
@@ -329,6 +331,11 @@
 
   // ---------- crew ----------
   function renderCrew() {
+    if (UI.run && UI.run.calls && !UI.allJobs) { // an assignment is played from the board: the outside crew works on its own clock
+      const w = UI.run.crew.filter(c => !c.done), act = S().jobs || [];
+      $('crew').innerHTML = `<div class="jdone">${w.length && UI.run.evT.length ? w.map(c => `<b>${esc(S().field[c.id]?.label || 'Repair')}</b>: about ${Math.max(1, Math.ceil((c.t - S().t) / 60))} min to go.`).join('<br>') : act.length ? act.map(j => `<b>${esc(j.f.label)}</b>: under way.`).join('<br>') : 'You can finish this assignment from the board. When a repair is needed, the outside crew goes by itself and reports on the radio log below.'}</div><button class="morejobs" data-alljobs="1">Show field tasks anyway</button>`;
+      $('crewNote').textContent = 'on their own clock'; UI.jobSig = S().jobs.map(j => j.f.id).join(); return;
+    }
     const js = Object.values(S().field).filter(f => UI.unit === 'ov' || f.unit === UI.unit), act = js.filter(f => PL.jobOf(f.id)), rest = js.filter(f => !PL.jobOf(f.id));
     const lim = innerWidth <= 700 && !UI.allJobs && document.body.dataset.cpane !== 'crew' && rest.length > 6 ? 5 : 99; const nd = Object.keys(S().done || {}).length;
     $('crew').innerHTML = `<div class="jobs">${act.concat(rest.slice(0, lim)).map(jobRow).join('')}</div>${rest.length > lim ? `<button class="morejobs" data-alljobs="1">Show all ${js.length} field tasks</button>` : ''}<div class="jdone">${nd ? `<b>${nd}</b> field task${nd > 1 ? 's' : ''} done this shift. Results appear in the radio log below.` : 'Field tasks take a few minutes of plant time. Results come back on the radio log below.'}</div>`;
@@ -416,13 +423,13 @@
   // ---------- assignments ----------
   let afl = 'all';
   function renderAssign() {
-    const best = store.get('best', {});
+    const best = store.get('best', {}), weak = store.get('weak', {});
     { const played = SCN.filter(x => best[x.id] != null), pts = played.reduce((a, x) => a + best[x.id], 0), pc = pts / (SCN.length * 100), clean = played.filter(x => best[x.id] >= 90).length;
-      const ranks = [[0, 1, 'Trainee operator'], [0.15, 2, 'Outside operator'], [0.35, 3, 'Panel operator'], [0.6, 4, 'Senior panel operator'], [0.85, 5, 'Shift supervisor']]; const rk = ranks.filter(r => pc >= r[0]).pop(), nx = ranks.find(r => r[0] > pc);
+      const ranks = [[0, 1, 'Trainee operator'], [0.15, 2, 'Console operator'], [0.35, 3, 'Panel operator'], [0.6, 4, 'Senior panel operator'], [0.85, 5, 'Shift supervisor']]; const rk = ranks.filter(r => pc >= r[0]).pop(), nx = ranks.find(r => r[0] > pc);
       $('aprog').innerHTML = `<span class="rank" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 3 42 10v13c0 11-8 19-18 22C14 42 6 34 6 23V10z" fill="#1b2a44" stroke="#ff8a3d" stroke-width="2.5"/>${[...Array(5)].map((_, i) => `<rect x="${12 + i * 5}" y="${30 - i * 3.5}" width="3.4" height="${6 + i * 3.5}" rx="1" fill="${i < rk[1] ? '#ff8a3d' : '#34476a'}"/>`).join('')}</svg></span><h3>${rk[2]}</h3><div class="bar" role="progressbar" aria-valuenow="${Math.round(pc * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${(pc * 100).toFixed(1)}%"></i></div><p class="rstats"><span><b>${played.length}/${SCN.length}</b> played</span><span><b>${clean}</b> clean shifts</span><span><b>${Math.round(pts)}/${SCN.length * 100}</b> points</span></p><p class="rnext">${nx ? `${Math.ceil(nx[0] * SCN.length * 100 - pts)} points to ${nx[2]}` : 'Top rank reached'}</p>`; }
-    const cats = [['all', 'All'], ...PL.UNITS.map(u => [u.id, u.name]), ['ov', 'Whole site']];
+    const cats = [['all', 'All'], ['board', 'Board scenarios'], ...PL.UNITS.map(u => [u.id, u.name]), ['ov', 'Whole site']];
     $('afilter').innerHTML = `<div class="fpr"><button class="pri" data-free="0">▶ Free play</button><button class="blue" data-free="1">▶ <span class="dl">Free play with random faults</span><span class="pl">Random faults</span></button></div><span class="fsep" aria-hidden="true"></span><div class="fch">` + cats.map(([k, n]) => `<button data-f="${k}" aria-pressed="${afl === k}">${n}</button>`).join('') + '</div>';
-    $('acards').innerHTML = SCN.filter(s => afl === 'all' || s.unit === afl).map(s => { const u = PL.U[s.unit]; const b = best[s.id]; return `<article class="acard" style="--c:${u ? u.hue : '#1546c8'}"><div class="meta"><span>${u ? u.name : 'Whole site'}</span><span class="dots" aria-label="Difficulty ${s.level} of 3">${'●'.repeat(s.level)}${'○'.repeat(3 - s.level)}</span><span>${s.guided ? 'Guided' : 'Unguided'}</span><span>${Math.round(s.limit / 60)} min</span></div><h3>${esc(s.title)}</h3><p>${esc(s.brief)}</p>${s.brief.length>120?'<button class="amore" data-amore>Read full brief</button>':''}<div class="row arow"><span class="meta">${b != null ? `<span class="best">Best score ${b}</span>` : '<span>Not played yet</span>'}</span><button class="pri" data-start="${s.id}">Start</button></div></article>`; }).join('');
+    $('acards').innerHTML = SCN.filter(s => afl === 'all' || (afl === 'board' ? s.board : s.unit === afl)).map(s => { const u = PL.U[s.unit]; const b = best[s.id]; return `<article class="acard" style="--c:${u ? u.hue : '#1546c8'}"><div class="meta"><span>${u ? u.name : 'Whole site'}</span><span class="dots" aria-label="Difficulty ${s.level} of 3">${'●'.repeat(s.level)}${'○'.repeat(3 - s.level)}</span><span>${s.board ? '<b class="kbd">Board scenario</b>' : s.guided ? 'Guided' : 'Control room'}</span><span>${Math.round(s.limit / 60)} min</span></div><h3>${esc(s.title)}</h3><p>${esc(s.brief)}</p>${s.brief.length>120?'<button class="amore" data-amore>Read full brief</button>':''}<div class="row arow"><span class="meta">${b != null ? `<span class="best">Best score ${b}</span>${weak[s.id] ? `<span>Work on: ${weak[s.id].toLowerCase()}</span>` : ''}` : '<span>Not played yet</span>'}</span><button class="pri" data-start="${s.id}">Start</button></div></article>`; }).join('');
   }
   $('afilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { afl = b.dataset.f; renderAssign(); return; } const f = e.target.closest('[data-free]'); if (f) freePlay(f.dataset.free === '1'); });
   $('acards').addEventListener('click', e => { const b = e.target.closest('[data-start]'); if (b) startScn(SCN.find(s => s.id === b.dataset.start)); });
@@ -433,47 +440,33 @@
     toast(random ? 'Free play: faults will strike at random. Nobody will tell you where.' : 'Free play: the site is lined out and steady.');
   }
   function startScn(def) {
-    UI.random = false;
+    UI.random = false; clearTimeout(UI.opT);
     PL.reset(Object.assign({}, def.opts || {}));
     if (def.id === 'stuck-gauge') S().u.tt.L[1] = 70;
     def.setup?.(S());
-    UI.scnFocus = null;
-    UI.run = { def, st: def.obj.map(() => null), step: 0, hint: false, done: false, ev: (def.events || []).map(() => false) };
+    UI.scnFocus = null; UI.allJobs = false;
     PL.log('sys', 'Assignment started: ' + def.title);
+    UI.run = Board.start(def);
     afterReset(def.unit); renderScn();
+    S().paused = true; updSpeed(); modal(Board.briefHtml(def), 'brief');
   }
   function tickScn() {
     const r = UI.run; if (!r || r.done) return;
-    const d = r.def, s = S();
-    (d.events || []).forEach((e, i) => { if (!r.ev[i] && s.t >= e[0]) { r.ev[i] = true; e[1](s); } });
-    d.track?.(s);
-    d.obj.forEach((o, i) => { if (o.k === 'keep' && r.st[i] !== 'bad' && !o.f(s)) r.st[i] = 'bad'; if (o.k === 'reach' && r.st[i] !== 'ok' && o.f(s)) r.st[i] = 'ok'; });
-    if (d.steps) while (r.step < d.steps.length && d.steps[r.step].d(s)) r.step++;
-    const reachAll = d.obj.every((o, i) => o.k !== 'reach' || r.st[i] === 'ok');
-    const hasEnd = d.obj.some(o => o.k === 'end');
-    if (s.t >= d.limit || (reachAll && !hasEnd && (!d.steps || r.step >= d.steps.length))) finishScn();
+    const was = Board.openCall(r), over = Board.tick(r), i = Board.openCall(r);
+    if (i >= 0 && i !== was) { r.fast = S().speed; if (r.fast > 1) { S().speed = 1; updSpeed(); } beep(660, 0.2); toast('A decision is waiting for you above the board'); }
+    if (over) finishScn();
     renderScn();
   }
+  function openDecision(i, msg) { const r = UI.run; if (r && r.calls[i]) $('toast').classList.remove('on'), modal(Board.callHtml(r, i, msg), 'call'); }
   function finishScn() {
     const r = UI.run; if (!r || r.done) return; r.done = true;
-    const d = r.def, s = S();
-    d.obj.forEach((o, i) => { if (o.k === 'keep' && r.st[i] !== 'bad') r.st[i] = 'ok'; if (o.k === 'reach' && r.st[i] !== 'ok') r.st[i] = 'bad'; if (o.k === 'end') r.st[i] = o.f(s) ? 'ok' : 'bad'; });
-    const ok = r.st.filter(x => x === 'ok').length;
-    const pen = [];
-    if (s.stats.trips) pen.push([`${s.stats.trips} equipment trip${s.stats.trips > 1 ? 's' : ''}`, Math.min(40, s.stats.trips * 10)]);
-    if (s.stats.crit) pen.push([`${s.stats.crit} critical (HH/LL) alarm${s.stats.crit > 1 ? 's' : ''}`, Math.min(20, s.stats.crit * 2)]);
-    if (r.hint) pen.push(['Hint used', 5]);
-    let score = Math.max(0, Math.round(ok / d.obj.length * 100 - pen.reduce((a, p) => a + p[1], 0)));
-    if (s.t < 60) { pen.push(['Finished before the shift really started', score]); score = 0; }
-    const mainFail = r.st[0] === 'bad'; if (mainFail && score > 40) { pen.push(['Main objective missed: score capped at 40', score - 40]); score = 40; }
-    if (s.t < 60) { S().paused = true; updSpeed(); modal(`<p class="note">${esc(d.title)} · ${PL.clock(s.t)} of simulated time</p><div class="score ug">Ungraded</div><p>Too short to grade. Run the shift for at least a minute of plant time before you finish, so there is something to score.</p><div class="mbtns"><button class="pri" data-m="stay">Continue shift</button><button data-m="retry">Start over</button></div><button class="mlink" data-m="list">All assignments</button>`); return; }
-    const best = store.get('best', {}); if (best[d.id] == null || score > best[d.id]) { best[d.id] = score; store.set('best', best); } try { Profile.shift(d, score, pen); } catch (e) { }
-    S().paused = true; updSpeed();
-    modal(`<p class="note">${esc(d.title)} · ${PL.clock(s.t)} of simulated time</p><div class="score" style="color:${score >= 75 ? '#3ecf6e' : score >= 50 ? '#f2c200' : '#ff6a5a'}">${score}<small> / 100</small></div><p class="grade" style="color:${score >= 75 ? '#3ecf6e' : score >= 50 ? '#f2c200' : '#ff6a5a'}">${score >= 90 ? 'Clean shift' : score >= 75 ? 'Good shift' : score >= 50 ? 'Pass' : 'Not yet'}</p><p>${s.t < 60 ? 'Too short to grade. Run the shift for at least a minute of plant time.' : mainFail ? 'The main job did not get done. Everything else counts for less when that happens: read the first objective below.' : score >= 90 ? 'Clean shift. That\'s how it\'s done.' : score >= 60 ? 'The plant survived. A few things to tighten up.' : 'The plant got away from you this time. Read why below and try again.'}${s.t < 60 ? '' : score === 0 && ok ? ` <b>Why zero:</b> you met ${ok} of ${d.obj.length} objectives, but the deductions below took the rest.` : ''}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px"><button class="pri" data-m="retry">Try again</button><button data-m="stay">Continue shift</button></div>
-      ${replaySvg(d)}
-      <h3>Objectives</h3><ul class="deb">${d.obj.map((o, i) => `<li><b>${r.st[i] === 'ok' ? '✓' : '✗'} ${esc(o.t)}</b><br><span class="note">${esc(o.why)}</span></li>`).join('')}</ul>
-      ${pen.length ? `<h3>Deductions</h3><ul class="deb">${pen.map(p => `<li>${esc(p[0])}: −${p[1]}</li>`).join('')}</ul>` : ''}
-      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="pri" data-m="retry">Try again</button><button class="blue" data-m="list">All assignments</button></div>`);
+    const d = r.def, s = S(); s.paused = true; updSpeed();
+    if (s.t < 60) { modal(`<p class="note">${esc(d.title)} · ${PL.clock(s.t)} of plant time</p><div class="score ug">Ungraded</div><p>Too short to grade. Run the shift for at least a minute of plant time before you finish, so there is something to score.</p><div class="mbtns"><button class="pri" data-m="resume">Continue shift</button><button data-m="retry">Start over</button></div><button class="mlink" data-m="list">All assignments</button>`, 'resume'); return; }
+    const G = Board.grade(r), score = G.score, pen = G.flat.map(x => [x[0], x[1]]), prevBest = store.get('best', {})[d.id];
+    if (!d.custom) { const best = store.get('best', {}); if (best[d.id] == null || score > best[d.id]) { best[d.id] = score; store.set('best', best); } const weak = store.get('weak', {}); const w = G.cats.slice().sort((a, b) => a.v / a.m - b.v / b.m)[0]; weak[d.id] = w.v / w.m < 0.8 ? w.n : ''; store.set('weak', weak); }
+    if (!r.sent) try { Profile.shift(d, score, pen, G); } catch (e) { }
+    modal(Board.debriefHtml(r, G, d.custom ? null : Board.nextOf(SCN, store.get('best', {}), d.id), replaySvg(d)), 'done');
+    document.dispatchEvent(new CustomEvent('arena:result', { detail: { def: d, score, pen, st: r.st.slice(), t: s.t, stats: G.stats, hint: !!r.hint, prevBest, mainFail: G.mainFail, repeat: !!r.sent, cats: G.cats, calls: [G.first, G.nCalls] } })); r.sent = true;
   }
   function replaySvg(d) {
     if (S().t < 30) return '<h3>Replay of your shift</h3><p class="note">The shift was too short to replay: run it for at least 30 simulated seconds.</p>';
@@ -495,21 +488,28 @@
     if (!r) { b.classList.toggle('on', UI.random); b.innerHTML = UI.random ? '<h5>Free play with random faults</h5><span class="note">Faults strike every 15 to 30 simulated minutes.</span>' : ''; return; }
     const d = r.def;
     const step = d.steps && r.step < d.steps.length ? d.steps[r.step].t : null;
-    b.classList.add('on');
-    const nOk = r.st.filter(x => x === 'ok').length;
+    b.classList.add('on'); b.classList.toggle('busy', !!Board.statusHtml(r) && !d.steps);
+    if (Math.floor(S().t / 30) !== UI.crewT) { UI.crewT = Math.floor(S().t / 30); renderCrew(); }
+    const nOk = r.st.filter((x, i) => x === 'ok' || (d.obj[i].k === 'keep' && x !== 'bad')).length, stat = Board.statusHtml(r);
     const html = `<div class="sco"><div class="sct"><h5>${esc(d.title)}</h5><button class="scx" data-sc="tog" aria-expanded="${b.classList.contains('open')}">Goals ${nOk}/${d.obj.length}</button><span class="tm tmp">${PL.clock(Math.max(0, d.limit - S().t))}</span></div><ul>${d.obj.map((o, i) => `<li class="${r.st[i] === 'ok' ? 'ok' : r.st[i] === 'bad' ? 'bad' : ''}">${esc(o.t)}${o.k === 'end' ? ' (checked at the end)' : ''}</li>`).join('')}</ul></div>
       <div class="hint">${step ? `<b>Step ${r.step + 1} of ${d.steps.length}:</b> ${esc(TOUCH ? step.replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap') : step)}` : d.steps ? '<b>All steps done.</b>' : r.hint ? `<b>Hint:</b> ${esc(d.hint)}` : `<b>Brief:</b> ${esc(d.brief)}`}</div>
+      ${stat ? `<div class="bst">${stat}</div>` : ''}<div class="bwr">${r.done ? '' : Board.watchHtml(r).replace(/(<span data-bw="[^"]+">)[^<]*/g, '$1')}</div>
       <div class="scr"><span class="tm">${PL.clock(Math.max(0, d.limit - S().t))}</span><span class="note">time left</span><div style="display:flex;gap:6px">${!d.steps && d.hint && !r.hint ? '<button data-sc="hint">Hint (−5)</button>' : ''}<button data-sc="end" class="${r.done ? 'pri' : 'ghost'}">${r.done ? 'Show result' : 'Finish now'}</button></div></div>`;
     const tm = PL.clock(Math.max(0, d.limit - S().t));
     const key = html.split(tm).join('');
     if ((step || null) !== (UI.scnFocus || null)) { const adv = UI.scnFocus != null; UI.scnFocus = step; if (adv && innerWidth <= 700) document.body.classList.remove('fpopen'); if (step) setTimeout(() => focusTag(step), 50); else $('screen').querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt')); }
     if (key !== UI.scnKey) { UI.scnKey = key; b.innerHTML = html; } else b.querySelectorAll('.tm').forEach(t => t.textContent = tm);
+    b.querySelectorAll('[data-bw]').forEach(e => { const t = S().tags[e.dataset.bw]; if (t) e.textContent = t.v.toFixed(t.dec); });
   }
-  $('scnBar').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; if (b.dataset.sc === 'tog') { $('scnBar').classList.toggle('open'); UI.scnKey = null; renderScn(); return; } if (b.dataset.sc === 'hint') { UI.run.hint = true; renderScn(); } if (b.dataset.sc === 'end') { if (!UI.run.done && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Tap again to finish'; b.classList.add('arm'); setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Finish now'; b.classList.remove('arm'); } }, 3000); return; } if (UI.run.done) { UI.run.done = false; } finishScn(); } });
-  function modal(html) { $('modalBody').innerHTML = html; $('modal').classList.add('on'); const mb = $('modalBody'); mb.scrollTop = 0; mb.closest('.mbox, [role=dialog]')?.scrollTo?.(0, 0); if (!mb.hasAttribute('tabindex')) mb.setAttribute('tabindex', '-1'); mb.focus({ preventScroll: true }); }
+  $('scnBar').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; if (b.dataset.sc === 'call') { openDecision(+b.dataset.i); return; } if (b.dataset.sc === 'tag') { const t = S().tags[b.dataset.id], c = Object.values(S().ctl).find(q => q.pv === t.id); if (t.unit && t.unit !== UI.unit && PL.U[t.unit]) setUnit(t.unit); select(c ? { k: 'ctl', id: c.id } : { k: 'tag', id: t.id }); return; } if (b.dataset.sc === 'tog') { $('scnBar').classList.toggle('open'); UI.scnKey = null; renderScn(); return; } if (b.dataset.sc === 'hint') { UI.run.hint = true; renderScn(); } if (b.dataset.sc === 'end') { if (!UI.run.done && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Tap again to finish'; b.classList.add('arm'); setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Finish now'; b.classList.remove('arm'); } }, 3000); return; } if (UI.run.done) { UI.run.done = false; } finishScn(); } });
+  function modal(html, kind) { UI.mk = kind || ''; $('modalBody').innerHTML = html; $('modal').classList.add('on'); const mb = $('modalBody'); mb.scrollTop = 0; mb.closest('.mbox, [role=dialog]')?.scrollTo?.(0, 0); if (!mb.hasAttribute('tabindex')) mb.setAttribute('tabindex', '-1'); mb.focus({ preventScroll: true }); }
   $('modal').addEventListener('click', e => {
     const b = e.target.closest('[data-m]'); if (!b && e.target !== $('modal')) return;
-    const m = b?.dataset.m;
+    const m = b?.dataset.m || (UI.mk === 'brief' ? 'bd-go' : UI.mk === 'call' ? 'bd-back' : UI.mk === 'resume' ? 'resume' : undefined), bd = b?.dataset;
+    if (m === 'bd-ans') { const r = UI.run, i = +bd.i, k = +bd.k, c = r && r.calls[i]; if (!c) return; const ok = Board.answer(r, i, k); if (ok == null) return; if (ok && r.fast > 1) { S().speed = r.fast; r.fast = 0; updSpeed(); } openDecision(i, ok ? `<b>Right.</b> ${esc(c.c.why)}` : `<b>Not this one.</b> ${esc(c.c.o[k][1])}`); UI.scnKey = null; renderScn(); return; }
+    if (m === 'bd-back') { $('modal').classList.remove('on'); return; }
+    if (m === 'bd-go' || m === 'resume') { $('modal').classList.remove('on'); if (UI.run) UI.run.done = false; S().paused = false; updSpeed(); renderScn(); return; }
+    if (m === 'bd-next') { $('modal').classList.remove('on'); startScn(SCN.find(q => q.id === bd.id)); return; }
     if (m === 'pick') { const ids = [...$('pkl').querySelectorAll('input:checked:not(:disabled)')].map(i => i.value); $('modal').classList.remove('on'); ids.forEach(id => trAddPen(id, Math.min(UI.pickCi, TR.charts.length - 1))); return; }
     if (m === 'pe-save' || m === 'pe-rm') { penApply(m === 'pe-rm'); $('modal').classList.remove('on'); return; }
     if (m === 'ps-save') { saveLayout(); $('modal').classList.remove('on'); return; }
@@ -519,7 +519,7 @@
     else if (m === 'list') { UI.run = null; renderScn(); location.hash = 'assignments'; }
     else { UI.run = null; renderScn(); S().paused = false; updSpeed(); }
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').classList.contains('on') && ($('pkl') || $('pedit') || $('psave'))) { $('modal').classList.remove('on'); return; } if (e.key === 'Escape' && $('modal').classList.contains('on')) { $('modal').classList.remove('on'); UI.run = null; renderScn(); S().paused = false; updSpeed(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').classList.contains('on') && ($('pkl') || $('pedit') || $('psave'))) { $('modal').classList.remove('on'); return; } if (e.key === 'Escape' && $('modal').classList.contains('on')) { if (UI.mk === 'call') { $('modal').classList.remove('on'); return; } $('modal').classList.remove('on'); if (UI.mk === 'brief' || UI.mk === 'resume') { if (UI.run) UI.run.done = false; } else UI.run = null; renderScn(); S().paused = false; updSpeed(); } });
 
 
   // ---------- trends workspace ----------

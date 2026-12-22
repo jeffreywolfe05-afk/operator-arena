@@ -27,7 +27,8 @@ window.Board = (() => {
   const faultName = f => { const m = String(f).match(/fault\('(\w+)', '([\w-]+)'\)/), x = m && PL.U[m[1]] && PL.U[m[1]].faults.find(q => q.id === m[2]); return x ? x.label : null; };
 
   // ---------- the run ----------
-  const keyTags = d => { const out = []; for (const o of d.obj) for (const m of String(o.f).matchAll(/\bg\('([\w-]+)'\)/g)) if (S().tags[m[1]] && !out.includes(m[1])) out.push(m[1]); return out; };
+  const keyTags = d => { const out = []; for (const o of d.obj) for (const m of String(o.f).matchAll(/\bg\('([\w-]+)'\)/g)) if (S().tags[m[1]] && !out.includes(m[1])) out.push(m[1]);
+    for (const id of (PL.U[d.unit] || {}).kpis || []) if (out.length < 4 && S().tags[id] && !out.includes(id)) out.push(id); return out; };
   const shuffle = (n, seed) => { const a = [...Array(n).keys()]; let x = seed; for (let i = n - 1; i > 0; i--) { x = (x * 1103515245 + 12345) & 0x7fffffff; const j = x % (i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
   function start(def) {
     R = {
@@ -101,7 +102,7 @@ window.Board = (() => {
     const evs = (d.events || []).map(e => e[0]).filter(t => t <= s.t);
     evs.forEach((t, i) => { const end = evs[i + 1] ?? 1e9, a = al.filter(x => x.t >= t - 1 && x.t < end).map(x => x.t).sort((x, y) => x - y)[0], m = ops.find(x => x.t >= t && x.t < end); nA++; if (!m) { if (a != null) { act += 0; worst = Math.max(worst, 999); } else act += ops.length ? 1 : 0; return; } const dt = a == null ? 0 : Math.max(0, m.t - a); worst = Math.max(worst, dt); act += clamp(1 - (dt - 90) / 390, 0, 1); });
     const fA = nA ? act / nA : ops.length ? 1 : 0, ak = al.map(a => (a.ack ?? s.t) - a.t).sort((x, y) => x - y), med = ak.length ? ak[ak.length >> 1] : 0, fK = ak.length ? clamp(1 - (med - 60) / 240, 0, 1) : ops.length ? 1 : 0;
-    got.resp = 9 * fA + 6 * fK; lose('resp', 9 * (1 - fA), worst >= 999 ? 'An alarm came in and no move followed' : nA ? `First move came ${mmss(worst)} after the first alarm (aim for 1:30)` : 'No moves made on the board'); lose('resp', 6 * (1 - fK), ak.length ? `Alarms waited ${mmss(med)} to be acknowledged (aim for 1:00)` : 'No moves made on the board');
+    got.resp = 9 * fA + 6 * fK; lose('resp', 9 * (1 - fA), !ops.length ? 'No moves made on the board' : worst >= 999 ? 'An alarm came in and no move followed' : nA ? `First move came ${mmss(worst)} after the first alarm (aim for 1:30)` : 'No moves made on the board'); lose('resp', 6 * (1 - fK), ak.length ? `Alarms waited ${mmss(med)} to be acknowledged (aim for 1:00)` : 'There was nothing to acknowledge, and no move either');
     // stability
     const tr = Math.max(0, s.stats.trips - r.free.trips), cr = Math.max(0, s.stats.crit - r.free.crit), p1 = r.p1 / Math.max(1, s.t);
     const a1 = Math.min(8, tr * 4), a2 = Math.min(5, cr * 1.5), a3 = p1 > 0.15 && !d.grace ? Math.min(4, (p1 - 0.15) * 8) : 0; got.stab = Math.max(0, 10 - a1 - a2 - a3);
@@ -123,8 +124,8 @@ window.Board = (() => {
 
   // ---------- text on the page ----------
   const col = p => p >= 0.8 ? '#3ecf6e' : p >= 0.5 ? '#f2c200' : '#ff6a5a';
-  const lim = (o, id) => { const m = String(o.f).match(new RegExp(`g\\('${id}'\\)\\s*([<>]=?)\\s*([-\\d.]+)`)); return m ? `${m[1][0] === '<' ? 'max' : 'min'} ${m[2]}` : ''; };
-  function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o.k === 'keep' && !o.f(s); return `<button class="bw${bad ? ' bad' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${t.v.toFixed(t.dec)}</span> ${esc(t.eu)}</b><small>${lim(o, id) || '&nbsp;'}</small></button>`; }).join(''); }
+  const lim = (o, id) => { const m = String(o.f).match(new RegExp(`g\\('${id}'\\)\\s*([<>]=?)\\s*([-\\d.]+)`)); return m ? `${o.k === 'keep' ? (m[1][0] === '<' ? 'max' : 'min') : m[1][0] === '<' ? 'goal under' : 'goal over'} ${m[2]}` : ''; };
+  function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s); return `<button class="bw${bad ? ' bad' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${t.v.toFixed(t.dec)}</span> ${esc(t.eu)}</b><small>${(o && lim(o, id)) || '&nbsp;'}</small></button>`; }).join(''); }
   function statusHtml(r) {
     const i = openCall(r); if (i >= 0) return `<button class="bc-go" data-sc="call" data-i="${i}"><b>Decide</b><span>${esc(r.calls[i].c.q)}</span></button>`;
     const w = r.crew.find(c => !c.done && (r.evT.length || !(r.def.events || []).length)); if (w) return `<div class="bc-crew"><b>Outside crew on the job</b><span>${esc(S().field[w.id]?.label || 'Repair')}, about ${Math.max(1, Math.ceil((w.t - S().t) / 60))} min. You hold the plant.</span></div>`;
@@ -158,5 +159,5 @@ window.Board = (() => {
   // next: the first assignment not passed yet, easiest first, another one than this
   const nextOf = (SCN, best, id) => SCN.filter(s => s.id !== id && (best[s.id] == null || best[s.id] < 75)).sort((a, b) => a.level - b.level || (best[a.id] ?? -1) - (best[b.id] ?? -1))[0] || null;
   attach();
-  return { CATS, start, tick, answer, openCall, grade, callHtml, callPts, briefHtml, debriefHtml, statusHtml, watchHtml, nextOf, stop() { if (R) R.done = true; } };
+  return { get run() { return R; }, CATS, start, tick, answer, openCall, grade, callHtml, callPts, briefHtml, debriefHtml, statusHtml, watchHtml, nextOf, stop() { if (R) R.done = true; } };
 })();

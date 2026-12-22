@@ -5,7 +5,7 @@ window.Profile = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const best = () => { try { return JSON.parse(localStorage.getItem('portline.best')) || {}; } catch { return {}; } };
-  const D = Object.assign({ name: 'Operator', since: Date.now(), simSec: 0, sessions: 0, alarms: 0, acks: [], trips: 0, crit: 0, sp: 0, mode: 0, ops: 0, fieldReq: 0, fieldDone: 0, models: {}, lib: {}, explode: 0, cut: 0, night: 0, history: [], days: {} }, load());
+  const D = Object.assign({ name: 'Operator', since: Date.now(), simSec: 0, sessions: 0, alarms: 0, acks: [], trips: 0, crit: 0, sp: 0, mode: 0, ops: 0, fieldReq: 0, fieldDone: 0, decN: 0, dec1: 0, models: {}, lib: {}, explode: 0, cut: 0, night: 0, history: [], days: {} }, load());
   let dirty = false; const save = () => { dirty = true; };
   setInterval(() => { if (dirty) { dirty = false; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } } }, 2000);
   addEventListener('pagehide', () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } });
@@ -41,13 +41,14 @@ window.Profile = (() => {
   document.addEventListener('input', e => { if (e.target.id === 'mvEx' && +e.target.value > 0.3 && !e.target._pc) { e.target._pc = 1; D.explode++; save(); } });
   document.addEventListener('click', e => { if (e.target.closest('#mvCut')) { D.cut++; save(); } if (e.target.closest('[data-night]')) { D.night++; save(); } });
 
-  function shift(def, score, pen) {
+  function shift(def, score, pen, G) {
+    if (G) { D.decN += G.nCalls; D.dec1 += G.first; }
     D.history.unshift({ id: def.id, title: def.title, unit: def.unit, score, at: Date.now(), sim: Math.round(PL.S.t), pen: (pen || []).map(p => p[0]).slice(0, 4) });
     D.history = D.history.slice(0, 40); save(); updNav();
   }
 
   // ---------- scoring ----------
-  const RANKS = [[0, 'Trainee operator'], [0.15, 'Outside operator'], [0.35, 'Panel operator'], [0.6, 'Senior panel operator'], [0.85, 'Shift supervisor']];
+  const RANKS = [[0, 'Trainee operator'], [0.15, 'Console operator'], [0.35, 'Panel operator'], [0.6, 'Senior panel operator'], [0.85, 'Shift supervisor']];
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   function metrics() {
     const { SCN, LIB } = window.CONTENT, B = best(), played = SCN.filter(s => B[s.id] != null), pts = played.reduce((a, s) => a + B[s.id], 0);
@@ -61,7 +62,7 @@ window.Profile = (() => {
       { k: 'stab', n: 'Plant stability', w: 0.15, v: hrs >= 0.25 ? clamp(100 - (D.trips / hrs) * 22 - (D.crit / hrs) * 5, 0, 100) : null, d: hrs >= 0.25 ? `${D.trips} trip${D.trips === 1 ? '' : 's'} and ${D.crit} critical alarm${D.crit === 1 ? '' : 's'} in ${hrs.toFixed(1)} h of plant time` : `${Math.round(D.simSec / 60)} of 15 plant minutes needed` },
       { k: 'fin', n: 'Control finesse', w: 0.12, v: played.length ? played.filter(s => B[s.id] >= 90).length / played.length * 70 + clamp(D.sp / 25, 0, 1) * 30 : null, d: played.length ? `${played.filter(s => B[s.id] >= 90).length} clean shifts (90+) · ${D.sp} setpoint moves` : 'Play a shift to score this' },
       { k: 'know', n: 'Equipment knowledge', w: 0.12, v: seenModels / Math.max(1, modelKeys.size) * 75 + seenRefs / Math.max(1, refs.length) * 25, d: `${seenModels} of ${modelKeys.size} 3D models explored · ${seenRefs}/${refs.length} concepts and procedures` },
-      { k: 'field', n: 'Field coordination', w: 0.08, v: D.fieldReq ? clamp(D.fieldDone / 8, 0, 1) * 100 : null, d: D.fieldReq ? `${D.fieldReq} field tasks requested · ${D.fieldDone} reported done` : 'No field tasks requested yet' },
+      { k: 'dec', n: 'Decisions', w: 0.08, v: D.decN >= 3 ? D.dec1 / D.decN * 100 : null, d: D.decN >= 3 ? `${D.dec1} of ${D.decN} decisions right the first time` : `${D.decN} of 3 decisions needed` },
     ];
     const av = M.filter(m => m.v != null), wsum = av.reduce((a, m) => a + m.w, 0), coverage = wsum;
     let overall = wsum ? av.reduce((a, m) => a + m.v * m.w, 0) / wsum : 0; overall *= 0.55 + 0.45 * coverage; // unproven metrics hold the rating back
@@ -82,7 +83,7 @@ window.Profile = (() => {
     const st = by.stab; if (st.v != null && st.v < 75) out.push({ p: 80 - st.v / 2, t: 'Fewer trips', d: `${st.d}. Most trips come from running a pump dry or overloading it: watch suction level and amps before starting standby pumps.`, a: ['Read: start a centrifugal pump', '#library/' + LIB.findIndex(l => /start a centrifugal pump/i.test(l.n))] });
     const kn = by.know; if (kn.v < 60) { const nxt = LIB.findIndex(l => window.Models && Models.has(l) && !l.steps && !l.ce && !D.models[Models.keyFor(l)]); out.push({ p: 50 - kn.v / 3, t: 'Explore more of the equipment library', d: `${kn.d}. ${nxt >= 0 ? `Try the ${LIB[nxt].n.toLowerCase()}: cut it open and explode it to see how it works.` : ''}`, a: ['Open the library', nxt >= 0 ? '#library/' + nxt : '#library'] }); }
     const fi = by.fin; if (fi.v != null && fi.v < 60) out.push({ p: 60 - fi.v / 2, t: 'Go for clean shifts', d: 'A clean shift (90+) means no hints, no trips and no critical alarms. Use trends to catch a drift before it becomes an alarm.', a: ['Open trends', '#trends'] });
-    const fd = by.field; if (fd.v == null) out.push({ p: 20, t: 'Use the field', d: 'Some jobs need hands on the plant: hand-dipping a tank, lighting pilots. Request one from a faceplate and watch for the radio call.', a: ['Open the control room', '#control'] });
+    const dc = by.dec; if (dc.v == null) out.push({ p: 20, t: 'Make the calls', d: 'Most assignments ask you two or three decisions while the plant runs. Look at the board first, then answer.', a: ['Pick a board scenario', '#assignments'] }); else if (dc.v < 70) out.push({ p: 75 - dc.v / 2, t: 'Look twice before you decide', d: `${dc.d}. Check the trend and the controller output before you answer: the clue is always on the board.`, a: ['Open trends', '#trends'] });
     return out.sort((a, b) => b.p - a.p).slice(0, 4);
   }
 
@@ -95,7 +96,7 @@ window.Profile = (() => {
     ['Steady hand', '2 h of plant time with no trips', () => D.simSec >= 7200 && D.trips === 0],
     ['Engineer', 'Explore 25 different 3D models', X => X.seenModels >= 25],
     ['Night shift', 'Run the site in night mode', () => D.night > 0],
-    ['Field boss', 'Get 10 field jobs reported done', () => D.fieldDone >= 10],
+    ['Good call', 'Get 20 decisions right the first time', () => D.dec1 >= 20],
     ['Supervisor', 'Reach the top rank', X => !X.next],
   ];
 
@@ -104,7 +105,7 @@ window.Profile = (() => {
     const n = M.length, R = 92, cx = 120, cy = 112, pt = (i, r) => [cx + r * Math.sin(i / n * 6.283), cy - r * Math.cos(i / n * 6.283)];
     const ring = f => M.map((_, i) => pt(i, R * f).join(',')).join(' ');
     const poly = M.map((m, i) => pt(i, R * (m.v == null ? 0.04 : Math.max(0.04, m.v / 100))).join(',')).join(' ');
-    return `<svg viewBox="-34 0 308 228" class="radar" role="img" aria-label="Metric radar">${[0.25, 0.5, 0.75, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#2a3a57" stroke-width="1"/>`).join('')}${M.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="#2a3a57"/>`).join('')}<polygon points="${poly}" fill="rgba(255,138,61,.28)" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>${M.map((m, i) => { const [x, y] = pt(i, R + 14), [px, py] = pt(i, R * (m.v == null ? 0.04 : Math.max(0.04, m.v / 100))); return `<circle cx="${px}" cy="${py}" r="3" fill="${m.v == null ? '#4b5b78' : '#ffb36b'}"/><text x="${x}" y="${y + 3}" text-anchor="${Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end'}" font-size="9.5" fill="#9fb0c8">${({ perf: 'Performance', prog: 'Progress', alarm: 'Alarms', stab: 'Stability', fin: 'Finesse', know: 'Knowledge', field: 'Field' })[m.k]}</text>`; }).join('')}</svg>`;
+    return `<svg viewBox="-34 0 308 228" class="radar" role="img" aria-label="Metric radar">${[0.25, 0.5, 0.75, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#2a3a57" stroke-width="1"/>`).join('')}${M.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="#2a3a57"/>`).join('')}<polygon points="${poly}" fill="rgba(255,138,61,.28)" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>${M.map((m, i) => { const [x, y] = pt(i, R + 14), [px, py] = pt(i, R * (m.v == null ? 0.04 : Math.max(0.04, m.v / 100))); return `<circle cx="${px}" cy="${py}" r="3" fill="${m.v == null ? '#4b5b78' : '#ffb36b'}"/><text x="${x}" y="${y + 3}" text-anchor="${Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end'}" font-size="9.5" fill="#9fb0c8">${({ perf: 'Performance', prog: 'Progress', alarm: 'Alarms', stab: 'Stability', fin: 'Finesse', know: 'Knowledge', dec: 'Decisions' })[m.k]}</text>`; }).join('')}</svg>`;
   }
   function ring(v, col) { const c = 2 * Math.PI * 52; return `<svg viewBox="0 0 128 128" class="pring"><circle cx="64" cy="64" r="52" fill="none" stroke="#1d2a42" stroke-width="12"/><circle cx="64" cy="64" r="52" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 64 64)"/><text x="64" y="70" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" font-family="Archivo,sans-serif">${v}</text><text x="64" y="90" text-anchor="middle" font-size="10" fill="#9fb0c8">of 100</text></svg>`; }
 
@@ -128,7 +129,7 @@ window.Profile = (() => {
         <div><dt>Alarms faced</dt><dd>${D.alarms}</dd></div><div><dt>Median acknowledge</dt><dd>${fmtS(med)}</dd></div>
         <div><dt>Trips</dt><dd>${D.trips}</dd></div><div><dt>Critical alarms</dt><dd>${D.crit}</dd></div>
         <div><dt>Operator actions</dt><dd>${D.ops}</dd></div><div><dt>Setpoint moves</dt><dd>${D.sp}</dd></div>
-        <div><dt>Field tasks</dt><dd>${D.fieldDone}/${D.fieldReq}</dd></div><div><dt>Models explored</dt><dd>${X.seenModels}/${X.modelKeys.size}</dd></div></dl></section>
+        <div><dt>Right first time</dt><dd>${D.dec1}/${D.decN}</dd></div><div><dt>Models explored</dt><dd>${X.seenModels}/${X.modelKeys.size}</dd></div></dl></section>
       <section class="pcard phist"><h3>Recent shifts</h3>${D.history.length ? `<ul>${D.history.slice(0, 8).map(h => { const c = h.score >= 75 ? '#3ecf6e' : h.score >= 50 ? '#f2c200' : '#ff6a5a'; return `<li><b style="color:${c}">${h.score}</b><div><span>${esc(h.title)}</span><small>${new Date(h.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${esc(PL.U[h.unit]?.name || 'Whole site')}${h.pen.length ? ' · ' + esc(h.pen[0]) : ''}</small></div></li>`; }).join('')}</ul>${sparkHist()}` : '<p class="note">No graded shifts yet. Your scores, and what cost you points, will show here.</p>'}</section>
       <section class="pcard pbad"><h3>Milestones <small>${BADGES.filter(b => b[2](X)).length}/${BADGES.length}</small></h3><ul>${BADGES.map(b => { const on = b[2](X); return `<li class="${on ? 'on' : ''}"><i aria-hidden="true">${on ? '★' : '☆'}</i><b>${b[0]}</b><small>${b[1]}</small></li>`; }).join('')}</ul></section>
     </div>

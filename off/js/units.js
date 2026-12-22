@@ -302,7 +302,7 @@
       V('LV-403', { desc: 'Water interface valve', pos: 50 });
       C('LIC-402', { desc: 'Separator oil level', pv: 'LI-402', out: 'LV-402', sp: 50, kp: 2, ti: 60, dir: -1, op: 50 });
       C('LIC-403', { desc: 'Separator water interface', pv: 'LI-403', out: 'LV-403', sp: 35, kp: 2, ti: 80, dir: -1, op: 50 });
-      F('sep-glass', { at: 'V-401', label: 'Read the separator level glasses', dur: 90, act: S => `Sight glasses: oil ${(g('LI-402') - S.u.sep.ltOff).toFixed(0)} %, interface ${g('LI-403').toFixed(0)} %. ${S.u.sep.ltOff ? 'The transmitter reads ' + S.u.sep.ltOff.toFixed(0) + ' % high.' : 'Transmitters agree.'}` });
+      F('sep-glass', { at: 'V-401', label: 'Read the separator level glasses', dur: 90, act: S => `Sight glasses: oil ${(g('LI-402') - S.u.sep.ltOff).toFixed(0)} %, interface ${g('LI-403').toFixed(0)} %. ${S.u.sep.ltOff ? 'The transmitter reads ' + Math.abs(S.u.sep.ltOff).toFixed(0) + (S.u.sep.ltOff > 0 ? ' % high.' : ' % low.') : 'Transmitters agree.'}` });
       F('sep-jet', { at: 'V-401', label: 'Sand jet the separator', dur: 600, act: S => { const was = S.u.sep.sand > 0; S.u.sep.sand = 0; return was ? 'Sand jetting done: about 2 m³ of sand flushed to the sand cleaning package. Interface reads normally again.' : 'Little sand found.'; } });
       reg(S, SEP);
     },

@@ -181,9 +181,11 @@
         let why = '';
         if (g('FI-201') < 120) { u.lowT += dt; if (u.lowT > 30) why = 'low coil flow'; } else u.lowT = 0;
         if (g('TI-202') > 580) why = 'tube skin temperature high-high';
-        if (g('PI-203') < 0.3) why = 'low fuel gas pressure (flame failure)';
+        u.fireT = (u.fireT || 0) + dt; // the header needs a few seconds to fill at light-off
+        if (u.fireT > 20 && g('PI-203') < 0.3) why = 'low fuel gas pressure (flame failure)';
         if (why) { u.bms = 'off'; PL.raise('H-201.TRIP', `Furnace H-201 tripped: ${why}`, 1, { unit: 'cdu', trip: true }); PL.log('sys', `H-201 master fuel trip: ${why}.`); }
       }
+      if (u.bms !== 'fire') u.fireT = 0;
       // column
       const light = u.light || 0;
       const R = run(S, 'P-203') && g('LI-206') > 3 ? 180 * pos(S, 'FV-204') : 0;

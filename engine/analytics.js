@@ -108,11 +108,11 @@
     const sum = (f) => last.reduce((s, a) => s + f(a), 0);
     const kp = last.reduce((s, a) => [s[0] + ((a.x && a.x.kp) || [0, 0])[0], s[1] + ((a.x && a.x.kp) || [0, 0])[1]], [0, 0]);
     const fast = last.filter(a => a.x && a.x.rc && a.x.rc[1] && a.x.rc[0] === a.x.rc[1] && a.limit);
-    const rog = A.flatMap(a => (a.x && a.x.rg) || []), fr = sum(a => (a.x && a.x.fr) || 0), crit = sum(a => (a.x && a.x.cr) || 0);
+    const rog = A.flatMap(a => (a.x && a.x.rg) || []), crit = sum(a => (a.x && a.x.cr) || 0);
     const med = median(acks);
-    const comm = [];
+    const comm = [], dN = sum(a => ((a.x && a.x.dc) || [0, 0])[1]), d1 = sum(a => ((a.x && a.x.dc) || [0, 0])[0]);
+    if (dN >= 3) comm.push(d1 / dN * 100);
     if (rog.length) comm.push(clamp(100 - (median(rog) - 5) * 3, 0, 100));
-    if (last.length >= 2) comm.push(clamp(fr / (last.length * 0.5), 0, 1) * 100);
     return {
       acks, med, rog, crit,
       M: [
@@ -120,7 +120,7 @@
         { k: 'stab', n: 'Stability', v: kp[1] ? kp[0] / kp[1] * 100 : null, d: kp[1] ? `${kp[0]} of ${kp[1]} "keep it within limits" objectives held` : 'No hold-type objectives yet' },
         { k: 'speed', n: 'Speed', v: fast.length ? clamp(fast.reduce((s, a) => s + (1 - a.time / a.limit), 0) / fast.length * 140, 0, 100) : null, d: fast.length ? `Targets reached with ${Math.round(fast.reduce((s, a) => s + (1 - a.time / a.limit), 0) / fast.length * 100)} % of the time limit to spare on average` : 'Reach every target in a shift to score this' },
         { k: 'alarm', n: 'Alarm handling', v: acks.length >= 3 ? clamp(100 - Math.log(Math.max(10, med) / 10) / Math.log(18) * 100 - crit * 2, 0, 100) : null, d: acks.length >= 3 ? `Median ${Math.round(med)} s to acknowledge over ${acks.length} alarms${crit ? `, ${crit} HH/LL recently` : ''}` : `${acks.length} of 3 acknowledged alarms needed` },
-        { k: 'comm', n: 'Communication', v: comm.length ? comm.reduce((a, b) => a + b, 0) / comm.length : null, d: comm.length ? `${fr} field requests in ${last.length} shifts${rog.length ? `, crew radio answered in a median ${Math.round(median(rog))} s` : ''}` : 'Use field requests or crew mode to score this' },
+        { k: 'comm', n: 'Decisions', v: comm.length ? comm.reduce((a, b) => a + b, 0) / comm.length : null, d: comm.length ? `${dN ? `${d1} of ${dN} decisions right the first time` : ''}${rog.length ? `${dN ? ', ' : ''}crew radio answered in a median ${Math.round(median(rog))} s` : ''}` : 'Answer three decisions in the assignments to score this' },
       ],
     };
   }
@@ -153,7 +153,7 @@
     if (by.stab.v != null && by.stab.v < 80) out.push([by.stab.v, 'Hold limits through the upset', 'Most lost "keep" objectives drift out slowly. Put the key tags on a trend and act on the slope, not the alarm.', '#trends', 'Open trends']);
     if (by.alarm.v != null && by.alarm.v < 70) out.push([by.alarm.v, 'Acknowledge sooner', `${by.alarm.d}. Acknowledge from the banner first so the horn stops, then work the cause. Aim for under 30 s.`, '#control', 'Practise with random faults']);
     if (by.speed.v != null && by.speed.v < 50) out.push([by.speed.v + 10, 'Make bigger moves earlier', 'You get there, but late. Once the plant is stable, take larger setpoint steps and let the controllers work.', '#assignments', 'Replay a ramp-up']);
-    if (by.comm.v == null || by.comm.v < 50) out.push([60, 'Use the field and the radio', 'Field requests and crew radio count as communication. Try crew mode with a second tab as instructor.', '#crew', 'Open crew mode']);
+    if (by.comm.v == null || by.comm.v < 50) out.push([60, 'Look twice before you decide', 'Check the trend and the controller output before you answer a decision. The clue is always on the board.', '#assignments', 'Pick a board scenario']);
     if (fails[0]) out.push([30, `Most missed: "${fails[0][0]}"`, `Missed ${fails[0][1]} time${fails[0][1] > 1 ? 's' : ''}. Read its "why" line in the debrief and replay that assignment.`, '#assignments', 'Go to assignments']);
     const lowest = A.slice().sort((a, b) => a.score - b.score)[0];
     if (lowest && lowest.score < 60 && !lowest.custom) out.push([40, `Replay "${lowest.title}"`, `Your lowest recent score (${lowest.score}). A second run usually adds 20+ points.`, '#ranks/' + encodeURIComponent(lowest.scn), 'See the board']);
