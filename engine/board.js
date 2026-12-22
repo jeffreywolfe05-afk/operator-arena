@@ -157,6 +157,8 @@ window.Board = (() => {
     if (r.over && d.obj.some((o, i) => i && o.k === 'end' && r.st[i] === 'bad')) cap(70, 'Plant not handed back in shape');
     if (d.obj.some((o, i) => i && o.k === 'reach' && r.st[i] === 'bad') && score > 60) { pen.push(['Job not finished: score capped at 60', score - 60]); score = 60; }
     const hard = d.obj.find((o, i) => o.hard && r.st[i] === 'bad'); if (hard && score > 74) { pen.push([`Wrong order of work: score capped at 74`, score - 74]); score = 74; }
+    const key = [...new Set((d.run || []).flatMap(x => x[1].match(/[A-Z]+-[0-9]+[A-Z]?/g) || []))]; // the controls that matter here, taken from the model run
+    if (key.length && ops.length && !ops.some(m => key.some(k => m.text.includes(k))) && r.st.some(x => x === 'bad')) cap(45, 'None of the controls that matter here were moved');
     if (stay < 0.95 && score > 60) { pen.push(['Left before the end: score capped at 60', score - 60]); score = 60; }
     if (!ops.length && score > 25) { pen.push(['No moves made: score capped at 25', score - 25]); score = 25; }
     score = clamp(score, 0, 100);
