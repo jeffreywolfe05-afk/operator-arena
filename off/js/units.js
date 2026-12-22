@@ -464,7 +464,7 @@
       if (g('PI-603') > 135 && n) { PL.tripPump(S.pmp['P-601A'].run ? 'P-601A' : 'P-601B', 'discharge pressure high-high'); }
       const rej = 4 * pos(S, 'PDV-606') * (1 - u.hc * 0.8);
       st('XI-606', lag(g('XI-606'), rej, 5, dt));
-      st('AI-604', lag(g('AI-604'), 8 + 60 * Math.max(0, 1.6 - g('XI-606')) + 8 * Math.max(0, g('FI-405') / 133 - 1) * 4, 60, dt));
+      st('AI-604', lag(g('AI-604'), 8 + 60 * Math.max(0, 1.6 * clamp(g('FI-405') / 133, 0.35, 1) - g('XI-606')) + 8 * Math.max(0, g('FI-405') / 133 - 1) * 4, 60, dt));
       st('FI-605', lag(g('FI-605'), g('FI-405') * (1 - g('XI-606') / 100), 3, dt));
       PL.bal('exp', 'in', 'Oil from separator', g('FI-404') * 850, 0); PL.bal('exp', 'out', 'Oil export', g('FI-602') * 850, 0);
       PL.balAcc('exp', (g('FI-404') - g('FI-602')) * 850, 0);

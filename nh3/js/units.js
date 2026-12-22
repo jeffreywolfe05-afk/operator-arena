@@ -444,13 +444,13 @@
       // loop H/N drifts with the make-up ratio (whatever is in excess accumulates)
       const hold = 9000; // kmol of H2+N2 in the loop
       const cons = u.made || 0; // kmol/h NH3
-      const h2c = cons * 1.5, n2c = cons * 0.5, purge = g('FI-508');
-      u.nH = (u.nH ?? hold * 0.744) + (inH2 - h2c - purge * (1 - u.inert) * 0.744) / 3600 * dt;
-      u.nN = (u.nN ?? hold * 0.256) + (inN2 - n2c - purge * (1 - u.inert) * 0.256) / 3600 * dt;
+      const h2c = cons * 1.5, n2c = cons * 0.5, purge = g('FI-508'), vent = 3000 * pos(S, 'PV-517'), off = purge + vent; // both the purge and the flare vent carry loop gas away
+      u.nH = (u.nH ?? hold * 0.744) + (inH2 - h2c - off * (1 - u.inert) * 0.744) / 3600 * dt;
+      u.nN = (u.nN ?? hold * 0.256) + (inN2 - n2c - off * (1 - u.inert) * 0.256) / 3600 * dt;
       u.nH = Math.max(100, u.nH); u.nN = Math.max(40, u.nN);
       u.hnL = u.nH / u.nN; st('AI-512', clamp(u.hnL, 1, 6));
       // inerts
-      const inv = 1200; u.inert = clamp(u.inert + (inIn - purge * u.inert) / 3600 / inv * dt, 0.01, 0.5); st('AI-507', u.inert * 100);
+      const inv = 1200; u.inert = clamp(u.inert + (inIn - off * u.inert) / 3600 / inv * dt, 0.01, 0.5); st('AI-507', u.inert * 100);
       // separator: ammonia left in the recycle gas at the chiller temperature
       const ch = S.pmp['K-512'].run ? pos(S, 'TV-509') : 0;
       st('TI-509', lag(g('TI-509'), 32 - 62 * ch, 90, dt));
@@ -478,7 +478,6 @@
       u.made = circ * Math.max(0, y3 - u.y0) / (1 + y3);
       const prod = u.made * 17.03 / 1000; // t/h
       // loop pressure: make-up in, consumption and purge out
-      const vent = 3000 * pos(S, 'PV-517');
       const dn = (inH2 + inN2 + inIn) - 2 * u.made - purge - vent;
       st('PI-501', clamp(P + dn / 3600 * dt * 0.012, 20, 200));
       if (P > 168) PL.raise('SYN.PSV', 'Loop safety valve lifting to flare', 1, { unit: 'syn', crit: true });
