@@ -73,7 +73,7 @@ window.ArenaX = (() => {
     const res = await NET.submit(Object.assign({}, entry, { meta: undefined })).catch(e => (console.error(e), null));
     const mb = $('modalBody'); if (!res || !mb || !$('modal').classList.contains('on')) { emit('result', { entry, res }); return; }
     const box = document.createElement('div'); box.className = 'xres';
-    box.innerHTML = `<div><small>Safety</small><b>${entry.safety}</b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div><div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>${res.pb ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
+    box.innerHTML = `<div><small>Safety</small><b>${entry.safety}</b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div><div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
     const sc = mb.querySelector('.grade') || mb.querySelector('.score'); if (sc) sc.after(box); else mb.prepend(box);
     RT.lastBox = box.cloneNode(true);
     emit('result', { entry, res });

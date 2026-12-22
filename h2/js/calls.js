@@ -136,6 +136,7 @@ window.CALLS = (() => {
       run: [[30, 'start K-609', 'Precooler first.'], [70, 'sp FIC-605 1200', 'Fill at a moderate rate.']],
     },
     'h2-edi': {
+      par: { p1: 0.6 },
       title: 'Bad water on its way to the stacks', limit: 2100, crew: [['utl-edi', 1200]],
       brief: 'Electrolysers need ultra-pure water. The EDI polisher is old, and the valve that should send bad water to the drain sticks. The tank holds a few hours of good water. Keep it good.',
       obj: [{ k: 'keep', t: 'Demin tank conductivity below 0.12 µS/cm', f: () => g('AI-706') < 0.12, why: 'Ions poison PEM membranes for good.' }, { k: 'keep', t: 'Demin tank level above 45 %', f: () => g('LI-705') > 45, why: 'No make-up while you divert. The tank is your clock.' }, { k: 'end', t: 'EDI water back to the tank, on spec', f: () => g('AI-704') < 0.2 && !PL.S.u.utl.div, why: 'End the diversion once the polisher works again.' }],
@@ -155,7 +156,7 @@ window.CALLS = (() => {
   const add = [
     {
       id: 'h2-pipe', unit: 'sto', level: 2, limit: 2700, title: 'The customer that stopped', brief: 'Something downstream of your fence is about to go wrong, and you will see it first as a pressure. Hydrogen that cannot go into the pipeline has to go somewhere else, or not be made.',
-      opts: { settle: 400 }, man: ['JIC-101'], events: [[60, () => fault('sto', 'sto-pipe')], [420, () => fault('cmp', 'cmp-k502')]],
+      opts: { settle: 400 }, man: ['JIC-101'], events: [[60, () => fault('sto', 'sto-pipe')], [420, () => fault('cmp', 'cmp-k502')], [700, () => { PL.S.u.sto.ppipe = 68; radio('Pipeline control', 'A second customer has stopped. The line goes to 68 barg, so you can send even less.'); }, 'A second pipeline customer stops']],
       obj: [{ k: 'keep', t: 'Export header below 73.5 barg', f: () => g('PI-502') < 73.5, why: 'At 74.5 the header relieves to the vent.' }, { k: 'keep', t: 'Nothing vented from the export header', f: () => g('FI-504') < 50, why: 'Vented hydrogen is lost, and it is a flammable cloud.' }, noPem, { k: 'keep', t: 'Hydrogen production above 1500 kg/h', f: () => h2() > 1500, why: 'The pipeline still takes some.' }],
       calls: [{ at: 150, q: 'PI-502 climbs while your compressors run as before. What is happening?', o: ['The pipeline takes less gas than you make', ['The compressors are too strong', 'They follow the suction pressure. Nothing changed there.'], ['The storage is leaking back', 'FI-603 is zero.'], ['The pressure transmitter fails', 'FI-601 falls at the same time.']], why: 'Same in, less out: the pressure tells you the difference.' }, { at: 420, by: 80, q: 'Where can the extra hydrogen go for the next half hour?', o: ['Into storage through both boosters, and make a little less', ['Up the vent', 'Last resort, not first.'], ['Back to the electrolysers', 'They cannot take it.'], ['Into the pipeline with a higher setpoint', 'The pipeline pressure is what stops it.']], why: 'Store what you can, then trim the source.' }],
       hint: 'Start the second booster K-502B and lower JIC-101 in MAN until PI-502 is flat.',

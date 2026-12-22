@@ -44,6 +44,8 @@ window.Board = (() => {
     };
     R.ramp = def.ramp === false ? [] : ramps(def); R.big = [];
     for (const c of Object.values(S().ctl)) R.mode0[c.id] = c.mode;
+    R.pv0 = {}; for (const c of Object.values(S().ctl)) R.pv0[c.id] = S().tags[c.pv].v;
+    R.run0 = Object.values(S().pmp).filter(p => p.run).map(p => p.id);
     note(0, 'start', 'You take the board');
     return R;
   }
@@ -153,6 +155,13 @@ window.Board = (() => {
     // plant safe but shut down is not a good shift: avoidable trips, a limit that stayed broken and a plant not handed back each have a ceiling
     const cap = (n, t) => { if (score > n) { pen.push([`${t}: score capped at ${n}`, score - n]); score = n; } }, isTrip = o => /trip|surge|blowout|rollover|shutdown/i.test(o.t);
     if (tr > (par.trips || 0) || d.obj.some((o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && isTrip(o))) cap(60, 'A trip that could have been avoided');
+    // a machine stopped or a feed closed by hand and never brought back is a shutdown too, unless the model run ends that way
+    const cmds = (d.run || []).flatMap(x => x[1].split(';').map(c => c.trim().split(/\s+/))), did = (re, id) => ops.some(m => m.text.startsWith(id + ' ') && re.test(m.text));
+    const left = r.run0.filter(id => { const p = s.pmp[id]; return !p.run && did(/stop command/, id) && !(p.partner && s.pmp[p.partner] && s.pmp[p.partner].run && !r.run0.includes(p.partner)) && !cmds.some(c => c[0] === 'stop' && c[1] === id); });
+    const shut = Object.keys(r.pv0).filter(id => { const c = s.ctl[id], v0 = r.pv0[id], hi = s.tags[c.pv].hi; if (!/^[FSJ]/.test(id) || v0 < 0.1 * hi || !did(/setpoint|output/, id)) return false; const m = cmds.filter(x => x[1] === id && (x[0] === 'sp' || x[0] === 'op')).pop(); if (m && m[0] === 'op') return false; return s.tags[c.pv].v < 0.45 * (m ? Math.min(+m[2], v0) : v0); });
+    if (r.over && left.length + shut.length) cap(60, `${[...left, ...shut].join(', ')} shut down and not brought back`);
+    if (p1 - (par.p1 || 0) > 0.5 && !d.grace) cap(75, 'A top-priority alarm stood for most of the shift');
+    if (r.big.some(b => b.x > 1.9)) cap(88, 'One very big step');
     const long = d.obj.reduce((a, o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && !o.hard ? Math.max(a, r.out[i]) : a, 0); if (long > 60) cap(Math.round(88 - 23 * clamp((long - 60) / 540, 0, 1)), `A limit stayed broken for ${mmss(long)}`);
     if (r.over && d.obj.some((o, i) => i && o.k === 'end' && r.st[i] === 'bad')) cap(70, 'Plant not handed back in shape');
     if (d.obj.some((o, i) => i && o.k === 'reach' && r.st[i] === 'bad') && score > 60) { pen.push(['Job not finished: score capped at 60', score - 60]); score = 60; }
