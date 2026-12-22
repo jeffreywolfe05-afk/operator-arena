@@ -144,7 +144,7 @@ window.CALLS = (() => {
       run: [[110, 'act DF pick', 'Balance is flat, pressure is down: washout. Take the load off the string.'], [130, 'op FIC-201 20', 'Slow the pumps.']],
     },
     {
-      id: 'of-both', unit: 'ov', level: 3, limit: 1500, title: 'The well or the oil?', brief: 'Drilling and production share one control room and one pair of hands. In a moment both will want you. One of them can wait two minutes. The other cannot.',
+      id: 'of-both', watch: ['XI-211', 'LI-601', 'PI-603'], unit: 'ov', level: 3, limit: 1500, title: 'The well or the oil?', brief: 'Drilling and production share one control room and one pair of hands. In a moment both will want you. One of them can wait two minutes. The other cannot.',
       opts: { settle: 400 }, man: ['WIC-102', 'SIC-101', 'FIC-201', 'PIC-202', 'DIC-204'], hold: 120,
       events: [[60, () => fault('drl', 'drl-sand')], [200, () => fault('exp', 'exp-pump')]],
       obj: [{ k: 'keep', t: 'Pit gain kept under 2.2 m³', f: () => g('XI-211') < 2.2, why: 'The kick grows by the second. The drum by the minute.' }, { k: 'reach', t: 'Well shut in', f: () => W().shut, why: 'The well comes first. Always.' }, { k: 'reach', t: 'Export pump B running', f: () => PL.S.t > 200 && run('P-601B'), why: 'Then the oil.' }, noProd, noBlow],

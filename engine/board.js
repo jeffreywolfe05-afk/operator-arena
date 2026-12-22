@@ -10,6 +10,7 @@
      man    [controller ids that may be left in MAN]
      grace  seconds after an event in which trips and critical alarms are part of the event itself (a shift that starts with a trip)
      hard   on a goal: an order of work or a ramp that has to be right the first time. Breaking it earns nothing back and caps the score at 74
+     par    { crit, p1 } = critical alarms, and share of the shift with a top alarm, that even a perfect run gets
      ramp   false = no check on step size (otherwise taken from the model run)
      board  true = one of the multi-stage board scenarios */
 window.Board = (() => {
@@ -39,7 +40,7 @@ window.Board = (() => {
     R = {
       def, st: def.obj.map(() => null), broke: def.obj.map(() => null), out: def.obj.map(() => 0), step: 0, hint: false, done: false, ev: (def.events || []).map(() => false),
       calls: (def.calls || []).map((c, i) => ({ c, at: null, tries: [], t: null, order: shuffle(c.o.length, def.id.length * 31 + def.title.length * 7 + i * 13 + 5 + salt) })),
-      early, crew: (def.crew || []).map(([id, t]) => ({ id, t, done: false })), moves: [], log: [], alm: new Map(), evT: [], mode0: {}, free: { trips: 0, crit: 0 }, grace: null, p1: 0, held: 0, tags: keyTags(def),
+      early, crew: (def.crew || []).map(([id, t]) => ({ id, t, done: false })), moves: [], log: [], alm: new Map(), evT: [], mode0: {}, free: { trips: 0, crit: 0 }, grace: null, p1: 0, held: 0, tags: [...new Set([...(def.watch || []).filter(id => S().tags[id]), ...keyTags(def)])],
     };
     R.ramp = def.ramp === false ? [] : ramps(def); R.big = [];
     for (const c of Object.values(S().ctl)) R.mode0[c.id] = c.mode;
@@ -49,14 +50,14 @@ window.Board = (() => {
   // Where the model run goes up or down in patient steps (90 s or more apart), a step more than one and a half times as big counts as a jump.
   function ramps(d) {
     const T = {}; for (const [t, cmds] of d.run || []) for (const c of cmds.split(';')) { const m = c.trim().match(/^(sp|op) (\S+) (-?[\d.]+)$/); if (m && S().ctl[m[2]]) (T[m[1] + ' ' + m[2]] ||= []).push([t, +m[3]]); }
-    const out = []; for (const [k, L] of Object.entries(T)) { const [w, id] = k.split(' '), c = S().ctl[id]; for (const dir of [1, -1]) { let v = w === 'sp' ? c.sp : c.op, t = -1e9, n = 0, gap = 1e9, mx = 0; for (const [q, x] of L) { if ((x - v) * dir > 0) { n++; gap = Math.min(gap, q - t); t = q; mx = Math.max(mx, Math.abs(x - v)); } v = x; } if (n > 1 && gap >= 90) out.push({ id, w, dir, max: mx * 1.5, h: [], mode: '' }); } }
+    const out = []; for (const [k, L] of Object.entries(T)) { const [w, id] = k.split(' '), c = S().ctl[id]; for (const dir of [1, -1]) { let v = w === 'sp' ? c.sp : c.op, t = -1e9, n = 0, gap = 1e9, mx = 0; for (const [q, x] of L) { if ((x - v) * dir > 0) { n++; gap = Math.min(gap, q - t); t = q; mx = Math.max(mx, Math.abs(x - v)); } v = x; } if (n > 1 && gap >= 90) out.push({ id, w, dir, max: Math.max(mx * 1.5, 0.05 * (w === 'op' ? 100 : S().tags[c.pv].hi - (S().tags[c.pv].lo || 0))), h: [], mode: '' }); } }
     return out;
   }
   function watchRamps(r, s) {
     for (const q of r.ramp) {
       const c = s.ctl[q.id], on = q.w === 'op' ? c.mode === 'MAN' : c.mode === 'AUTO', v = q.w === 'op' ? c.op : c.sp; if (!on) { q.h = [[s.t, q.w === 'op' ? c.op : s.tags[c.pv].v]]; continue; }
       q.h.push([s.t, v]); while (q.h[0][0] < s.t - 45) q.h.shift();
-      const from = q.h.find(x => (v - x[1]) * q.dir > q.max * 1.001); if (from) { const eu = q.w === 'op' ? '%' : s.tags[c.pv].eu, f = x => +x.toFixed(q.max < 5 ? 1 : 0); r.big.push(q.id); r.warn = `Big step on ${q.id}: ${f(from[1])} to ${f(v)} ${eu}. The plant follows better in steps of ${f(q.max)} at most.`; note(s.t, 'bad', r.warn); q.h = [[s.t, v]]; }
+      const from = q.h.find(x => (v - x[1]) * q.dir > q.max * 1.001); if (from && !r.evT.some(t => s.t >= t && s.t < t + 240)) { const eu = q.w === 'op' ? '%' : s.tags[c.pv].eu, f = x => +x.toFixed(q.max < 5 ? 1 : 0); r.big.push({ id: q.id, t: s.t, x: Math.abs(v - from[1]) / q.max }); r.warn = `Big step on ${q.id}: ${f(from[1])} to ${f(v)} ${eu}. The plant follows better in steps of ${f(q.max)} at most.`; note(s.t, 'bad', r.warn); q.h = [[s.t, v]]; }
     }
   }
   const note = (t, k, text) => R.log.push({ t, k, text });
@@ -119,7 +120,8 @@ window.Board = (() => {
     const w = d.obj.map((_, i) => i ? 1 : 2), W = w.reduce((a, b) => a + b, 0); let g = 0;
     d.obj.forEach((o, i) => { let f = r.st[i] === 'ok' ? 1 : 0; if (f && o.k !== 'reach') f = stay; else if (!f && !o.hard && o.k === 'keep' && !/trip|surge|blowout|rollover/i.test(o.t)) f = 0.4 * (1 - r.out[i] / Math.max(1, s.t - r.broke[i])); f = clamp(f, 0, 1); const p = 45 * w[i] / W; g += p * f; lose('goal', p * (1 - f), o.t + (r.st[i] === 'ok' ? ' (left before the end)' : f > 0.05 ? ' (broken, then brought back)' : '')); }); got.goal = g;
     // decisions
-    if (r.calls.length) { const p = 20 / r.calls.length; got.call = r.calls.reduce((a, c) => { const f = callPts(c); lose('call', p * (1 - f), c.at == null ? `Never got that far: ${c.c.q}` : c.t == null ? `Not decided: ${c.c.q}` : c.tries.length > 1 ? `${c.tries.length - 1} wrong answer${c.tries.length > 2 ? 's' : ''} first: ${c.c.q}` : `Decided late: ${c.c.q}`); return a + p * f; }, 0); } else got.call = 20;
+    const asked = r.over && r.st.every(x => x === 'ok') ? r.calls.filter(c => c.at != null) : r.calls; // a question that never came up because the shift went better than planned costs nothing
+    if (asked.length) { const p = 20 / asked.length; got.call = asked.reduce((a, c) => { const f = callPts(c); lose('call', p * (1 - f), c.at == null ? `Never got that far: ${c.c.q}` : c.t == null ? `Not decided: ${c.c.q}` : c.tries.length > 1 ? `${c.tries.length - 1} wrong answer${c.tries.length > 2 ? 's' : ''} first: ${c.c.q}` : `Decided late: ${c.c.q}`); return a + p * f; }, 0); } else got.call = 20;
     // response: first move after each event (the clock starts at the first alarm), then acknowledging
     const al = [...r.alm.values()].filter(a => a.t > 0), ops = r.moves; let act = 0, nA = 0, worst = 0;
     const evs = (d.events || []).map(e => e[0]).filter(t => t <= s.t);
@@ -127,26 +129,29 @@ window.Board = (() => {
     const due = (t, end) => { const x = (d.run || []).find(q => q[1] && q[0] - r.early >= t && q[0] - r.early < end); return x ? x[0] - r.early : null; }; // when the model run answers this event
     evs.forEach((t, i) => {
       const end = evs[i + 1] ?? 1e9, a = al.filter(x => x.t >= t - 1 && x.t < end).map(x => x.t).sort((x, y) => x - y)[0], ref = due(t, end); if (ref == null) return; // the model run needs no move here either
-      const from = a == null ? ref : clamp(a, ref, ref + 240), m = ops.find(x => x.t >= t); nA++; if (!m) { worst = 999; return; }
+      const from = a == null ? ref : clamp(a, ref, ref + 240), m = ops.find(x => x.t >= t); if (!m && ops.length && r.st.every(x => x === 'ok')) return; nA++; if (!m) { worst = 999; return; } // prepared in advance: nothing left to do
       const dt = Math.max(0, m.t - from); worst = Math.max(worst, dt); act += clamp(1 - (dt - 90) / 210, 0, 1);
     });
     const fA = nA ? act / nA : ops.length ? 1 : 0, ak = al.map(a => (a.ack ?? s.t) - a.t).sort((x, y) => x - y), med = ak.length ? ak[ak.length >> 1] : 0, fK = ak.length ? clamp(1 - (med - 60) / 240, 0, 1) : ops.length ? 1 : 0;
     got.resp = 9 * fA + 6 * fK; lose('resp', 9 * (1 - fA), !ops.length ? 'No moves made on the board' : worst >= 999 ? 'Trouble came in and no move followed' : nA ? `First move came ${mmss(worst)} after the signs were on the board (aim for 1:30)` : 'No moves made on the board'); lose('resp', 6 * (1 - fK), ak.length ? `Alarms waited ${mmss(med)} to be acknowledged (aim for 1:00)` : 'There was nothing to acknowledge, and no move either');
     // stability
-    const tr = Math.max(0, s.stats.trips - r.free.trips), cr = Math.max(0, s.stats.crit - r.free.crit), p1 = r.p1 / Math.max(1, s.t);
-    const a1 = Math.min(8, tr * 4), a2 = Math.min(5, cr * 1.5), a3 = p1 > 0.15 && !d.grace ? Math.min(4, (p1 - 0.15) * 8) : 0; got.stab = Math.max(0, 10 - a1 - a2 - a3);
+    const tr = Math.max(0, s.stats.trips - r.free.trips), par = d.par || {}, cr = Math.max(0, s.stats.crit - r.free.crit - (par.crit || 0)), p1 = r.p1 / Math.max(1, s.t);
+    const a1 = Math.min(8, tr * 4), a2 = Math.min(5, cr * 1.5), p0 = 0.15 + (par.p1 || 0), a3 = p1 > p0 && !d.grace ? Math.min(4, (p1 - p0) * 8) : 0; got.stab = Math.max(0, 10 - a1 - a2 - a3);
     lose('stab', a1, `${tr} trip${tr > 1 ? 's' : ''} that could have been avoided`); lose('stab', a2, `${cr} critical (HH/LL) alarm${cr > 1 ? 's' : ''}`); lose('stab', a3, `A top-priority alarm stood for ${Math.round(p1 * 100)} % of the shift`);
     // board work: hand over a board that runs itself
     const man = Object.values(s.ctl).filter(c => c.mode === 'MAN' && r.mode0[c.id] !== 'MAN' && !(d.man || []).includes(c.id)).map(c => c.id), una = Object.values(s.alarms).filter(a => !a.acked).length, rev = {}, dir = {};
     let hunts = 0; for (const m of ops) { const q = m.text.match(/^([\w-]+) (?:setpoint|output) ([-\d.]+)/); if (!q) continue; const v = +q[2], p = dir[q[1]]; if (p && v !== p.v) { const n = v > p.v ? 1 : -1; if (p.n && n !== p.n) rev[q[1]] = (rev[q[1]] || 0) + 1; dir[q[1]] = { v, n }; } else if (!p) dir[q[1]] = { v, n: 0 }; }
     for (const n of Object.values(rev)) hunts += Math.max(0, n - 3);
-    const b1 = Math.min(6, man.length * 3), b2 = Math.min(3, una), b3 = Math.min(3, hunts), b4 = Math.min(8, r.big.length * 5); got.work = Math.max(0, 10 - b1 - b2 - b3 - b4); lose('work', b4, `${r.big.length === 1 ? 'One big step' : r.big.length + ' big steps'} on ${[...new Set(r.big)].join(', ')}: go in smaller steps and let the plant follow`); lose('work', b1, `Left in MAN at the end: ${man.join(', ')}`); lose('work', b2, `${una} alarm${una > 1 ? 's' : ''} not acknowledged at the end`); lose('work', b3, 'Setpoint moved back and forth: make a move, wait, then look');
+    const b1 = Math.min(6, man.length * 3), b2 = Math.min(3, una), b3 = Math.min(3, hunts), hit = b => r.broke.some(t => t != null && t > b.t && t < b.t + 600), b4 = Math.min(8, r.big.reduce((a, b) => a + clamp(1 + b.x, 2, 4) + (hit(b) ? 3 : 0), 0)); got.work = Math.max(0, 10 - b1 - b2 - b3 - b4); lose('work', b4, `${r.big.length === 1 ? 'One big step' : r.big.length + ' big steps'} on ${[...new Set(r.big.map(b => b.id))].join(', ')}${r.big.some(hit) ? ', and a limit broke right after' : ''}: go in smaller steps`); lose('work', b1, `Left in MAN at the end: ${man.join(', ')}`); lose('work', b2, `${una} alarm${una > 1 ? 's' : ''} not acknowledged at the end`); lose('work', b3, 'Setpoint moved back and forth: make a move, wait, then look');
     if (!ops.length) { got.work = 0; why.work = [[10, 'Nobody touched the board']]; }
     const raw = CATS.reduce((a, [k]) => a + got[k], 0), pen = []; let score = Math.round(raw);
     if (r.hint) { score -= 5; pen.push(['Hint used', 5]); }
-    const mainFail = r.st[0] === 'bad'; if (mainFail && score > 45) { pen.push(['Main goal missed: score capped at 45', score - 45]); score = 45; }
+    const mainFail = r.st[0] === 'bad'; if (mainFail) { // a limit that was broken and brought back costs more the longer it lasted; a goal still missed at the end stays at 45
+      const o = d.obj[0], back = o.k === 'keep' && r.over && o.f(s), cap = !back ? 45 : /trip|surge|blowout|rollover/i.test(o.t) ? 50 : Math.round(68 - 23 * clamp(r.out[0] / 300, 0, 1));
+      if (score > cap) { pen.push([`${back ? 'Main limit broken, then brought back' : 'Main goal missed'}: score capped at ${cap}`, score - cap]); score = cap; }
+    }
+    if (d.obj.some((o, i) => i && o.k === 'reach' && r.st[i] === 'bad') && score > 60) { pen.push(['Job not finished: score capped at 60', score - 60]); score = 60; }
     const hard = d.obj.find((o, i) => o.hard && r.st[i] === 'bad'); if (hard && score > 74) { pen.push([`Wrong order of work: score capped at 74`, score - 74]); score = 74; }
-    if (r.big.length && score > 84) { pen.push(['Moved in one jump: score capped at 84', score - 84]); score = 84; }
     if (stay < 0.95 && score > 60) { pen.push(['Left before the end: score capped at 60', score - 60]); score = 60; }
     if (!ops.length && score > 25) { pen.push(['No moves made: score capped at 25', score - 25]); score = 25; }
     score = clamp(score, 0, 100);

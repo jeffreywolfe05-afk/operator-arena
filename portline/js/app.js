@@ -453,7 +453,7 @@
   function tickScn() {
     const r = UI.run; if (!r || r.done) return;
     const was = Board.openCall(r), over = Board.tick(r), i = Board.openCall(r);
-    if (i >= 0 && i !== was) { r.fast = S().speed; if (r.fast > 1) { S().speed = 1; updSpeed(); } beep(660, 0.2); toast('A decision is waiting for you above the board'); }
+    if (i >= 0 && i !== was) { r.fast = S().speed; if (r.fast > 1) { S().speed = 1; updSpeed(); } beep(660, 0.2); if (document.body.dataset.view !== 'control') toast('A decision is waiting for you on the board'); }
     if (r.warn) { toast(r.warn); r.warn = ''; }
     if (over) finishScn();
     renderScn();

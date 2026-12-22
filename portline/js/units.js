@@ -486,7 +486,8 @@
       else S.vlv['FV-502'].force = null;
       u.G = lag(u.G, u.boiler === 'run' ? 125 * pos(S, 'FV-502') : 0, 45, dt);
       const TG = S.pmp['TG-501'];
-      st('FI-507', lag(g('FI-507'), TG.run ? 40 * clamp(g('PI-502') / 38, 0, 1.1) : 0, 8, dt));
+      u.tgL = TG.run ? Math.min(1, (u.tgL ?? 1) + dt / 240) : 0; // the turbine takes its load over four minutes
+      st('FI-507', lag(g('FI-507'), TG.run ? u.tgL * 40 * clamp(g('PI-502') / 38, 0, 1.1) : 0, 8, dt));
       const D = (22 + u.extra) * clamp(g('PI-502') / 40, 0.2, 1.2) + g('FI-303') + g('FI-411') + g('FI-507');
       const P0 = g('PI-502');
       const P = clamp(P0 + (u.G - D) * 0.01 * dt, 0, 60);

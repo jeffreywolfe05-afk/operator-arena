@@ -632,7 +632,7 @@
       T('JI-701', { desc: 'Site power demand', eu: 'MW', hi: 120, v: 54 });
       T('JI-702', { desc: 'Power generated', eu: 'MW', hi: 120, v: 54 });
       T('FI-FLR', { desc: 'Flow to flare', eu: 't/h', hi: 300, dec: 1, unit: 'all', v: 0.4, alm: { h: 10, hh: 60 } });
-      T('PI-704', { desc: 'Fuel gas header pressure', eu: 'barg', hi: 40, v: 25, alm: { l: 21, ll: 18 } });
+      T('PI-704', { desc: 'Fuel gas header pressure', eu: 'barg', hi: 40, v: 25, alm: { h: 33, l: 21, ll: 18 } });
       T('TI-705', { desc: 'Hot oil supply temperature', eu: '°C', hi: 300, dec: 0, v: 230, alm: { l: 205, h: 260 } });
       T('FI-706', { desc: 'Hot oil circulation', eu: 'm³/h', hi: 1200, dec: 0, v: 900, alm: { l: 650 } });
       T('LI-708', { desc: 'Flare knock-out drum level', eu: '%', v: 12, alm: { h: 50, hh: 75 } });
