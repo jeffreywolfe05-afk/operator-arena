@@ -1,7 +1,7 @@
 /* Operator Arena 3D (LNG map): Three.js r128 scene built from each unit's 3D layout, animated from live tags */
 window.Scene3D = (() => {
   let R, scene, cam, host, ray, mouse, clickables = [], anim = [], beacons = [], opsMesh = {}, tip, onPick, autoSpin = false;
-  const view = { tx: -175, ty: 0, tz: 135, dist: 470, yaw: -0.5, pitch: 0.31, lift: 0.06 };
+  const view = Object.assign({ tx: -175, ty: 0, tz: 135, dist: 470, yaw: -0.5, pitch: 0.31, lift: 0.06 }, (window.PL && PL.MAP && PL.MAP.cam) || {});
   let goal = null, tour = null; const ULAB = []; const NT = { win: [], on: false };
   const lin = c => (c && c.isColor ? c.clone() : new THREE.Color(c)).convertSRGBToLinear();
   const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.78, metalness: 0.05 }, o, { color: lin(c) }));
@@ -52,12 +52,13 @@ window.Scene3D = (() => {
     const sun = new THREE.DirectionalLight(0xffe2b8, 2.6); sun.position.set(-480, 230, -300); sun.target.position.set(-20, 0, -20); scene.add(sun.target);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -470, right: 470, top: 380, bottom: -380, near: 50, far: 1200 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; scene.add(sun); NT.sun = sun;
     // land, water, roads
-    const grass = box(6000, 1, 2600, M(0x5c7d45, { roughness: 1, map: noise(60, 50) })); grass.position.set(-20, -2.2, -1100); const g2 = box(6000, 1, 420, grass.material); g2.position.set(-20, -2.2, -10); scene.add(g2); g2.userData.rs = 1;
+    const SEA = !!(PL.MAP && PL.MAP.site === 'sea'), WY = SEA ? -26 : -2.5; NT.WY = WY; NT.cont = [];
+    if (!SEA) { const grass = box(6000, 1, 2600, M(0x5c7d45, { roughness: 1, map: noise(60, 50) })); grass.position.set(-20, -2.2, -1100); const g2 = box(6000, 1, 420, grass.material); g2.position.set(-20, -2.2, -10); scene.add(g2); g2.userData.rs = 1;
     [[-900, -2000, 520, 60], [-150, -2200, 700, 85], [750, -2050, 560, 70], [1500, -1800, 450, 50], [-1650, -1800, 520, 55]].forEach(([x, z, r, h]) => { const hg = new THREE.IcosahedronGeometry(1, 2), pa = hg.attributes.position; for (let i = 0; i < pa.count; i++) { const yy = pa.getY(i); pa.setY(i, yy + (Math.sin(pa.getX(i) * 7 + pa.getZ(i) * 5) * 0.08)); } hg.computeVertexNormals(); const hl = new THREE.Mesh(hg, M(0x6a7560, { roughness: 1 })); hl.scale.set(r, h * 1.6, r * 0.6); hl.position.set(x, -h * 0.6, z); scene.add(hl); }); scene.add(grass); grass.userData.rs = 1; NT.grass = [grass, g2];
-    const land = box(900, 2, 520, M(0x7f7c75, { roughness: 0.95, map: slabs(18, 11, 6, 34) })); land.position.set(-20, -1, -60); scene.add(land); land.userData.rs = 1; NT.land = land;
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(7000, 3200), M(0x1d5a80, { roughness: 0.18, metalness: 0.45, bumpMap: (NT.wb = noise(260, 90)), bumpScale: 0.35 }));
-    water.rotation.x = -Math.PI / 2; water.position.set(0, -2.5, 1800); scene.add(water); NT.water = water; water.userData.rs = 1; anim.push(t => { water.position.y = -2.5 + Math.sin(t * 0.6) * 0.15; NT.wb.offset.set(t * 0.004, t * 0.006); });
-    const quay = box(900, 4, 8, M(0x8f8c84)); quay.position.set(-20, 0, 202); scene.add(quay);
+    const land = box(900, 2, 520, M(0x7f7c75, { roughness: 0.95, map: slabs(18, 11, 6, 34) })); land.position.set(-20, -1, -60); scene.add(land); land.userData.rs = 1; NT.land = land; }
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(SEA ? 14000 : 7000, SEA ? 14000 : 3200), M(0x1d5a80, { roughness: 0.18, metalness: 0.45, bumpMap: (NT.wb = noise(260, 90)), bumpScale: 0.35 }));
+    water.rotation.x = -Math.PI / 2; water.position.set(0, WY, SEA ? 0 : 1800); scene.add(water); NT.water = water; water.userData.rs = 1; anim.push(t => { water.position.y = WY + Math.sin(t * 0.6) * 0.15; NT.wb.offset.set(t * 0.004, t * 0.006); });
+    if (!SEA) { const quay = box(900, 4, 8, M(0x8f8c84)); quay.position.set(-20, 0, 202); scene.add(quay);
     for (let x = -460; x <= 420; x += 24) { const b = cyl(0.9, 1.1, 2, M(0x2a2f36), 10); b.position.set(x, 2.6, 204); scene.add(b); }
     const roadMat = M(0x3a3e44, { roughness: 0.9 }), lineMat = M(0xf1f1ea);
     [[-20, -10, 900, 9], [-20, -130, 900, 9], [-140, -60, 9, 260], [60, -60, 9, 260], [170, -60, 9, 260]].forEach(([x, z, w, d]) => {
@@ -78,7 +79,7 @@ window.Scene3D = (() => {
       const cone = new THREE.ConeGeometry(4.2, 13, 12); cone.translate(0, 8, 0); const ball = new THREE.IcosahedronGeometry(5, 2); ball.translate(0, 8, 0);
       const ic = new THREE.InstancedMesh(cone, M(0x30442f, { roughness: 1 }), pts.length), ib = new THREE.InstancedMesh(ball, M(0x45573a, { roughness: 1 }), pts.length); const mx = new THREE.Matrix4(), e = new THREE.Object3D(); let nc = 0, nb = 0;
       for (const [x, z, sc, k] of pts) { e.position.set(x, -1.6, z); e.scale.setScalar(sc * (Math.abs(z) < 700 ? 0.85 : 1.15)); e.rotation.y = k * 6; e.updateMatrix(); if (k < 0.55) ic.setMatrixAt(nc++, e.matrix); else ib.setMatrixAt(nb++, e.matrix); }
-      ic.count = nc; ib.count = nb; scene.add(ic, ib); }
+      ic.count = nc; ib.count = nb; scene.add(ic, ib); } }
     // unit pads + labels
     const pads = Object.fromEntries(PL.UNITS.filter(u => u.pad).map(u => [u.id, u.pad]));
     const padMats = [0x9d9a92, 0xa6a298, 0x93948f].map(c => M(c, { roughness: 0.85, map: slabs(2, 2, 8, 22) })); let padI = 0; NT.padMats = padMats;
@@ -90,19 +91,19 @@ window.Scene3D = (() => {
       PL.U[id].pad = { x, z, w, d };
     }
     // container stacks and sheds along the quay
-    NT.cont = []; { const cc = [0x7a4034, 0x44617a, 0x4f6150, 0x74787c, 0xb3b0a8, 0x34465c, 0x8e5d3c, 0x8a7449].map(c => M(c, { roughness: 0.8, metalness: 0.15 }));
+    if (!SEA) { NT.cont = []; { const cc = [0x7a4034, 0x44617a, 0x4f6150, 0x74787c, 0xb3b0a8, 0x34465c, 0x8e5d3c, 0x8a7449].map(c => M(c, { roughness: 0.8, metalness: 0.15 }));
       let k = 0; for (let x = -95; x <= -96; x += 15) for (let r = 0; r < 3; r++) { const hgt = 1 + ((x * 13 + r * 7) & 3) % 3; for (let y = 0; y < hgt; y++) { const c = box(12.2, 5.4, 5, cc[(k++ * 5 + r) % cc.length]); c.position.set(x, 3 + y * 5.6, 160 + r * 6); scene.add(c); NT.cont.push(c); } }
       anim.push(() => { for (const c of NT.cont) c.visible = c.position.distanceTo(cam.position) > 130; });
       const crane = MET(0xf2b632); const cr = new THREE.Group(); [[-8, -8], [8, -8], [-8, 8], [8, 8]].forEach(([a, b]) => { const l = box(1.4, 34, 1.4, crane); l.position.set(a, 17, b); cr.add(l); }); const bm = box(2, 2.4, 70, crane); bm.position.set(0, 35, 14); cr.add(bm); const cab = box(5, 4, 5, M(0x34495e)); cab.position.set(0, 31, 4); cr.add(cab); cr.position.set(178, 0, 188);
-      [].forEach(([x, z, w, h, d]) => { const b = box(w, h, d, M(0xa9aaa6)); b.position.set(x, h / 2, z); scene.add(b); const r = box(w + 1, 1, d + 1, M(0x4f5b66)); r.position.set(x, h + 0.5, z); scene.add(r); }); }
+      [].forEach(([x, z, w, h, d]) => { const b = box(w, h, d, M(0xa9aaa6)); b.position.set(x, h / 2, z); scene.add(b); const r = box(w + 1, 1, d + 1, M(0x4f5b66)); r.position.set(x, h + 0.5, z); scene.add(r); }); } }
     // decorative storage tanks and a cooling tower
     const tkMat = M(0xe9ecee, { roughness: 0.55, metalness: 0.15 }), tkRoof = M(0xc9cfd3);
     [].forEach(([x, z, r, h]) => { const t = cyl(r, r, h, tkMat, 36); t.position.set(x, h / 2, z); scene.add(t); const rf = new THREE.Mesh(new THREE.ConeGeometry(r * 1.02, r * 0.25, 36), tkRoof); rf.position.set(x, h + r * 0.125, z); scene.add(rf); const st = box(1, h, 1, MET(0x55606a)); st.position.set(x + r, h / 2, z); st.rotation.y = 0.3; scene.add(st); });
     // (no cooling tower on the LNG site: everything is air-cooled)
     // pipe rack
-    const rackMat = MET(0x6b7680), pipeMat = MET(0xa9b2b8);
+    if (!SEA) { const rackMat = MET(0x6b7680), pipeMat = MET(0xa9b2b8);
     for (let x = -320; x <= 250; x += 18) { const c = box(0.8, 9, 0.8, rackMat); c.position.set(x, 4.5, 6); scene.add(c); const c2 = c.clone(); c2.position.z = 14; scene.add(c2); const b = box(0.8, 0.8, 9, rackMat); b.position.set(x, 9, 10); scene.add(b); }
-    [0xb7bfc5, 0x9a8b6a, 0xdedede, 0x5f8aa8, 0xc9a54a].forEach((col, i) => { const p = cyl(0.7, 0.7, 580, MET(col), 12); p.rotation.z = Math.PI / 2; p.position.set(-35, 10, 6.4 + i * 1.9); scene.add(p); });
+    if (!SEA) [0xb7bfc5, 0x9a8b6a, 0xdedede, 0x5f8aa8, 0xc9a54a].forEach((col, i) => { const p = cyl(0.7, 0.7, 580, MET(col), 12); p.rotation.z = Math.PI / 2; p.position.set(-35, 10, 6.4 + i * 1.9); scene.add(p); }); }
     // equipment
     for (const u of PL.UNITS) for (const m of u.m) buildEq(m, u);
     buildEq(PL.CTRL_ROOM, { hue: '#888' });
@@ -147,7 +148,7 @@ window.Scene3D = (() => {
       for (const u of PL.UNITS) for (const m of u.m) if (['col', 'stack', 'flare', 'mche'].includes(m.t) || (m.t === 'furn')) { const h = m.t === 'furn' ? m.h + 38 : m.t === 'col' ? m.h + m.r * 0.5 + 1 : m.t === 'mche' ? m.h + 1 : m.h + 1; const b = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), obs); b.position.set(m.x, h, m.z); scene.add(b); NT.obs.push(b); }
       anim.push(t => { const on = Math.sin(t * 2.2) > 0.2; NT.obs.forEach(b => b.visible = on); });
       // product flowing along the main rack (scrolling stripes)
-      { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#c9a54a'; x.fillRect(0, 0, 64, 8); x.fillStyle = '#f6dc8e'; x.fillRect(0, 0, 18, 8); const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1, 60); tx.encoding = THREE.sRGBEncoding;
+      if (!NT.WY || NT.WY > -10) { const c = document.createElement('canvas'); c.width = 64; c.height = 8; const x = c.getContext('2d'); x.fillStyle = '#c9a54a'; x.fillRect(0, 0, 64, 8); x.fillStyle = '#f6dc8e'; x.fillRect(0, 0, 18, 8); const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1, 60); tx.encoding = THREE.sRGBEncoding;
         const fp = cyl(0.72, 0.72, 580, new THREE.MeshStandardMaterial({ map: tx, metalness: 0.3, roughness: 0.4, emissive: new THREE.Color(0x3a2a08), emissiveMap: tx }), 12); fp.rotation.z = Math.PI / 2; fp.position.set(-35, 10, 6.4 + 4 * 1.9); scene.add(fp);
         anim.push(t => { tx.offset.y = -(t * 0.35 * Math.max(0.2, PL.S.speed || 1) % 1); }); }
     }
@@ -387,7 +388,7 @@ window.Scene3D = (() => {
       grp.position.set(m.x, 0, m.z);
       grp.children.forEach(c => { c.userData.eq = m.id; clickables.push(c); });
       scene.add(grp);
-      anim.push(t => { const cg = g('LC-SHIP'); grp.position.y = -2.5 - cg / 100 * 4.5 + Math.sin(t * 0.7) * 0.3; grp.position.z = m.z + Math.max(0, g('XI-606') - 0.3) * 1.5; grp.rotation.x = Math.sin(t * 0.5) * 0.004; });
+      anim.push(t => { const cg = g('LC-SHIP'); grp.position.y = (NT.WY ?? -2.5) - cg / 100 * 4.5 + Math.sin(t * 0.7) * 0.3; grp.position.z = m.z + Math.max(0, g('XI-606') - 0.3) * 1.5; grp.rotation.x = Math.sin(t * 0.5) * 0.004; });
       top = 34;
     }
     // process line from the equipment to the main pipe rack
@@ -416,6 +417,7 @@ window.Scene3D = (() => {
   function flyTo(unitId, k = 1) {
     NT.focus = unitId && PL.U[unitId]?.pad ? unitId : null;
     if (unitId && PL.U[unitId]?.pad) { const p = PL.U[unitId].pad; goal = { tx: p.x, tz: p.z, ty: 0, dist: (Math.max(p.w, p.d) * 1.15 + 30) * k, lift: 0.08, pitch: Math.min(view.pitch, 0.36) }; }
+    else if (PL.MAP && PL.MAP.cam) { const ph = host && host.clientWidth < host.clientHeight * 1.05, c = PL.MAP.cam; goal = Object.assign({ ty: 0, lift: 0.06, pitch: 0.3 }, ph ? c.phone || c : c); }
     else { const ph = host && host.clientWidth < host.clientHeight * 1.05; goal = { tx: ph ? -190 : -175, tz: ph ? 128 : 135, ty: 0, dist: ph ? 400 : 470, lift: ph ? 0.035 : 0.06, pitch: ph ? 0.35 : 0.31 }; }
   }
   function bindControls(el) {

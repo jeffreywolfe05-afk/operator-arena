@@ -85,8 +85,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 <section class="hero"><div class="wrap">
   <div class="kick">Process operator simulator · in your browser</div>
   <h1>Pick a plant. <em>Take the board.</em></h1>
-  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on LNG, ammonia, ethylene oxide and green hydrogen.</p>
-  <div class="chips"><span>5 maps</span><span>35 process units</span><span>90 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span><span>Leaderboards and certificates</span><span>Scenario editor</span></div>
+  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on LNG, ammonia, ethylene oxide, green hydrogen and an offshore drilling platform.</p>
+  <div class="chips"><span>6 maps</span><span>42 process units</span><span>103 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span><span>Leaderboards and certificates</span><span>Scenario editor</span></div>
 </div></section>
 
 <section id="maps"><div class="wrap maps">
@@ -140,6 +140,16 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <div class="go"><span class="lvl">Modern energy · fast power swings</span><span class="btn">Enter Saltmarsh ›</span></div>
     </div>
   </a>
+  <a class="map" href="off/index.html" style="--c:#4fa3d9" data-map="off">
+    <div class="pic" style="background-image:url(assets/off.jpg)"><span class="tag">Map 6 · New</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>Offshore drilling and production</small>Skerry Deep Alpha</h2>
+      <p>A platform in 140 m of water, 200 km from shore. Drill a new well with the top drive and mud pumps, catch a gas kick in the pits, shut in the blowout preventer and kill the well through the choke while six producing wells, the separator, the compressor and the export pumps keep running.</p>
+      <div class="units"><span>Drill floor &amp; derrick</span><span>Mud pumps &amp; pits</span><span>BOP &amp; choke</span><span>Wells &amp; separation</span><span>Gas compression</span><span>Oil export</span><span>Power &amp; weather</span></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="off-scn">13</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="off-done">0</b><i>completed</i></div></div>
+      <div class="go"><span class="lvl">Well control · kicks and kills</span><span class="btn">Enter Skerry Deep ›</span></div>
+    </div>
+  </a>
 </div></section>
 
 <section class="band alt" id="how"><div class="wrap">
@@ -169,6 +179,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div style="--c:#5fc4ef"><small>Kestrel Bay LNG</small><div class="big" id="cL">–</div><div class="bar"><i id="cLb" style="width:0"></i></div><small id="cLt">Average best score</small></div>
     <div style="--c:#e0763a"><small>Northgate Ammonia</small><div class="big" id="c_nh3">–</div><div class="bar"><i id="c_nh3b" style="width:0"></i></div><small id="c_nh3t">Average best score</small></div>
     <div style="--c:#d9a13a"><small>Halden Chemicals</small><div class="big" id="c_chem">–</div><div class="bar"><i id="c_chemb" style="width:0"></i></div><small id="c_chemt">Average best score</small></div>
+    <div style="--c:#4fa3d9"><small>Skerry Deep Alpha</small><div class="big" id="c_off">–</div><div class="bar"><i id="c_offb" style="width:0"></i></div><small id="c_offt">Average best score</small></div>
     <div style="--c:#43c29a"><small>Saltmarsh Hydrogen Hub</small><div class="big" id="c_h2">–</div><div class="bar"><i id="c_h2b" style="width:0"></i></div><small id="c_h2t">Average best score</small></div>
   </div>
 </div></section>
@@ -182,7 +193,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 <script>
 (() => {
   const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-  const maps = [{ id: 'portline', key: 'portline.best', n: 17, big: 'cP', bar: 'cPb', txt: 'cPt' }, { id: 'lng', key: 'arena-lng.best', n: 23, big: 'cL', bar: 'cLb', txt: 'cLt' }, { id: 'nh3', key: 'arena-nh3.best', n: 17, big: 'c_nh3', bar: 'c_nh3b', txt: 'c_nh3t' }, { id: 'chem', key: 'arena-chem.best', n: 17, big: 'c_chem', bar: 'c_chemb', txt: 'c_chemt' }, { id: 'h2', key: 'arena-h2.best', n: 16, big: 'c_h2', bar: 'c_h2b', txt: 'c_h2t' }];
+  const maps = [{ id: 'portline', key: 'portline.best', n: 17, big: 'cP', bar: 'cPb', txt: 'cPt' }, { id: 'lng', key: 'arena-lng.best', n: 23, big: 'cL', bar: 'cLb', txt: 'cLt' }, { id: 'nh3', key: 'arena-nh3.best', n: 17, big: 'c_nh3', bar: 'c_nh3b', txt: 'c_nh3t' }, { id: 'chem', key: 'arena-chem.best', n: 17, big: 'c_chem', bar: 'c_chemb', txt: 'c_chemt' }, { id: 'h2', key: 'arena-h2.best', n: 16, big: 'c_h2', bar: 'c_h2b', txt: 'c_h2t' }, { id: 'off', key: 'arena-off.best', n: 13, big: 'c_off', bar: 'c_offb', txt: 'c_offt' }];
   let tot = 0, all = 0;
   for (const m of maps) {
     const b = read(m.key), v = Object.values(b).filter(x => typeof x === 'number'), done = v.length, avg = done ? Math.round(v.reduce((a, x) => a + x, 0) / done) : null;
