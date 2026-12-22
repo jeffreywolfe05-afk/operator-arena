@@ -31,8 +31,15 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 0 54px}
 .map{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
 .map:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 18px 50px -20px var(--c)}
-.map .pic{position:relative;aspect-ratio:16/9;background:#0a1220 center/cover no-repeat;border-bottom:1px solid var(--line)}
-.map .pic:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,16,28,.85))}
+.map .pic{position:relative;aspect-ratio:3/2;overflow:hidden;background:radial-gradient(75% 80% at 50% 42%,color-mix(in srgb,var(--c) 16%,#2b4160),#0b1322 100%) #14223a;border-bottom:1px solid var(--line);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.map .pic:active{cursor:grabbing}
+.map .pic img,.map .pic canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.map .pic canvas{opacity:0;transition:opacity .5s}
+.map .pic.on canvas{opacity:1}
+.map .pic.on img{opacity:0;transition:opacity .4s .45s}
+.map .turn{position:absolute;right:14px;bottom:12px;z-index:1;font:600 11px/1 var(--mono);color:#dfe8f6;background:rgba(7,12,22,.6);border:1px solid #ffffff22;padding:7px 10px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none}
+.map .pic.on .turn{opacity:1}.map .pic.used .turn{opacity:0}
+.map .pic:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 82%,rgba(10,16,28,.5))}
 .map .tag{position:absolute;left:14px;top:14px;z-index:1;font:600 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:rgba(7,12,22,.78);border:1px solid var(--c);color:#fff;padding:7px 10px;border-radius:999px}
 .map .best{position:absolute;right:14px;top:14px;z-index:1;font:600 12px/1 var(--mono);background:rgba(7,12,22,.78);border:1px solid var(--line);padding:7px 10px;border-radius:999px;color:#dfe8f6}
 .map .best[hidden]{display:none}
@@ -91,7 +98,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 
 <section id="maps"><div class="wrap maps">
   <a class="map" href="portline/index.html" style="--c:#ff8a3d" data-map="portline">
-    <div class="pic" style="background-image:url(assets/portline.jpg)"><span class="tag">Map 1 · Harbour</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/portline.jpg" alt="" draggable="false"><span class="tag">Map 1 · Harbour</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Oil, refining and utilities</small>Portline</h2>
       <p>A busy harbour with seven connected plants. Crude comes off the tanker, is distilled, the sour water and off-gas are treated, the boiler makes steam and power for everyone, and every drop of water leaves through treatment.</p>
@@ -101,7 +108,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="lng/index.html" style="--c:#5fc4ef" data-map="lng">
-    <div class="pic" style="background-image:url(assets/lng.jpg)"><span class="tag">Map 2 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/lng.jpg" alt="" draggable="false"><span class="tag">Map 2 · New</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Liquefied natural gas export</small>Kestrel Bay LNG</h2>
       <p>Pipeline gas in, LNG carriers out. Clean and dry the gas, cool it to -162 °C in the main cryogenic exchanger, keep the refrigerant compressors out of surge, manage boil-off in the tanks and load a 174 000 m³ carrier on time.</p>
@@ -111,7 +118,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="nh3/index.html" style="--c:#e0763a" data-map="nh3">
-    <div class="pic" style="background-image:url(assets/nh3.jpg)"><span class="tag">Map 3 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/nh3.jpg" alt="" draggable="false"><span class="tag">Map 3 · New</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Ammonia from natural gas</small>Northgate Ammonia</h2>
       <p>Make 1,500 tonnes of ammonia a day. Reform methane with steam at 800 °C, add air for nitrogen, strip out the CO₂, compress to 150 bar and push the synthesis loop to equilibrium, then load a refrigerated gas carrier.</p>
@@ -121,7 +128,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="chem/index.html" style="--c:#d9a13a" data-map="chem">
-    <div class="pic" style="background-image:url(assets/chem.jpg)"><span class="tag">Map 4 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/chem.jpg" alt="" draggable="false"><span class="tag">Map 4 · New</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Ethylene oxide and glycol</small>Halden Chemicals</h2>
       <p>Mix pure oxygen into ethylene one step from the flammable limit, hold a boiling-water reactor away from runaway, remove CO₂, wash out the EO and turn it into polyester-grade glycol under vacuum.</p>
@@ -131,7 +138,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="h2/index.html" style="--c:#43c29a" data-map="h2">
-    <div class="pic" style="background-image:url(assets/h2.jpg)"><span class="tag">Map 5 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/h2.jpg" alt="" draggable="false"><span class="tag">Map 5 · New</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Green hydrogen from wind and sun</small>Saltmarsh Hydrogen Hub</h2>
       <p>Follow the wind and the sun with 200 MW of PEM and alkaline electrolysers, keep hydrogen out of the oxygen, purify, compress and store the gas, fill tube trailers and help the grid when frequency drops.</p>
@@ -141,7 +148,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="off/index.html" style="--c:#4fa3d9" data-map="off">
-    <div class="pic" style="background-image:url(assets/off.jpg)"><span class="tag">Map 6 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/off.jpg" alt="" draggable="false"><span class="tag">Map 6 · New</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Offshore drilling and production</small>Skerry Deep Alpha</h2>
       <p>A platform in 140 m of water, 200 km from shore. Drill a new well with the top drive and mud pumps, catch a gas kick in the pits, shut in the blowout preventer and kill the well through the choke while six producing wells, the separator, the compressor and the export pumps keep running.</p>
@@ -209,5 +216,11 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
   if (tot) document.getElementById('cTxt').textContent = tot === all ? 'Every assignment on every map. Chief operator.' : `${all - tot} assignments left across all maps.`;
 })();
 </script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer src="home/kit.js"></script>
+<script defer src="home/scenes1.js"></script>
+<script defer src="home/scenes2.js"></script>
+<script defer src="home/scenes3.js"></script>
+<script defer src="home/stage.js"></script>
 </body>
 </html>
