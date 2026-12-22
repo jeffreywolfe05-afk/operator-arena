@@ -29,7 +29,7 @@
     for (let i = 0; i < 6; i++) { const Z = 4 + i * 2.75; for (const s of [-1, 1]) g.box(43.6 + s * 6.6, 0, Z, 1, 1.4, 2.1, 'conc'); g.at(43.6 - 11, 2.2, Z, 0, q => { const p = []; for (let k = 0; k <= 6; k++) { const t = PI / 2 * k / 6; p.push([Math.sin(t) * 1.15, 1.15 - Math.cos(t) * 1.15]); } for (let k = 0; k <= 6; k++) { const t = PI / 2 * k / 6; p.push([Math.max(0, Math.cos(t) * 1.15), 20.8 + Math.sin(t) * 1.15]); } q.lathe(0, 0, 0, p, 'white', 26); for (const k of [3, 11, 19]) q.lathe(0, k, 0, [[1.19, 0], [1.19, .3]], 'green', 26); }, 0, -PI / 2); g.cyl(34, 3.2, Z, .16, 1, 'steel'); } g.hcyl(34, 4.2, 10.9, .22, 15, 'z', 'green'); g.pipe([[34, 4.2, 18], [34, 4.2, 19.8], [34, 1, 19.8], [20, 1, 19.8]], .22, 'green'); for (let i = 0; i < 2; i++) for (let k = 0; k < 7; k++) g.cyl(57.6 + i * 1.7, 0, 5 + k * 1.9, .62, 11, 'white', { seg: 14 }); g.box(58.4, 9, 10.7, 3.6, .3, 13.4, 'green'); g.box(58.4, 3, 10.7, 3.6, .3, 13.4, 'green');
     // trailer filling canopy
     { const X = 27, Z = 33.6; for (const x of [-20, -7, 7, 20]) for (const z of [-4, 4]) g.box(X + x, 0, Z + z, .5, 7, .5, 'white'); g.box(X, 7, Z, 44, .8, 11, 'white'); g.box(X, 7.05, Z + 5.52, 44, .6, .1, 'green'); g.box(X, 7.05, Z - 5.52, 44, .6, .1, 'green'); for (let i = 0; i < 12; i++) g.box(X - 20.2 + i * 3.67, 7.8, Z, 3.3, .1, 9.8, 'pv'); for (let i = 0; i < 4; i++) { const x = X - 17 + i * 11.4; g.box(x + 4.6, 0, Z, 1.2, 2.6, 1.6, 'teal'); g.box(x + 4.6, 1.7, Z + .82, .8, .5, .06, 'cyanL'); g.box(x, 6.9, Z, 3, .15, .6, 'lamp'); g.lamp(x, 6.6, Z + 3, 9); if (i !== 2) g.truck(x - 1.4, Z + (i % 2 ? 1.8 : 1.4), PI, { kind: 'tube', b: ['white', 'teal', 'white', 'green'][i], c: ['green', 'white', 'white', 'white'][i] }); } }
-    g.truck(-8, 23.4, 0, { kind: 'tube', c: 'green' }); g.car(-29, 10, PI / 2, 'white'); g.car(48, 25.8, PI, 'blue');
+    S.drive(23.3, -26, 60, 4.2, .2, q => q.truck(0, 0, 0, { kind: 'tube', c: 'green' })); g.car(-29, 10, PI / 2, 'white'); S.drive(25.8, 60, -26, 5, .15, q => q.car(0, 0, 0, 'blue'));
     // batteries, substation and line to the grid
     for (let i = 0; i < 5; i++) for (let k = 0; k < 2; k++) { const X = 27 + i * 5, Z = -32 + k * 4.6; g.box(X, .1, Z, 4.2, 2.8, 2.7, 'white'); for (let q = 0; q < 4; q++) g.box(X - 1.5 + q, .5, Z + 1.36, .8, 1.9, .08, 'cream'); g.box(X, 2.9, Z, 3.4, .5, 1.6, 'steel'); g.box(X + 1.7, 2.4, Z + 1.4, .3, .2, .1, 'grnL'); }
     for (let i = 0; i < 3; i++) { const X = 34 + i * 9, Z = -21.6; g.box(X, 0, Z, 6, .4, 4.4, 'conc'); g.box(X, .4, Z, 3, 3, 2.4, 'steel'); for (const s of [-1, 1]) for (let k = 0; k < 7; k++) g.box(X + s * 1.95, .8, Z - 1.2 + k * .4, .9, 2.3, .16, 'steel'); g.hcyl(X, 4.2, Z - .6, .45, 2.6, 'x', 'steel'); for (let k = 0; k < 3; k++) for (let q = 0; q < 5; q++) g.cyl(X - .9 + k * .9, 3.4 + q * .4, Z + .6, .26, .16, 'rust', { seg: 8, r2: .16 }); }
@@ -39,7 +39,7 @@
     g.building(-41.6, 12, 11, 6.4, 6.4, { fl: 2, lit: 1, stripe: 'green' }); for (let i = 0; i < 5; i++) g.car(-46 + i * 2.4, 18.6, PI / 2, ['red', 'white', 'blue', 'dark', 'white'][i]); g.box(-41, .02, 18.6, 15, .06, 5, 'dark');
     { const r = GP.rnd(41); for (let i = 0; i < 46; i++) { const x = -60 + r() * 84, z = -40 + r() * 6; g.tree(x, Math.abs(x + 50) < 4 || Math.abs(x + 14) < 4 || Math.abs(x - 20) < 4 ? z - 0 : z, .7 + r() * .8, r() * 6 | 0); } for (let i = 0; i < 200; i++) { const t = r(), x = -61 + t * 34, z = 24 + t * 17 + (r() - .5) * 13; if (z > 40.6 || Math.abs(x + 41) < 9 && z < 24) continue; const h = .8 + r() * 1.3; for (let k = 0; k < 3; k++) g.beam([x + k * .22, 0, z], [x + k * .3 + .2, h, z + .1 * k], .14, k % 2 ? [0xb7a45c, 0, 1] : [0x7f8c42, 0, 1]); } for (let i = 0; i < 10; i++) g.tree(-26 + r() * 22, 30 + r() * 9, .7 + r() * .7, r() * 6 | 0); }
     for (let x = -22; x < 60; x += 16) g.pole(x, 21.4, 7.6, -PI / 2);
-    return S.finish({ yaw: -.4, pitch: .47, dist: 258, t: [0, 7.5, 1] });
+    return S.finish({ yaw: -.4, pitch: .47, dist: 250, t: [0, 7.5, 1] });
   };
 
   // ================= SKERRY DEEP ALPHA =================
@@ -78,6 +78,6 @@
       const m = S.mesh(q); m.position.set(6, -2.4, 27.4); S.scene.add(m); S.up.push(t => { m.position.y = -2.4 + Math.sin(t * .8) * .34; m.rotation.x = Math.sin(t * .66) * .025; m.rotation.z = Math.sin(t * .52 + 1) * .014; }); }
     // gulls
     for (let i = 0; i < 5; i++) S.part(0, 30, 0, q => { for (const s of [-1, 1]) { q.quad([0, 0, -.25], [0, 0, .3], [s * 1.5, .5, .1], [s * 1.5, .5, 0], 'white'); q.quad([0, 0, .3], [0, 0, -.25], [s * 1.5, .5, 0], [s * 1.5, .5, .1], 'white'); } q.box(0, -.12, 0, .22, .22, .9, 'white'); }, (m, t) => { const a = t * .22 + i * 1.3, r = 26 + i * 4; m.position.set(Math.cos(a) * r - 6, 27 + i * 3 + Math.sin(t * .7 + i) * 1.4, Math.sin(a) * r); m.rotation.y = -a; });
-    return S.finish({ yaw: -.56, pitch: .3, dist: 276, t: [0, 5, 0] });
+    return S.finish({ yaw: -.56, pitch: .3, dist: 256, t: [0, 5, 0] });
   };
 })();

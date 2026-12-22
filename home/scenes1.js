@@ -47,7 +47,7 @@ window.HomeScenes = window.HomeScenes || {};
     for (const [x, z, r] of [[57, -5.6, 5], [46.4, -4.6, 4.3]]) { g.lathe(x, 0, z, [[r, 0], [r, 1.6], [r - .45, 1.6], [r - .45, .9]], 'concL', 40); g.lathe(x, 1.05, z, [[r - .45, 0], [0, .02]], [x > 50 ? 0x3f8d8c : 0x6d8a55, .3, .08], 36); g.cyl(x, 0, z, .7, 2.8, 'conc'); S.part(x, 2.5, z, q => { q.deck(-r / 2 + .1, 0, 0, r, .9, {}); q.box(0, 0, 0, 1.1, 1, 1.1, 'blue'); }, (m, t) => { m.rotation.y = t * .16 + r; }); }
     g.box(35.6, 0, -5, 9, 1.5, 7, 'concL'); for (let i = 0; i < 3; i++) g.box(32.7 + i * 2.9, 1.42, -5, 2.4, .12, 6.2, [[0x6b5b3c, 0x567064, 0x3a8c96][i], .3, .1]); g.deck(35.6, 2.3, -5, 9, .9, {});
     // control room, traffic, trees
-    g.building(-9, 8.6, 9, 3.6, 4.6, { fl: 1, lit: 1, stripe: 'org' }); g.truck(-30, 2.3, 0, { c: 'org' }); g.truck(20, 4.9, PI, { kind: 'box', c: 'blue' }); g.car(6, 4.9, PI, 'red'); g.car(-3, 2.3, 0, 'white'); g.car(29.9, -22, PI / 2, 'blue');
+    g.building(-9, 8.6, 9, 3.6, 4.6, { fl: 1, lit: 1, stripe: 'org' }); S.drive(2.3, -62, 62, 4.6, .3, q => q.truck(0, 0, 0, { c: 'org' })); S.gulls(20, 34, 26); S.drive(4.9, 62, -62, 5.2, .35, q => q.truck(0, 0, 0, { kind: 'box', c: 'blue' })); S.drive(4.9, 62, -62, 5.2, .6, q => q.car(0, 0, 0, 'red')); S.drive(2.3, -62, 62, 4.6, .7, q => q.car(0, 0, 0, 'white')); g.car(29.9, -22, PI / 2, 'blue');
     { const r = GP.rnd(9); for (let x = -62; x < 63; x += 3.1) if (r() < .86) g.tree(x + r(), -39.6 + r() * 2.6, .9 + r() * .8, r() * 6 | 0); } for (let x = -56; x < 62; x += 15.5) g.pole(x, .4, 8, -PI / 2); g.fence([[-63.6, -36.6], [63.6, -36.6]]);
     // containers and quay crane
     { const c = ['red', 'blue', 'green', 'org', 'steel', 'navy', 'teal', 'cream'], r = GP.rnd(4); for (let i = 0; i < 4; i++) for (let k = 0; k < 1; k++) { const n = 1 + (r() * 3 | 0); for (let y = 0; y < n; y++) { const X = 17 + i * 6.6, m = c[r() * 8 | 0]; g.box(X, .05 + y * 2.35, 5.9 + 2.3, 6, 2.3, 2.3, m); for (let q = 0; q < 9; q++) g.box(X - 2.7 + q * .68, .15 + y * 2.35, 8.2, .1, 2.1, 2.4, m); } } }
@@ -59,7 +59,7 @@ window.HomeScenes = window.HomeScenes || {};
     mooring(g, [-60, 1.4, 11.1], [-55, 3.6, 18]); mooring(g, [-48, 1.4, 11.1], [-56, 3.6, 17.6]); mooring(g, [40, 1.4, 11.1], [33, 4.6, 19]); mooring(g, [28, 1.4, 11.1], [34, 4.4, 19]);
     // tug
     S.part(28, WY - 1.7, 36.4, a => { a.hull(13, 5, 3.4, { boot: .5, top: 'black' }); a.box(1, 2.7, 0, 5, 2, 3.4, 'white'); a.box(1.6, 4.7, 0, 2.8, 1.8, 2.8, 'white'); a.box(1.6, 5.2, 0, 2.95, .8, 2.95, 'win'); a.cyl(-1.4, 4.7, 0, .5, 2, 'org'); a.cyl(1.6, 6.4, 0, .1, 2, 'steel'); }, (m, t) => { m.rotation.y = 2.9 + Math.sin(t * .2) * .05; m.position.y = WY - 1.7 + Math.sin(t * 1.1) * .12; });
-    return S.finish({ yaw: -.5, pitch: .44, dist: 243, t: [-1, 4.4, 1] });
+    return S.finish({ yaw: -.5, pitch: .44, dist: 231, t: [-1, 4.4, 1] });
   };
 
   // ================= KESTREL BAY LNG =================
@@ -92,7 +92,7 @@ window.HomeScenes = window.HomeScenes || {};
       q.deck(3, dk + 11, 0, 56, 1.3, { m: 'galv' }); q.hcyl(3, dk + 10.6, 1.2, .35, 56, 'x', 'insW'); q.hcyl(3, dk + 10.6, -1.2, .28, 56, 'x', 'yel'); for (let i = 0; i < 4; i++) { q.hcyl(1.4 + i * 1.6 - 5.6 + 1.2, dk + 1.2, 0, .35, 17, 'z', 'ins'); } q.box(-5.4 + 3, dk, -7, 7, .5, 3, 'yel'); q.cyl(46, dk + 1.6, 0, .2, 6, 'steel'); q.box(46, dk + 7.6, 0, .4, .4, .4, 'lamp'); for (const s of [-1, 1]) q.cyl(43, dk + 1, s * 2, .7, .9, 'yel');
       const m = S.mesh(q); m.position.set(8, WY - 3.7, 27); S.scene.add(m); S.up.push(t => { m.position.y = WY - 3.7 + Math.sin(t * .7) * .1; m.rotation.x = Math.sin(t * .5) * .003; }); }
     mooring(g, [-34, 1.4, 14], [-41, 4.6, 19]); mooring(g, [45, 1.4, 14], [54, 6, 24]); mooring(g, [45, 1.4, 14], [40, 5, 18.6]);
-    { const r = GP.rnd(21); for (let x = -63; x < 64; x += 3.4) if (r() < .85) g.tree(x + r(), -42.6 + r() * 1.8, .9 + r() * .7, r() * 6 | 0); } for (let x = -56; x < 62; x += 16) g.pole(x, 1.3, 8, PI / 2); g.truck(-40, -2.7, 0, { c: 'white', b: 'white' }); g.car(10, -.5, PI, 'red'); g.car(40, -2.6, 0, 'white'); g.car(-18, -20, PI / 2, 'blue');
-    return S.finish({ yaw: -.46, pitch: .42, dist: 246, t: [0, 4, 1] });
+    { const r = GP.rnd(21); for (let x = -63; x < 64; x += 3.4) if (r() < .85) g.tree(x + r(), -42.6 + r() * 1.8, .9 + r() * .7, r() * 6 | 0); } for (let x = -56; x < 62; x += 16) g.pole(x, 1.3, 8, PI / 2); S.drive(-2.7, -63, 63, 4.6, .2, q => q.truck(0, 0, 0, { c: 'white', b: 'white' })); S.gulls(26, 34, 30); S.drive(-.5, 63, -63, 5.4, .5, q => q.car(0, 0, 0, 'red')); S.drive(-2.7, -63, 63, 4.6, .7, q => q.car(0, 0, 0, 'white')); g.car(-18, -20, PI / 2, 'blue');
+    return S.finish({ yaw: -.46, pitch: .42, dist: 234, t: [0, 4, 1] });
   };
 })();

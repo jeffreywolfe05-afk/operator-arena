@@ -88,6 +88,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between}
 .screen .gl,.hero-gl .gl{width:100%;height:100%;display:block}
 .tip3d{position:absolute;pointer-events:none;background:rgba(10,18,40,.88);color:#fff;font-size:13px;padding:5px 9px;border-radius:6px;z-index:3;max-width:320px}
 .glfail{padding:30px}
+.glload{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:14px;color:#dbe6f5;font-size:14px;font-weight:600;background:linear-gradient(#2c4a70,#6f93b3 60%,#2a3c4e);transition:opacity .5s}
+.glload i{width:180px;height:4px;border-radius:2px;background:linear-gradient(90deg,#fff,#fff) left/calc(var(--p,0)*100%) 100% no-repeat rgba(255,255,255,.25)}
+.glload.done{opacity:0}
 .side{display:flex;flex-direction:column;gap:8px;grid-row:span 2}
 .fp{padding:10px;font-size:14px;display:flex;flex-direction:column;gap:8px;min-height:200px}
 .fp .id{font-family:var(--mono);font-weight:600;font-size:17px}
