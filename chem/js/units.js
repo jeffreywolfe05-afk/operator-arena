@@ -875,7 +875,7 @@
     pens: ['PI-701', 'FI-702', 'TI-722', 'XI-725', 'PI-724', 'TI-711'],
     init(S, o) {
       const { T, V, P, C, F } = mk('utl');
-      S.u.utl = { boiler: 'run', purge: 0, cwf: 1, Tt: o.eoT ?? 6, pN2: 3.81 - evp(o.eoT ?? 6), cont: 0, cSrc: 0, deluge: false, dump: false, flare: 0, B: 118 };
+      S.u.utl = { boiler: 'run', purge: 0, cwf: 1, cwT0: o.cwT ?? 25, Tt: o.eoT ?? 6, pN2: 3.81 - evp(o.eoT ?? 6), cont: 0, cSrc: 0, deluge: false, dump: false, flare: 0, B: 118 };
       T('PI-701', { desc: 'MP steam header pressure', eu: 'barg', hi: 16, dec: 2, v: 12, alm: { l: 10, ll: 8, h: 13.6 } });
       T('FI-702', { desc: 'Package boiler B-701 steam', eu: 't/h', hi: 300, dec: 0, v: 118 });
       T('FI-703', { desc: 'Total MP steam demand', eu: 't/h', hi: 400, dec: 0, v: 232 });

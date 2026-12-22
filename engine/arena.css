@@ -200,6 +200,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;alig
 .search input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;font-size:16px;flex:1 1 260px;background:var(--card)}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#111a33;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;font-size:14px;max-width:90vw;display:none}
 .toast.on{display:block}
+@media(max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom));width:max-content;max-width:88vw}}
 
 /* dark control room, like a real DCS at night */
 #v-control,#v-trends{--hmi:#0d1524;--hmi2:#141f33;--hmiink:#dbe4f2;--hmiline:#53627c;--run:#cfd8e6;--card:#1a2438;background:var(--hmi);color:var(--hmiink);color-scheme:dark}
@@ -450,7 +451,7 @@ svg.sch .tgt{animation:tgtp 1.4s ease-in-out infinite;filter:drop-shadow(0 0 2px
  .scx{display:inline-flex;align-items:center;min-height:30px;font-size:13px;padding:0 10px;flex:none}
  .tmp{display:inline;font-size:15px!important;flex:none}
  .scn ul,.scn .scr{display:none}
- .scn .hint{font-size:13px;padding:6px 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
+ .scn .hint{font-size:13px;padding:6px 8px 0;border-bottom:6px solid var(--card);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
  .scn.open ul{display:flex}
  .scn.open .scr{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
  .scn.open .scr .tm,.scn.open .scr .note{display:none}
@@ -1114,3 +1115,9 @@ svg.sch .tgt .eqp,svg.sch .tgt rect.frame{filter:drop-shadow(0 0 5px #ff8a3d)}
 .mbtns [data-m=bd-next]{font-size:14px;line-height:1.25;white-space:normal}
 @media(min-width:701px){.bw{flex:0 0 auto;min-width:138px}}
 @media(max-width:700px){.scn.busy:not(.open) .hint{display:none!important}}
+.modal>div .stick{position:sticky;bottom:-24px;margin:12px -24px -24px;padding:12px 24px 16px;background:var(--card);border-top:1px solid rgba(127,150,190,.25)}
+@media(max-width:700px){
+ .modal>div .stick{bottom:-18px;margin:12px -16px -18px;padding:10px 16px 14px}
+ #v-assignments.on .wrap{display:flex;flex-direction:column}
+ #v-assignments.on .wrap>.aprog,#v-assignments.on .wrap>.xstrip{order:3}
+}

@@ -2,13 +2,15 @@
    Loaded after a map's content.js and calls.js, before app.js. No DOM in here except the HTML strings it returns.
 
    What an assignment (def) can carry on top of id/title/brief/obj/events/steps/hint:
-     calls  [{ at, q, o: ['right answer', ['wrong answer', 'why it is wrong'], ...], why, by }]   a decision the board operator has to make
+     calls  [{ at, need, q, o: ['right answer', ['wrong answer', 'why it is wrong'], ...], why, by }]   a decision the board operator has to make (need: only asked once this is true, for questions that follow a move)
      crew   [[fieldTaskId, t]]   the outside crew is already on this job and reports done at plant time t; the player runs the board meanwhile
      run    [[t, 'commands', 'what and why']]   a model run: shown in the debrief and replayed by the tests
      hold   seconds the plant has to stay steady after the last goal (default 180)
      full   true = always play to the time limit
      man    [controller ids that may be left in MAN]
      grace  seconds after an event in which trips and critical alarms are part of the event itself (a shift that starts with a trip)
+     hard   on a goal: an order of work or a ramp that has to be right the first time. Breaking it earns nothing back and caps the score at 74
+     ramp   false = no check on step size (otherwise taken from the model run)
      board  true = one of the multi-stage board scenarios */
 window.Board = (() => {
   const S = () => PL.S, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,15 +32,32 @@ window.Board = (() => {
   const keyTags = d => { const out = []; for (const o of d.obj) for (const m of String(o.f).matchAll(/\bg\('([\w-]+)'\)/g)) if (S().tags[m[1]] && !out.includes(m[1])) out.push(m[1]);
     for (const id of (PL.U[d.unit] || {}).kpis || []) if (out.length < 4 && S().tags[id] && !out.includes(id)) out.push(id); return out; };
   const shuffle = (n, seed) => { const a = [...Array(n).keys()]; let x = seed; for (let i = n - 1; i > 0; i--) { x = (x * 1103515245 + 12345) & 0x7fffffff; const j = x % (i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
-  function start(def) {
+  function start(def, vary) { // vary: the page moves the trouble a little earlier on some attempts and reshuffles the answers, so a replay is not a memory test
+    const ev0 = ((def.events || [])[0] || [])[0], early = vary && !def.track && !def.steps && ev0 >= 45 ? Math.floor(Math.random() * 26) : 0;
+    if (early) def = Object.assign({}, def, { events: def.events.map(e => [e[0] - early, e[1], e[2] || faultName(e[1])]), crew: (def.crew || []).map(c => [c[0], c[1] - early]), calls: (def.calls || []).map(c => typeof c.at === 'number' && c.at > ev0 ? Object.assign({}, c, { at: c.at - early }) : c) });
+    const salt = vary ? Math.floor(Math.random() * 1e6) : 0;
     R = {
       def, st: def.obj.map(() => null), broke: def.obj.map(() => null), out: def.obj.map(() => 0), step: 0, hint: false, done: false, ev: (def.events || []).map(() => false),
-      calls: (def.calls || []).map((c, i) => ({ c, at: null, tries: [], t: null, order: shuffle(c.o.length, def.id.length * 31 + def.title.length * 7 + i * 13 + 5) })),
-      crew: (def.crew || []).map(([id, t]) => ({ id, t, done: false })), moves: [], log: [], alm: new Map(), evT: [], mode0: {}, free: { trips: 0, crit: 0 }, grace: null, p1: 0, held: 0, tags: keyTags(def),
+      calls: (def.calls || []).map((c, i) => ({ c, at: null, tries: [], t: null, order: shuffle(c.o.length, def.id.length * 31 + def.title.length * 7 + i * 13 + 5 + salt) })),
+      early, crew: (def.crew || []).map(([id, t]) => ({ id, t, done: false })), moves: [], log: [], alm: new Map(), evT: [], mode0: {}, free: { trips: 0, crit: 0 }, grace: null, p1: 0, held: 0, tags: keyTags(def),
     };
+    R.ramp = def.ramp === false ? [] : ramps(def); R.big = [];
     for (const c of Object.values(S().ctl)) R.mode0[c.id] = c.mode;
     note(0, 'start', 'You take the board');
     return R;
+  }
+  // Where the model run goes up or down in patient steps (90 s or more apart), a step more than one and a half times as big counts as a jump.
+  function ramps(d) {
+    const T = {}; for (const [t, cmds] of d.run || []) for (const c of cmds.split(';')) { const m = c.trim().match(/^(sp|op) (\S+) (-?[\d.]+)$/); if (m && S().ctl[m[2]]) (T[m[1] + ' ' + m[2]] ||= []).push([t, +m[3]]); }
+    const out = []; for (const [k, L] of Object.entries(T)) { const [w, id] = k.split(' '), c = S().ctl[id]; for (const dir of [1, -1]) { let v = w === 'sp' ? c.sp : c.op, t = -1e9, n = 0, gap = 1e9, mx = 0; for (const [q, x] of L) { if ((x - v) * dir > 0) { n++; gap = Math.min(gap, q - t); t = q; mx = Math.max(mx, Math.abs(x - v)); } v = x; } if (n > 1 && gap >= 90) out.push({ id, w, dir, max: mx * 1.5, h: [], mode: '' }); } }
+    return out;
+  }
+  function watchRamps(r, s) {
+    for (const q of r.ramp) {
+      const c = s.ctl[q.id], on = q.w === 'op' ? c.mode === 'MAN' : c.mode === 'AUTO', v = q.w === 'op' ? c.op : c.sp; if (!on) { q.h = [[s.t, q.w === 'op' ? c.op : s.tags[c.pv].v]]; continue; }
+      q.h.push([s.t, v]); while (q.h[0][0] < s.t - 45) q.h.shift();
+      const from = q.h.find(x => (v - x[1]) * q.dir > q.max * 1.001); if (from) { const eu = q.w === 'op' ? '%' : s.tags[c.pv].eu, f = x => +x.toFixed(q.max < 5 ? 1 : 0); r.big.push(q.id); r.warn = `Big step on ${q.id}: ${f(from[1])} to ${f(v)} ${eu}. The plant follows better in steps of ${f(q.max)} at most.`; note(s.t, 'bad', r.warn); q.h = [[s.t, v]]; }
+    }
   }
   const note = (t, k, text) => R.log.push({ t, k, text });
   let auto = false; const adv = PL.advance; PL.advance = function () { auto = true; try { return adv.apply(this, arguments); } finally { auto = false; } }; // whatever the plant logs while it steps is not a move of the player
@@ -54,28 +73,32 @@ window.Board = (() => {
     (d.events || []).forEach((e, i) => { if (!r.ev[i] && s.t >= e[0]) { r.ev[i] = true; const a = s.stats.trips, b = s.stats.crit; e[1](s); r.free.trips += s.stats.trips - a; r.free.crit += s.stats.crit - b; r.grace = { trips: s.stats.trips, until: s.t + (d.grace || 6), crit: s.stats.crit }; r.evT.push(s.t); note(s.t, 'event', e[2] || faultName(e[1]) || 'Something changes in the plant'); } });
     if (r.grace) { if (s.stats.crit > r.grace.crit) { r.free.crit += s.stats.crit - r.grace.crit; r.grace.crit = s.stats.crit; } if (s.stats.trips > r.grace.trips) { r.free.trips += s.stats.trips - r.grace.trips; r.grace.trips = s.stats.trips; } if (s.t >= r.grace.until) r.grace = null; } // nobody can beat an alarm that comes with the fault itself
     r.crew.forEach(c => { if (!c.done && s.t >= c.t) { c.done = true; const f = s.field[c.id], m = f && f.act ? f.act(s) : 'Done.'; s.done[c.id] = s.t; PL.log('radio', m || 'Done.', 'Outside crew'); note(s.t, 'crew', m || 'Done.'); } });
-    d.track?.(s);
+    d.track?.(s); watchRamps(r, s);
     d.obj.forEach((o, i) => {
       if (o.k === 'end') return; const ok = !!o.f(s);
       if (o.k === 'keep') { if (!ok) { r.out[i]++; if (r.st[i] !== 'bad') { r.st[i] = 'bad'; r.broke[i] = s.t; note(s.t, 'bad', `Limit broken: ${o.t}`); } } }
       else if (r.st[i] !== 'ok' && ok) { r.st[i] = 'ok'; note(s.t, 'good', `Goal reached: ${o.t}`); }
     });
     if (d.steps) while (r.step < d.steps.length && d.steps[r.step].d(s)) r.step++;
-    r.calls.forEach(c => { if (c.at == null && (typeof c.c.at === 'function' ? c.c.at(s) : s.t >= (c.c.at || 0))) { c.at = s.t; note(s.t, 'ask', `Decision: ${c.c.q}`); } });
+    r.calls.forEach(c => { if (c.at == null && (!c.c.need || c.c.need(s)) && (typeof c.c.at === 'function' ? c.c.at(s) : s.t >= (c.c.at || 0))) { c.at = s.t; note(s.t, 'ask', `Decision: ${c.c.q}`); } });
     let p1 = false;
     for (const [k, a] of Object.entries(s.alarms)) {
       const id = k + '@' + Math.round(a.t); let w = r.alm.get(id);
-      if (!w) { w = { k, t: a.t, prio: a.prio, desc: a.desc, ack: null }; r.alm.set(id, w); if (a.t > 0) note(a.t, 'alarm', a.desc); }
+      if (!w) { w = { k, t: a.t, prio: a.prio, desc: a.desc, ack: null, given: r.evT.some(t => a.t >= t - 1 && a.t <= t + 2) }; r.alm.set(id, w); if (a.t > 0) note(a.t, 'alarm', a.desc); }
       if (a.acked && w.ack == null) w.ack = s.t;
-      if (a.active && a.prio === 1) p1 = true;
+      if (a.active && a.prio === 1 && !w.given) p1 = true; // the alarm of the fault itself stands until the repair
     }
     for (const w of r.alm.values()) if (w.ack == null && !s.alarms[w.k]) w.ack = s.t;
     if (p1) r.p1++;
     const goals = d.obj.every((o, i) => o.k !== 'reach' || r.st[i] === 'ok') && (!d.steps || r.step >= d.steps.length), ends = d.obj.every(o => o.k !== 'end' || o.f(s));
     const calls = r.calls.every(c => c.t != null), hasReach = d.obj.some(o => o.k === 'reach'), calm = s.t > last(r) + (hasReach ? 0 : 600) && !Object.values(s.alarms).some(a => a.active && a.prio === 1 && a.crit && s.t - a.t < (d.grace ? 120 : 1e9));
     r.ready = goals && calls && !d.full; r.held = r.ready && ends && calm && d.obj.every((o, i) => o.k !== 'keep' || o.f(s)) ? r.held + 1 : 0;
-    return s.t >= d.limit || r.held >= (d.hold ?? 180);
+    r.over = s.t >= d.limit || r.held >= (d.hold ?? 180); return r.over;
   }
+
+  // Finishing by hand: nothing to grade while trouble is still on its way; after that the limits earn their points by the time they were held.
+  const plan = r => { const d = r.def, run = (d.run || []).reduce((a, x) => Math.max(a, x[0]), 0); return Math.min(d.limit, Math.max(last(r), run) + (d.obj.some(o => o.k === 'reach') ? d.hold ?? 180 : 600)); };
+  const pending = r => r.over ? 0 : r.ev.filter(x => !x).length + r.crew.filter(c => !c.done).length;
 
   // ---------- decisions ----------
   const openCall = r => r && !r.done ? r.calls.findIndex(c => c.at != null && c.t == null) : -1;
@@ -90,19 +113,25 @@ window.Board = (() => {
 
   // ---------- grading ----------
   function grade(r) {
-    const d = r.def, s = S(), why = { goal: [], call: [], resp: [], stab: [], work: [] }, got = {}, lose = (k, p, t) => { if (p >= 0.5) why[k].push([Math.round(p), t]); };
+    const d = r.def, s = S(), why = { goal: [], call: [], resp: [], stab: [], work: [] }, got = {}, stay = r.over ? 1 : clamp(s.t / plan(r), 0, 1), lose = (k, p, t) => { if (p >= 0.5) why[k].push([Math.round(p), t]); };
     d.obj.forEach((o, i) => { if (o.k === 'keep' && r.st[i] !== 'bad') r.st[i] = 'ok'; if (o.k === 'reach' && r.st[i] !== 'ok') r.st[i] = 'bad'; if (o.k === 'end') r.st[i] = o.f(s) ? 'ok' : 'bad'; });
     // goals: the first one counts double; a broken limit that was brought back earns up to 40 % of its points
     const w = d.obj.map((_, i) => i ? 1 : 2), W = w.reduce((a, b) => a + b, 0); let g = 0;
-    d.obj.forEach((o, i) => { let f = r.st[i] === 'ok' ? 1 : 0; if (!f && o.k === 'keep' && !/trip|surge|blowout|rollover/i.test(o.t)) f = 0.4 * (1 - r.out[i] / Math.max(1, s.t - r.broke[i])); f = clamp(f, 0, 1); const p = 45 * w[i] / W; g += p * f; lose('goal', p * (1 - f), o.t + (f > 0.05 ? ' (broken, then brought back)' : '')); }); got.goal = g;
+    d.obj.forEach((o, i) => { let f = r.st[i] === 'ok' ? 1 : 0; if (f && o.k !== 'reach') f = stay; else if (!f && !o.hard && o.k === 'keep' && !/trip|surge|blowout|rollover/i.test(o.t)) f = 0.4 * (1 - r.out[i] / Math.max(1, s.t - r.broke[i])); f = clamp(f, 0, 1); const p = 45 * w[i] / W; g += p * f; lose('goal', p * (1 - f), o.t + (r.st[i] === 'ok' ? ' (left before the end)' : f > 0.05 ? ' (broken, then brought back)' : '')); }); got.goal = g;
     // decisions
-    if (r.calls.length) { const p = 20 / r.calls.length; got.call = r.calls.reduce((a, c) => { const f = callPts(c); lose('call', p * (1 - f), c.t == null ? `Not decided: ${c.c.q}` : c.tries.length > 1 ? `${c.tries.length - 1} wrong answer${c.tries.length > 2 ? 's' : ''} first: ${c.c.q}` : `Decided late: ${c.c.q}`); return a + p * f; }, 0); } else got.call = 20;
+    if (r.calls.length) { const p = 20 / r.calls.length; got.call = r.calls.reduce((a, c) => { const f = callPts(c); lose('call', p * (1 - f), c.at == null ? `Never got that far: ${c.c.q}` : c.t == null ? `Not decided: ${c.c.q}` : c.tries.length > 1 ? `${c.tries.length - 1} wrong answer${c.tries.length > 2 ? 's' : ''} first: ${c.c.q}` : `Decided late: ${c.c.q}`); return a + p * f; }, 0); } else got.call = 20;
     // response: first move after each event (the clock starts at the first alarm), then acknowledging
     const al = [...r.alm.values()].filter(a => a.t > 0), ops = r.moves; let act = 0, nA = 0, worst = 0;
     const evs = (d.events || []).map(e => e[0]).filter(t => t <= s.t);
-    evs.forEach((t, i) => { const end = evs[i + 1] ?? 1e9, a = al.filter(x => x.t >= t - 1 && x.t < end).map(x => x.t).sort((x, y) => x - y)[0], m = ops.find(x => x.t >= t && x.t < end); nA++; if (!m) { if (a != null) { act += 0; worst = Math.max(worst, 999); } else act += ops.length ? 1 : 0; return; } const dt = a == null ? 0 : Math.max(0, m.t - a); worst = Math.max(worst, dt); act += clamp(1 - (dt - 90) / 390, 0, 1); });
+    if (!evs.length && !d.steps && (d.run || []).length) evs.push(0);
+    const due = (t, end) => { const x = (d.run || []).find(q => q[1] && q[0] - r.early >= t && q[0] - r.early < end); return x ? x[0] - r.early : null; }; // when the model run answers this event
+    evs.forEach((t, i) => {
+      const end = evs[i + 1] ?? 1e9, a = al.filter(x => x.t >= t - 1 && x.t < end).map(x => x.t).sort((x, y) => x - y)[0], ref = due(t, end); if (ref == null) return; // the model run needs no move here either
+      const from = a == null ? ref : clamp(a, ref, ref + 240), m = ops.find(x => x.t >= t); nA++; if (!m) { worst = 999; return; }
+      const dt = Math.max(0, m.t - from); worst = Math.max(worst, dt); act += clamp(1 - (dt - 90) / 210, 0, 1);
+    });
     const fA = nA ? act / nA : ops.length ? 1 : 0, ak = al.map(a => (a.ack ?? s.t) - a.t).sort((x, y) => x - y), med = ak.length ? ak[ak.length >> 1] : 0, fK = ak.length ? clamp(1 - (med - 60) / 240, 0, 1) : ops.length ? 1 : 0;
-    got.resp = 9 * fA + 6 * fK; lose('resp', 9 * (1 - fA), !ops.length ? 'No moves made on the board' : worst >= 999 ? 'An alarm came in and no move followed' : nA ? `First move came ${mmss(worst)} after the first alarm (aim for 1:30)` : 'No moves made on the board'); lose('resp', 6 * (1 - fK), ak.length ? `Alarms waited ${mmss(med)} to be acknowledged (aim for 1:00)` : 'There was nothing to acknowledge, and no move either');
+    got.resp = 9 * fA + 6 * fK; lose('resp', 9 * (1 - fA), !ops.length ? 'No moves made on the board' : worst >= 999 ? 'Trouble came in and no move followed' : nA ? `First move came ${mmss(worst)} after the signs were on the board (aim for 1:30)` : 'No moves made on the board'); lose('resp', 6 * (1 - fK), ak.length ? `Alarms waited ${mmss(med)} to be acknowledged (aim for 1:00)` : 'There was nothing to acknowledge, and no move either');
     // stability
     const tr = Math.max(0, s.stats.trips - r.free.trips), cr = Math.max(0, s.stats.crit - r.free.crit), p1 = r.p1 / Math.max(1, s.t);
     const a1 = Math.min(8, tr * 4), a2 = Math.min(5, cr * 1.5), a3 = p1 > 0.15 && !d.grace ? Math.min(4, (p1 - 0.15) * 8) : 0; got.stab = Math.max(0, 10 - a1 - a2 - a3);
@@ -111,11 +140,14 @@ window.Board = (() => {
     const man = Object.values(s.ctl).filter(c => c.mode === 'MAN' && r.mode0[c.id] !== 'MAN' && !(d.man || []).includes(c.id)).map(c => c.id), una = Object.values(s.alarms).filter(a => !a.acked).length, rev = {}, dir = {};
     let hunts = 0; for (const m of ops) { const q = m.text.match(/^([\w-]+) (?:setpoint|output) ([-\d.]+)/); if (!q) continue; const v = +q[2], p = dir[q[1]]; if (p && v !== p.v) { const n = v > p.v ? 1 : -1; if (p.n && n !== p.n) rev[q[1]] = (rev[q[1]] || 0) + 1; dir[q[1]] = { v, n }; } else if (!p) dir[q[1]] = { v, n: 0 }; }
     for (const n of Object.values(rev)) hunts += Math.max(0, n - 3);
-    const b1 = Math.min(6, man.length * 3), b2 = Math.min(3, una), b3 = Math.min(3, hunts); got.work = Math.max(0, 10 - b1 - b2 - b3); lose('work', b1, `Left in MAN at the end: ${man.join(', ')}`); lose('work', b2, `${una} alarm${una > 1 ? 's' : ''} not acknowledged at the end`); lose('work', b3, 'Setpoint moved back and forth: make a move, wait, then look');
+    const b1 = Math.min(6, man.length * 3), b2 = Math.min(3, una), b3 = Math.min(3, hunts), b4 = Math.min(8, r.big.length * 5); got.work = Math.max(0, 10 - b1 - b2 - b3 - b4); lose('work', b4, `${r.big.length === 1 ? 'One big step' : r.big.length + ' big steps'} on ${[...new Set(r.big)].join(', ')}: go in smaller steps and let the plant follow`); lose('work', b1, `Left in MAN at the end: ${man.join(', ')}`); lose('work', b2, `${una} alarm${una > 1 ? 's' : ''} not acknowledged at the end`); lose('work', b3, 'Setpoint moved back and forth: make a move, wait, then look');
     if (!ops.length) { got.work = 0; why.work = [[10, 'Nobody touched the board']]; }
     const raw = CATS.reduce((a, [k]) => a + got[k], 0), pen = []; let score = Math.round(raw);
     if (r.hint) { score -= 5; pen.push(['Hint used', 5]); }
     const mainFail = r.st[0] === 'bad'; if (mainFail && score > 45) { pen.push(['Main goal missed: score capped at 45', score - 45]); score = 45; }
+    const hard = d.obj.find((o, i) => o.hard && r.st[i] === 'bad'); if (hard && score > 74) { pen.push([`Wrong order of work: score capped at 74`, score - 74]); score = 74; }
+    if (r.big.length && score > 84) { pen.push(['Moved in one jump: score capped at 84', score - 84]); score = 84; }
+    if (stay < 0.95 && score > 60) { pen.push(['Left before the end: score capped at 60', score - 60]); score = 60; }
     if (!ops.length && score > 25) { pen.push(['No moves made: score capped at 25', score - 25]); score = 25; }
     score = clamp(score, 0, 100);
     const flat = CATS.flatMap(([k, n]) => why[k].map(x => [x[1], x[0], n])).concat(pen).sort((a, b) => b[1] - a[1]);
@@ -124,7 +156,10 @@ window.Board = (() => {
 
   // ---------- text on the page ----------
   const col = p => p >= 0.8 ? '#3ecf6e' : p >= 0.5 ? '#f2c200' : '#ff6a5a';
-  const lim = (o, id) => { const m = String(o.f).match(new RegExp(`g\\('${id}'\\)\\s*([<>]=?)\\s*([-\\d.]+)`)); return m ? `${o.k === 'keep' ? (m[1][0] === '<' ? 'max' : 'min') : m[1][0] === '<' ? 'goal under' : 'goal over'} ${m[2]}` : ''; };
+  const lim = (o, id) => {
+    const M = [...String(o.f).matchAll(new RegExp(`g\\('${id}'\\)\\s*([<>])=?\\s*([-\\d.]+)`, 'g'))], hi = M.find(m => m[1] === '<'), lo = M.find(m => m[1] === '>'); if (!hi && !lo) return '';
+    return (o.k === 'keep' ? '' : 'goal ') + (hi && lo ? `${lo[2]} to ${hi[2]}` : hi ? `max ${hi[2]}` : `min ${lo[2]}`);
+  };
   function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s); return `<button class="bw${bad ? ' bad' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${t.v.toFixed(t.dec)}</span> ${esc(t.eu)}</b><small>${(o && lim(o, id)) || '&nbsp;'}</small></button>`; }).join(''); }
   function statusHtml(r) {
     const i = openCall(r); if (i >= 0) return `<button class="bc-go" data-sc="call" data-i="${i}"><b>Decide</b><span>${esc(r.calls[i].c.q)}</span></button>`;
@@ -138,7 +173,7 @@ window.Board = (() => {
       <h3>Your goals</h3><ul class="deb bb-g">${d.obj.map((o, i) => `<li>${esc(o.t)}${i ? '' : ' <em>counts double</em>'}</li>`).join('')}</ul>
       ${tags.length ? `<h3>Keep an eye on</h3><div class="bb-w">${tags.map(id => { const t = s.tags[id]; return `<span><small>${id} · ${esc(t.desc)}</small><b>${t.v.toFixed(t.dec)} ${esc(t.eu)}</b></span>`; }).join('')}</div>` : ''}
       <p class="note">${(d.crew || []).length ? 'The outside crew handles the repair on its own clock. Your job is the board. ' : ''}Scored on goals 45, decisions 20, response 15, stability 10 and board work 10.</p>
-      <div class="mbtns"><button class="pri" data-m="bd-go">Take the board</button><button data-m="list">Back to the list</button></div>`;
+      <div class="mbtns stick"><button class="pri" data-m="bd-go">Take the board</button><button data-m="list">Back to the list</button></div>`;
   }
   function timeline(r) {
     const ic = { start: '•', event: '!', alarm: '▲', move: '→', ask: '?', good: '✓', bad: '✗', crew: '⚒' }, L = r.log.slice().sort((a, b) => a.t - b.t), out = [];
@@ -159,5 +194,5 @@ window.Board = (() => {
   // next: the first assignment not passed yet, easiest first, another one than this
   const nextOf = (SCN, best, id) => SCN.filter(s => s.id !== id && (best[s.id] == null || best[s.id] < 75)).sort((a, b) => a.level - b.level || (best[a.id] ?? -1) - (best[b.id] ?? -1))[0] || null;
   attach();
-  return { get run() { return R; }, CATS, start, tick, answer, openCall, grade, callHtml, callPts, briefHtml, debriefHtml, statusHtml, watchHtml, nextOf, stop() { if (R) R.done = true; } };
+  return { get run() { return R; }, CATS, start, tick, answer, openCall, grade, callHtml, callPts, briefHtml, debriefHtml, statusHtml, watchHtml, nextOf, pending, stop() { if (R) R.done = true; } };
 })();

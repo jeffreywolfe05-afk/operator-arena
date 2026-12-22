@@ -473,7 +473,7 @@
     def.setup?.(S());
     UI.scnFocus = null; UI.allJobs = false;
     PL.log('sys', 'Assignment started: ' + def.title);
-    UI.run = Board.start(def);
+    UI.run = Board.start(def, true); UI.run.src = def;
     afterReset(def.unit); renderScn();
     S().paused = true; updSpeed(); modal(Board.briefHtml(def), 'brief');
   }
@@ -481,14 +481,15 @@
     const r = UI.run; if (!r || r.done) return;
     const was = Board.openCall(r), over = Board.tick(r), i = Board.openCall(r);
     if (i >= 0 && i !== was) { r.fast = S().speed; if (r.fast > 1) { S().speed = 1; updSpeed(); } beep(660, 0.2); toast('A decision is waiting for you above the board'); }
+    if (r.warn) { toast(r.warn); r.warn = ''; }
     if (over) finishScn();
     renderScn();
   }
   function openDecision(i, msg) { const r = UI.run; if (r && r.calls[i]) $('toast').classList.remove('on'), modal(Board.callHtml(r, i, msg), 'call'); }
   function finishScn() {
     const r = UI.run; if (!r || r.done) return; r.done = true;
-    const d = r.def, s = S(); s.paused = true; updSpeed();
-    if (s.t < 60) { modal(`<p class="note">${esc(d.title)} · ${PL.clock(s.t)} of plant time</p><div class="score ug">Ungraded</div><p>Too short to grade. Run the shift for at least a minute of plant time before you finish, so there is something to score.</p><div class="mbtns"><button class="pri" data-m="resume">Continue shift</button><button data-m="retry">Start over</button></div><button class="mlink" data-m="list">All assignments</button>`, 'resume'); return; }
+    const d = r.def, s = S(); s.paused = true; updSpeed(); $('toast').classList.remove('on'); const wait = Board.pending(r);
+    if (s.t < 60 || wait) { modal(`<p class="note">${esc(d.title)} · ${PL.clock(s.t)} of plant time</p><div class="score ug">Ungraded</div><p>${wait ? 'This shift is not over: more is still to come. Stay on the board until it has played out, and speed up the clock when it is quiet.' : 'Too short to grade. Run the shift for at least a minute of plant time before you finish, so there is something to score.'}</p><div class="mbtns"><button class="pri" data-m="resume">Continue shift</button><button data-m="retry">Start over</button></div><button class="mlink" data-m="list">All assignments</button>`, 'resume'); return; }
     const G = Board.grade(r), score = G.score, pen = G.flat.map(x => [x[0], x[1]]), prevBest = store.get('best', {})[d.id];
     if (!d.custom) { const best = store.get('best', {}); if (best[d.id] == null || score > best[d.id]) { best[d.id] = score; store.set('best', best); } const weak = store.get('weak', {}); const w = G.cats.slice().sort((a, b) => a.v / a.m - b.v / b.m)[0]; weak[d.id] = w.v / w.m < 0.8 ? w.n : ''; store.set('weak', weak); }
     if (!r.sent) try { Profile.shift(d, score, pen, G); } catch (e) { }
@@ -517,8 +518,8 @@
     const step = d.steps && r.step < d.steps.length ? d.steps[r.step].t : null;
     b.classList.add('on'); b.classList.toggle('busy', !!Board.statusHtml(r) && !d.steps);
     if (Math.floor(S().t / 30) !== UI.crewT) { UI.crewT = Math.floor(S().t / 30); renderCrew(); }
-    const nOk = r.st.filter((x, i) => x === 'ok' || (d.obj[i].k === 'keep' && x !== 'bad')).length, stat = Board.statusHtml(r);
-    const html = `<div class="sco"><div class="sct"><h5>${esc(d.title)}</h5><button class="scx" data-sc="tog" aria-expanded="${b.classList.contains('open')}">Goals ${nOk}/${d.obj.length}</button><span class="tm tmp">${PL.clock(Math.max(0, d.limit - S().t))}</span></div><ul>${d.obj.map((o, i) => `<li class="${r.st[i] === 'ok' ? 'ok' : r.st[i] === 'bad' ? 'bad' : ''}">${esc(o.t)}${o.k === 'end' ? ' (checked at the end)' : ''}</li>`).join('')}</ul></div>
+    const nBad = r.st.filter(x => x === 'bad').length, nOk = r.st.filter((x, i) => x === 'ok' || (d.obj[i].k === 'keep' && x !== 'bad')).length, stat = Board.statusHtml(r);
+    const html = `<div class="sco"><div class="sct"><h5>${esc(d.title)}</h5><button class="scx" data-sc="tog" aria-expanded="${b.classList.contains('open')}">${nBad ? `${nBad} goal${nBad > 1 ? 's' : ''} lost` : r.done ? `Goals ${nOk}/${d.obj.length}` : nOk === d.obj.length ? `${nOk} goals holding` : `${nOk} of ${d.obj.length} goals`}</button><span class="tm tmp">${PL.clock(Math.max(0, d.limit - S().t))}</span></div><ul>${d.obj.map((o, i) => `<li class="${r.st[i] === 'ok' ? 'ok' : r.st[i] === 'bad' ? 'bad' : ''}">${esc(o.t)}${o.k === 'end' ? ' (checked at the end)' : ''}</li>`).join('')}</ul></div>
       <div class="hint">${step ? `<b>Step ${r.step + 1} of ${d.steps.length}:</b> ${esc(TOUCH ? step.replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap') : step)}` : d.steps ? '<b>All steps done.</b>' : r.hint ? `<b>Hint:</b> ${esc(d.hint)}` : `<b>Brief:</b> ${esc(d.brief)}`}</div>
       ${stat ? `<div class="bst">${stat}</div>` : ''}<div class="bwr">${r.done ? '' : Board.watchHtml(r).replace(/(<span data-bw="[^"]+">)[^<]*/g, '$1')}</div>
       <div class="scr"><span class="tm">${PL.clock(Math.max(0, d.limit - S().t))}</span><span class="note">time left</span><div style="display:flex;gap:6px">${!d.steps && d.hint && !r.hint ? '<button data-sc="hint">Hint (−5)</button>' : ''}<button data-sc="end" class="${r.done ? 'pri' : 'ghost'}">${r.done ? 'Show result' : 'Finish now'}</button></div></div>`;
@@ -543,7 +544,7 @@
     if (m === 'cancel' || (!b && ($('pkl') || $('pedit') || $('psave')))) { $('modal').classList.remove('on'); return; }
     $('modal').classList.remove('on');
     if (m && m.startsWith('x-') && window.ArenaX && ArenaX.modal) { ArenaX.modal(m, b); return; }
-    if (m === 'retry') startScn(UI.run.def);
+    if (m === 'retry') startScn(UI.run.src);
     else if (m === 'list') { UI.run = null; renderScn(); location.hash = 'assignments'; }
     else { UI.run = null; renderScn(); S().paused = false; updSpeed(); }
   });
