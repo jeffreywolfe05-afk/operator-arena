@@ -4,6 +4,8 @@ window.ArenaX = (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MAP = window.MAPKEY || 'arena-lng';
+  // the Instrument Shop is not a plant: it has jobs instead of assignments, and no trends, editor or crew
+  const SHOP = !!(window.PL && PL.MAP && PL.MAP.shop), W1 = SHOP ? 'job' : 'assignment', PLACE = SHOP ? 'in the shop' : 'on this map';
   const mapName = () => (window.PL && PL.MAP && PL.MAP.name) || (document.title.split('·')[1] || 'Operator Arena').trim();
   const subs = {}, views = {}, modals = {}, more = [];
   const on = (ev, fn) => (subs[ev] ||= []).push(fn);
@@ -29,7 +31,7 @@ window.ArenaX = (() => {
     const prof = nav.querySelector('.navprof'); nav.insertBefore(btn, prof || null);
     const m = document.createElement('div'); m.className = 'xmenu'; m.id = 'xmenu'; m.hidden = true; m.setAttribute('role', 'menu');
     const ORD = ['ranks', 'cert', 'analytics', 'editor', 'crew']; more.sort((a, b) => ORD.indexOf(a[0]) - ORD.indexOf(b[0]));
-    m.innerHTML = '<a role="menuitem" class="xm-ph" href="#trends"><i aria-hidden="true">〜</i>Trends</a>' + more.map(([id, lbl, ic]) => `<a role="menuitem" href="#${id}"><i aria-hidden="true">${ic}</i>${esc(lbl)}</a>`).join('') + `<div class="xm-me"><span data-x-cs>${esc(NET.me ? NET.me.callsign : '')}</span><small>${esc(NET.backend.label)}</small></div>`;
+    m.innerHTML = (SHOP ? '' : '<a role="menuitem" class="xm-ph" href="#trends"><i aria-hidden="true">〜</i>Trends</a>') + more.map(([id, lbl, ic]) => `<a role="menuitem" href="#${id}"><i aria-hidden="true">${ic}</i>${esc(lbl)}</a>`).join('') + (SHOP ? '' : '<a role="menuitem" href="../inst/index.html"><i aria-hidden="true">⚒</i>Instrument Shop</a>') + `<div class="xm-me"><span data-x-cs>${esc(NET.me ? NET.me.callsign : '')}</span><small>${esc(NET.backend.label)}</small></div>`;
     document.body.appendChild(m);
     const place = () => { const r = btn.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; };
     const close = () => { m.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
@@ -82,7 +84,7 @@ window.ArenaX = (() => {
   const RS = { tab: 'map', period: 'all', metric: 'score', scn: null };
   const botChip = '<span class="xbot" title="Practice bot crew, not a real player">BOT</span>';
   function rowsHtml(rows, kind) {
-    if (!rows.length) return '<p class="note">No entries yet. Finish an assignment to post a score.</p>';
+    if (!rows.length) return `<p class="note">No entries yet. Finish ${SHOP ? 'a job' : 'an assignment'} to post a score.</p>`;
     return `<ol class="xboard">${rows.map(r => `<li class="${r.me ? 'me' : ''}${r.bot ? ' bot' : ''}"><span class="rk">${r.rank}</span><span class="cs">${esc(r.me ? NET.me.callsign : r.cs)}${r.bot ? botChip : ''}${r.me ? '<span class="xyou">you</span>' : ''}</span>${kind === 'map' ? `<span class="v"><b>${r.points}</b><small>${r.played} played · safety ${r.safety}</small></span>` : `<span class="v"><b>${RS.metric === 'time' ? fmtT(r.time) : RS.metric === 'safety' ? r.safety : r.score}</b><small>${RS.metric === 'score' ? `safety ${r.safety} · ${fmtT(r.time)}` : `score ${r.score}`} · ${fmtD(r.at)}</small></span>`}</li>`).join('')}</ol>`;
   }
   async function customList() { return (await NET.kvGet('custom.' + MAP)) || []; }
@@ -107,9 +109,9 @@ window.ArenaX = (() => {
       <section class="pcard xbcard"><div class="xbh"><h3>${RS.tab === 'map' ? `${esc(mapName())} board` : 'Assignment board'}</h3>${seg('tab', [['map', 'Map'], ['scn', 'Assignment']])}</div>
         <div class="xctl">${seg('period', [['all', 'All time'], ['week', 'This week']])}${RS.tab === 'scn' ? seg('metric', [['score', 'Score'], ['time', 'Time'], ['safety', 'Safety']]) : ''}</div>
         ${RS.tab === 'scn' ? `<select id="xScn" aria-label="Assignment">${list.map(s => `<option value="${esc(s.id)}" ${s.id === RS.scn ? 'selected' : ''}>${esc(s.title)}</option>`).join('')}</select>` : ''}
-        <p class="note">${RS.tab === 'map' ? `Sum of each crew's best score over the ${all.length} assignments (max ${B.max}).` : esc(B.label)}${RS.period === 'week' ? ` Since ${fmtD(NET.weekStart())}.` : ''}${B.mine ? ` You are <b>#${B.mine.rank}</b> of ${B.total}.` : ''}</p>
+        <p class="note">${RS.tab === 'map' ? `Sum of each crew's best score over the ${all.length} ${W1}s (max ${B.max}).` : esc(B.label)}${RS.period === 'week' ? ` Since ${fmtD(NET.weekStart())}.` : ''}${B.mine ? ` You are <b>#${B.mine.rank}</b> of ${B.total}.` : ''}</p>
         ${rowsHtml(B.rows, RS.tab)}${B.mine && !B.rows.some(r => r.me) ? `<p class="note">…</p>${rowsHtml([B.mine], RS.tab)}` : ''}</section>
-      <section class="pcard xpbs"><h3>Personal bests</h3>${Object.keys(pb).length ? `<div class="scroll"><table class="xtab"><thead><tr><th>Assignment</th><th>Best</th><th>Fastest pass</th><th>Safest</th><th>Runs</th></tr></thead><tbody>${list.filter(s => pb[s.id]).map(s => { const p = pb[s.id]; return `<tr><td><a href="#ranks/${encodeURIComponent(s.id)}">${esc(s.title)}</a></td><td><b>${p.score}</b></td><td>${fmtT(p.time)}</td><td>${p.safety}</td><td>${p.n}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Finish any assignment and your bests show up here.</p>'}</section>
+      <section class="pcard xpbs"><h3>Personal bests</h3>${Object.keys(pb).length ? `<div class="scroll"><table class="xtab"><thead><tr><th>${SHOP ? 'Job' : 'Assignment'}</th><th>Best</th><th>Fastest pass</th><th>Safest</th><th>Runs</th></tr></thead><tbody>${list.filter(s => pb[s.id]).map(s => { const p = pb[s.id]; return `<tr><td><a href="#ranks/${encodeURIComponent(s.id)}">${esc(s.title)}</a></td><td><b>${p.score}</b></td><td>${fmtT(p.time)}</td><td>${p.safety}</td><td>${p.n}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="note">Finish any assignment and your bests show up here.</p>'}</section>
     </div>`;
     root.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { RS[b.dataset.rs] = b.dataset.v; if (b.dataset.rs === 'tab' && b.dataset.v === 'map' && location.hash !== '#ranks') { history.replaceState(null, '', '#ranks'); } renderRanks(); });
     const sel = $('xScn'); if (sel) sel.onchange = () => { RS.scn = sel.value; history.replaceState(null, '', '#ranks/' + encodeURIComponent(sel.value)); renderRanks(); };
@@ -119,16 +121,16 @@ window.ArenaX = (() => {
     $('xExp').onclick = async () => { const t = $('xCode'); t.hidden = false; t.value = 'Packing…'; t.value = await NET.exportCode(); t.select(); try { await navigator.clipboard.writeText(t.value); $('xExp').textContent = 'Copied to clipboard'; } catch { $('xExp').textContent = 'Select and copy the code'; } };
     $('xImpGo').onclick = async () => { const m = $('xImpMsg'); try { const r = await NET.importCode($('xImp').value); m.textContent = `Welcome back, ${r.callsign}: ${r.scores} scores imported.`; setTimeout(() => renderRanks(), 1200); } catch (e) { m.textContent = e.message || 'Could not read that code'; } };
   }
-  view('ranks', 'Leaderboards', 'Best score, fastest pass and safest shift for every assignment, a board for the whole map, and a weekly board that starts fresh every Monday.', renderRanks, ['Leaderboards', '♛']);
+  view('ranks', 'Leaderboards', SHOP ? 'Best score, fastest pass and safest work for every job, a board for the whole shop, and a weekly board that starts fresh every Monday.' : 'Best score, fastest pass and safest shift for every assignment, a board for the whole map, and a weekly board that starts fresh every Monday.', renderRanks, ['Leaderboards', '♛']);
 
   // ---------- assignments page: leaderboard strip + per-card rank ----------
   document.addEventListener('arena:assign', async () => {
     const ap = $('aprog'); if (!ap) return; await NET.ready;
     let strip = $('xstrip'); if (!strip) { strip = document.createElement('div'); strip.id = 'xstrip'; strip.className = 'xstrip'; ap.after(strip); }
     const [A, W] = await Promise.all([NET.mapBoard({ map: MAP, scns: scns() }), NET.mapBoard({ map: MAP, scns: scns(), period: 'week', limit: 3 })]);
-    strip.innerHTML = `<div class="xs-me"><small>Signed on as</small><b data-x-cs>${esc(NET.me.callsign)}</b><span>${A.mine ? `#${A.mine.rank} of ${A.total} on this map` : 'Not on the board yet'}</span></div>
+    strip.innerHTML = `<div class="xs-me"><small>Signed on as</small><b data-x-cs>${esc(NET.me.callsign)}</b><span>${A.mine ? `#${A.mine.rank} of ${A.total} ${PLACE}` : 'Not on the board yet'}</span></div>
       <div class="xs-wk"><small>This week</small><ol>${W.rows.map(r => `<li class="${r.me ? 'me' : ''}"><span>${esc(r.me ? NET.me.callsign : r.cs)}${r.bot ? botChip : ''}</span><b>${r.points}</b></li>`).join('')}</ol></div>
-      <div class="xs-go"><a href="#ranks">Leaderboards ›</a><a href="#cert">Certification ›</a><a href="#editor">Build an assignment ›</a></div>`;
+      <div class="xs-go"><a href="#ranks">Leaderboards ›</a><a href="#cert">Certification ›</a>${SHOP ? '' : '<a href="#editor">Build an assignment ›</a>'}</div>`;
     const cards = document.querySelectorAll('#acards [data-start]');
     for (const b of cards) {
       const id = b.dataset.start, s = scns().find(q => q.id === id); if (!s) continue;
@@ -140,5 +142,5 @@ window.ArenaX = (() => {
 
   addEventListener('DOMContentLoaded', buildMenu);
   if (document.readyState !== 'loading') setTimeout(buildMenu, 0);
-  return { views, modal: (m, b) => { if (modals[m]) modals[m](b); }, modals, on, emit, view, esc, MAP, mapName, scns, unitName, fmtT, fmtD, RT, safetyOf, customList };
+  return { views, modal: (m, b) => { if (modals[m]) modals[m](b); }, modals, on, emit, view, esc, MAP, mapName, SHOP, scns, unitName, fmtT, fmtD, RT, safetyOf, customList };
 })();

@@ -122,5 +122,5 @@
   function paint(st, t, w, h, x) { const e = R.domElement; if (e.width < w || e.height < h) R.setSize(Math.max(e.width, w), Math.max(e.height, h), false); st.draw(t, w, h); x.clearRect(0, 0, w, h); x.drawImage(e, 0, e.height - h, w, h, 0, 0, w, h); }
   window.HomeStage = { Stage, cards, shot(id, w, h, t = 3, o = {}) { // used to make the still pictures
     if (!R) initR(); const st = this[id] = this[id] || window.HomeScenes[id](Stage); st.dy = o.dy || 0; st.dp = o.dp || 0; const v = st.v; if (o.v) st.v = Object.assign({}, v, o.v); const c = document.createElement('canvas'); c.width = w; c.height = h; paint(st, t, w, h, c.getContext('2d')); st.v = v; return c; }, info: () => R.info.render };
-  if (!window.HOME_NO_AUTO && window.THREE) { document.querySelectorAll('.map .pic').forEach(setup); if (io) cards.forEach(k => io.observe(k.el)); else cards.forEach(k => { k.near = true; }); requestAnimationFrame(loop); }
+  if (!window.HOME_NO_AUTO && window.THREE) { document.querySelectorAll('[data-map] .pic').forEach(setup); if (io) cards.forEach(k => io.observe(k.el)); else cards.forEach(k => { k.near = true; }); requestAnimationFrame(loop); }
 })();

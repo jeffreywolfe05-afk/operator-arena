@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Arena</title>
-<meta name="claude:search" content="Operator Arena is a browser-based process operator simulator with several maps: Portline, a harbour with seven connected plants, and Kestrel Bay LNG, a liquefied natural gas export plant. Live 3D sites, DCS faceplates, trends, alarms, scored assignments and a 3D equipment library.">
+<meta name="claude:search" content="Operator Arena is a browser-based process operator simulator with several maps: Portline, a harbour with seven connected plants, and Kestrel Bay LNG, a liquefied natural gas export plant. Live 3D sites, DCS faceplates, trends, alarms, scored assignments, a 3D equipment library and an Instrument Shop for hands-on transmitter, calibration, loop check, control valve and troubleshooting practice.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -30,6 +30,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .chips span{font:12px var(--mono);color:#c9d6ea;border:1px solid var(--line);background:#0d1526;padding:6px 10px;border-radius:999px}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 0 54px}
 .map{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.map.shop{grid-column:1/-1;flex-direction:row;scroll-margin-top:80px}.map.shop .pic{flex:0 0 46%;aspect-ratio:auto;min-height:380px;border-bottom:0;border-right:1px solid var(--line);cursor:pointer}.map.shop .pic img{object-fit:cover}
 .map:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 18px 50px -20px var(--c)}
 .map .pic{position:relative;aspect-ratio:3/2;overflow:hidden;background:radial-gradient(75% 80% at 50% 42%,color-mix(in srgb,var(--c) 16%,#2b4160),#0b1322 100%) #14223a;border-bottom:1px solid var(--line);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .map .pic:active{cursor:grabbing}
@@ -77,7 +78,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .bar i{display:block;height:100%;background:var(--c)}
 footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-@media (max-width:900px){.maps{grid-template-columns:1fr}.feat{grid-template-columns:1fr 1fr}.career{grid-template-columns:1fr}}
+@media (max-width:900px){.map.shop{grid-column:auto;flex-direction:column}.map.shop .pic{flex:none;min-height:0;aspect-ratio:3/2;border-right:0;border-bottom:1px solid var(--line)}.maps{grid-template-columns:1fr}.feat{grid-template-columns:1fr 1fr}.career{grid-template-columns:1fr}}
 @media (max-width:560px){.wrap{padding:0 16px}.hero{padding:40px 0 24px}header nav a:not(.cta){display:none}.feat{grid-template-columns:1fr}.stats b{font-size:17px}.map h2{font-size:26px}.map .body{padding:16px}.cmp{font-size:13.5px}.cmp th,.cmp td{padding:10px 6px}.cmp td:first-child{width:28%}.go .lvl{font-size:11px}.go .btn{padding:11px 14px;font-size:15px}}
 header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 </style>
@@ -85,15 +86,15 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top" aria-label="Operator Arena home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#111b2f" stroke="#2a3a5c"/><rect x="7" y="14" width="5" height="12" rx="1" fill="#fff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff6a13"/><rect x="20" y="11" width="5" height="15" rx="1" fill="#5fc4ef"/></svg>Operator Arena</a>
-  <nav><a href="#maps">Maps</a><a href="#how">How it works</a><a href="#career">Your career</a><a class="cta" href="#maps">Play</a></nav>
+  <nav><a href="#maps">Maps</a><a href="#shop">Instrument Shop</a><a href="#how">How it works</a><a href="#career">Your career</a><a class="cta" href="#maps">Play</a></nav>
 </div></header>
 
 <main id="top">
 <section class="hero"><div class="wrap">
   <div class="kick">Process operator simulator · in your browser</div>
   <h1>Pick a plant. <em>Take the board.</em></h1>
-  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on LNG, ammonia, ethylene oxide, green hydrogen and an offshore drilling platform.</p>
-  <div class="chips"><span>6 maps</span><span>42 process units</span><span>103 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span><span>Leaderboards and certificates</span><span>Scenario editor</span></div>
+  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on LNG, ammonia, ethylene oxide, green hydrogen and an offshore drilling platform. When a reading lies, take it to the Instrument Shop and find out why.</p>
+  <div class="chips"><span>6 maps</span><span>42 process units</span><span>103 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span><span>Hands-on instrument shop</span><span>Leaderboards and certificates</span><span>Scenario editor</span></div>
 </div></section>
 
 <section id="maps"><div class="wrap maps">
@@ -157,6 +158,16 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <div class="go"><span class="lvl">Well control · kicks and kills</span><span class="btn">Enter Skerry Deep ›</span></div>
     </div>
   </a>
+  <a class="map shop" id="shop" href="inst/index.html" style="--c:#f2c200">
+    <div class="pic" id="shopPic"><img src="assets/inst.jpg" alt="" draggable="false"><span class="tag">Instrument Shop · New</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>Transmitters, calibration, loops and valves</small>The Instrument Shop</h2>
+      <p>The other half of the trade. Range a level transmitter, run a nine-point calibration on a 3D bench, stroke a control valve that hunts, and chase a dead 4-20 mA loop with a multimeter. Open any transmitter on any map and you can take it to the bench while the plant waits.</p>
+      <div class="units"><span>Transmitters</span><span>Calibration</span><span>Loop checks</span><span>Control valves</span><span>Troubleshooting</span></div>
+      <div class="stats"><div><b>5</b><i>lessons</i></div><div><b>16</b><i>jobs</i></div><div><b>289</b><i>tags to check</i></div><div><b data-n="inst-done">0</b><i>completed</i></div></div>
+      <div class="go"><span class="lvl">First job is guided</span><span class="btn">Enter the shop ›</span></div>
+    </div>
+  </a>
 </div></section>
 
 <section class="band alt" id="how"><div class="wrap">
@@ -179,15 +190,16 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 
 <section class="band" id="career"><div class="wrap">
   <h3>Your career</h3>
-  <p class="lead">Saved on this device only. Each map keeps its own operator profile; this is the combined view.</p>
+  <p class="lead">Saved on this device only. Each map keeps its own operator profile and the shop keeps a logbook. This is the combined view.</p>
   <div class="career">
-    <div style="--c:linear-gradient(90deg,#ff6a13,#5fc4ef)"><small>Assignments completed, all maps</small><div class="big" id="cTot">0</div><div class="bar"><i id="cBar" style="width:0"></i></div><small id="cTxt">Start with a guided shift on Portline.</small></div>
+    <div style="--c:linear-gradient(90deg,#ff6a13,#5fc4ef)"><small>Assignments and jobs completed</small><div class="big" id="cTot">0</div><div class="bar"><i id="cBar" style="width:0"></i></div><small id="cTxt">Start with a guided shift on Portline.</small></div>
     <div style="--c:#ff8a3d"><small>Portline</small><div class="big" id="cP">–</div><div class="bar"><i id="cPb" style="width:0"></i></div><small id="cPt">Average best score</small></div>
     <div style="--c:#5fc4ef"><small>Kestrel Bay LNG</small><div class="big" id="cL">–</div><div class="bar"><i id="cLb" style="width:0"></i></div><small id="cLt">Average best score</small></div>
     <div style="--c:#e0763a"><small>Northgate Ammonia</small><div class="big" id="c_nh3">–</div><div class="bar"><i id="c_nh3b" style="width:0"></i></div><small id="c_nh3t">Average best score</small></div>
     <div style="--c:#d9a13a"><small>Halden Chemicals</small><div class="big" id="c_chem">–</div><div class="bar"><i id="c_chemb" style="width:0"></i></div><small id="c_chemt">Average best score</small></div>
     <div style="--c:#4fa3d9"><small>Skerry Deep Alpha</small><div class="big" id="c_off">–</div><div class="bar"><i id="c_offb" style="width:0"></i></div><small id="c_offt">Average best score</small></div>
     <div style="--c:#43c29a"><small>Saltmarsh Hydrogen Hub</small><div class="big" id="c_h2">–</div><div class="bar"><i id="c_h2b" style="width:0"></i></div><small id="c_h2t">Average best score</small></div>
+    <div style="--c:#f2c200"><small>Instrument Shop</small><div class="big" id="c_inst">–</div><div class="bar"><i id="c_instb" style="width:0"></i></div><small id="c_instt">Average best score</small></div>
   </div>
 </div></section>
 </main>
@@ -200,20 +212,20 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 <script>
 (() => {
   const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-  const maps = [{ id: 'portline', key: 'portline.best', n: 17, big: 'cP', bar: 'cPb', txt: 'cPt' }, { id: 'lng', key: 'arena-lng.best', n: 23, big: 'cL', bar: 'cLb', txt: 'cLt' }, { id: 'nh3', key: 'arena-nh3.best', n: 17, big: 'c_nh3', bar: 'c_nh3b', txt: 'c_nh3t' }, { id: 'chem', key: 'arena-chem.best', n: 17, big: 'c_chem', bar: 'c_chemb', txt: 'c_chemt' }, { id: 'h2', key: 'arena-h2.best', n: 16, big: 'c_h2', bar: 'c_h2b', txt: 'c_h2t' }, { id: 'off', key: 'arena-off.best', n: 13, big: 'c_off', bar: 'c_offb', txt: 'c_offt' }];
+  const maps = [{ id: 'portline', key: 'portline.best', n: 17, big: 'cP', bar: 'cPb', txt: 'cPt' }, { id: 'lng', key: 'arena-lng.best', n: 23, big: 'cL', bar: 'cLb', txt: 'cLt' }, { id: 'nh3', key: 'arena-nh3.best', n: 17, big: 'c_nh3', bar: 'c_nh3b', txt: 'c_nh3t' }, { id: 'chem', key: 'arena-chem.best', n: 17, big: 'c_chem', bar: 'c_chemb', txt: 'c_chemt' }, { id: 'h2', key: 'arena-h2.best', n: 16, big: 'c_h2', bar: 'c_h2b', txt: 'c_h2t' }, { id: 'off', key: 'arena-off.best', n: 13, big: 'c_off', bar: 'c_offb', txt: 'c_offt' }, { id: 'inst', key: 'arena-inst.best', n: 16, big: 'c_inst', bar: 'c_instb', txt: 'c_instt', shop: true }];
   let tot = 0, all = 0;
   for (const m of maps) {
     const b = read(m.key), v = Object.values(b).filter(x => typeof x === 'number'), done = v.length, avg = done ? Math.round(v.reduce((a, x) => a + x, 0) / done) : null;
     tot += done; all += m.n;
     document.querySelector(`[data-n="${m.id}-done"]`).textContent = done;
-    const chip = document.querySelector(`[data-map="${m.id}"] .best`); if (done) { chip.hidden = false; chip.textContent = `★ ${done}/${m.n} · avg ${avg}`; }
+    const chip = document.querySelector(m.shop ? '#shop .best' : `[data-map="${m.id}"] .best`); if (done) { chip.hidden = false; chip.textContent = `★ ${done}/${m.n} · avg ${avg}`; }
     document.getElementById(m.big).textContent = avg == null ? '–' : avg;
     document.getElementById(m.bar).style.width = (avg || 0) + '%';
-    document.getElementById(m.txt).textContent = done ? `Average best score over ${done} of ${m.n} assignments` : 'No graded shifts yet';
+    document.getElementById(m.txt).textContent = done ? `Average best score over ${done} of ${m.n} ${m.shop ? 'jobs' : 'assignments'}` : m.shop ? 'No jobs closed yet' : 'No graded shifts yet';
   }
   document.getElementById('cTot').textContent = `${tot}/${all}`;
   document.getElementById('cBar').style.width = (tot / all * 100) + '%';
-  if (tot) document.getElementById('cTxt').textContent = tot === all ? 'Every assignment on every map. Chief operator.' : `${all - tot} assignments left across all maps.`;
+  if (tot) document.getElementById('cTxt').textContent = tot === all ? 'Every assignment and every job. Chief operator.' : `${all - tot} left across the maps and the shop.`;
 })();
 </script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

@@ -32,7 +32,7 @@
   async function startExam(level) {
     const L = ladder().find(q => q.level === level); if (!L || !L.ids.length) return;
     await setExam({ level, ids: L.ids, idx: 0, res: [], at: Date.now() });
-    APP.startScn(scn(L.ids[0])); APP.toast(`${L.name} exam: assignment 1 of ${L.ids.length}`);
+    APP.startScn(scn(L.ids[0])); APP.toast(`${L.name} exam: ${X.SHOP ? 'job' : 'assignment'} 1 of ${L.ids.length}`);
   }
   async function nextExam() { const e = await getExam(); if (!e) return; const s = scn(e.ids[e.idx]); if (s) APP.startScn(s); }
   X.modals['x-exnext'] = () => nextExam();
@@ -50,7 +50,7 @@
       html = pass ? `<b>${esc(L.name)}: passed</b> with an average of ${avg}. <button class="pri" data-m="x-cert">Get your certificate ›</button>` : `<b>${esc(L.name)}: not passed</b> (average ${avg}, lowest ${low}; needed ${L.avg} average and ${L.min} on every assignment). <button data-m="x-cert">Back to certification</button>`;
     } else {
       await setExam(e);
-      html = `<b>${esc(L.name)} exam:</b> ${e.idx} of ${e.ids.length} done (scored ${entry.score}). Only the first run of each exam assignment counts. <button class="pri" data-m="x-exnext">Next: ${esc((scn(e.ids[e.idx]) || {}).title || '')} ›</button>`;
+      html = `<b>${esc(L.name)} exam:</b> ${e.idx} of ${e.ids.length} done (scored ${entry.score}). Only the first run of each exam ${X.SHOP ? 'job' : 'assignment'} counts. <button class="pri" data-m="x-exnext">Next: ${esc((scn(e.ids[e.idx]) || {}).title || '')} ›</button>`;
     }
     const mb = $('modalBody'); if (mb && $('modal').classList.contains('on')) { const d = document.createElement('div'); d.className = 'xexam'; d.innerHTML = html; (mb.querySelector('.xres') || mb.querySelector('.grade') || mb.firstChild).after(d); }
   });
@@ -64,7 +64,7 @@
       return `<section class="pcard xlv ${got ? 'got' : open ? 'open' : 'lock'}"><div class="xlvh"><span class="xseal">${ROMAN[c.level]}</span><div><h3>${esc(c.name)}</h3><p class="note">${esc(c.blurb || '')}</p></div></div>
         <p class="xst">${got ? `Certified ${X.fmtD(got.at)} · average ${got.avg}` : open ? 'Exam available' : `Locked: pass ${esc(L[c.level - 2].name)} first`}</p>
         <ol class="xexl">${c.ids.map(id => { const s = scn(id); return s ? `<li><span>${esc(s.title)}</span><small>${esc(X.unitName(s.unit))}${pb[id] ? ` · your best ${pb[id].score}` : ''}</small></li>` : ''; }).join('')}</ol>
-        <p class="note">Pass: at least <b>${c.min}</b> on every assignment and an average of <b>${c.avg}</b>. Run in order; the first run of each counts.</p>
+        <p class="note">Pass: at least <b>${c.min}</b> on every ${X.SHOP ? 'job' : 'assignment'} and an average of <b>${c.avg}</b>. Run in order; the first run of each counts.</p>
         <div class="ebtns">${open && !ex ? `<button class="${got ? '' : 'pri'}" data-cx="start" data-l="${c.level}">${got ? 'Retake exam' : 'Start exam'}</button>` : ''}${got ? `<button class="blue" data-cx="png" data-l="${c.level}">Download certificate</button>` : ''}</div>
         ${att.length ? `<details class="xdet"><summary>History (${att.length})</summary><ul class="xhist">${att.map(h => `<li><b class="${h.pass ? 'ok' : 'bad'}">${h.pass ? 'Pass' : 'Fail'}</b><span>${X.fmtD(h.at)} · avg ${h.avg} · ${h.scores.join(' / ')}</span></li>`).join('')}</ul></details>` : ''}</section>`;
     }).join('')}</div><div id="xCertPrev"></div>`;
@@ -90,15 +90,15 @@
     x.fillStyle = '#ffb36b'; x.font = F(850, 96); x.fillText(h.cs || NET.me.callsign, W / 2, 510);
     x.fillStyle = '#e8ecf4'; x.font = F(400, 32); x.fillText('passed the simulator examination for', W / 2, 580);
     x.fillStyle = '#fff'; x.font = F(800, 64); x.fillText(h.name, W / 2, 665);
-    x.fillStyle = '#c3cfe2'; x.font = F(400, 30); x.fillText(`on the ${X.mapName()} plant, average score ${h.avg} / 100`, W / 2, 720);
+    x.fillStyle = '#c3cfe2'; x.font = F(400, 30); x.fillText(`${X.SHOP ? PL.MAP.certLine : `on the ${X.mapName()} plant`}, average score ${h.avg} / 100`, W / 2, 720);
     const cx = W - 250, cy = H - 260; x.beginPath(); x.arc(cx, cy, 110, 0, 7); x.fillStyle = '#1b2a44'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#ff8a3d'; x.stroke(); x.beginPath(); x.arc(cx, cy, 90, 0, 7); x.lineWidth = 2; x.stroke();
-    x.fillStyle = '#ff8a3d'; x.font = F(850, 72); x.fillText(ROMAN[h.level], cx, cy + 26); x.font = F(600, 16, '"IBM Plex Mono", monospace'); x.fillText('PANEL OPERATOR', cx, cy + 58);
+    x.fillStyle = '#ff8a3d'; x.font = F(850, 72); x.fillText(ROMAN[h.level], cx, cy + 26); x.font = F(600, 16, '"IBM Plex Mono", monospace'); x.fillText(X.SHOP ? PL.MAP.seal : 'PANEL OPERATOR', cx, cy + 58);
     x.textAlign = 'left'; x.fillStyle = '#a3adc2'; x.font = F(600, 22, '"IBM Plex Mono", monospace');
     x.fillText(`DATE   ${new Date(h.at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}`, 130, H - 300);
     x.fillText(`SCORES ${h.scores.join(' · ')}`, 130, H - 262); x.fillText(`CERT   ${MAP.replace(/^arena-/, '').toUpperCase()}-${ROMAN[h.level]}-${h.id || '000000'}`, 130, H - 224);
     x.fillStyle = '#6f7c96'; x.font = F(400, 20); x.fillText('A simulator training record. Not a licence or qualification to operate a real plant.', 130, H - 130);
     const prev = $('xCertPrev'); if (prev) { prev.innerHTML = `<section class="pcard"><h3>Your certificate</h3><img class="xcimg" alt="Certificate: ${esc(h.name)} for ${esc(h.cs)}" src="${c.toDataURL('image/png')}"></section>`; }
-    c.toBlob(bl => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `operator-arena-${MAP.replace(/^arena-/, '')}-panel-operator-${h.level}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 'image/png');
+    c.toBlob(bl => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `operator-arena-${MAP.replace(/^arena-/, '')}-${X.SHOP ? 'technician' : 'panel-operator'}-${h.level}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 'image/png');
   }
 
   // ---------- analytics ----------
@@ -176,7 +176,7 @@
       <section class="pcard"><h3>Recent attempts</h3>${n ? `<div class="scroll"><table class="xtab"><thead><tr><th>Assignment</th><th>Score</th><th>Safety</th><th>Time</th><th>Date</th></tr></thead><tbody>${A.slice(-10).reverse().map(a => `<tr><td>${esc(a.title)}</td><td><b>${a.score}</b></td><td>${a.safety}</td><td>${X.fmtT(a.time)}</td><td>${X.fmtD(a.at)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">No attempts yet.</p>'}</section>
     </div>`;
   }
-  X.view('analytics', 'Analytics', 'How you run the plant, measured over your graded shifts on this map: five skills, your score trend, the objectives you miss most and how fast you answer alarms.', renderAn, ['Analytics', '▥']);
-  X.view('cert', 'Certification', 'Three levels of panel operator. Each exam is a fixed set of this map\'s assignments with a pass mark. Pass one to unlock the next and download a certificate with your callsign.', renderCert, ['Certification', '✪']);
+  if (!X.SHOP) X.view('analytics', 'Analytics', 'How you run the plant, measured over your graded shifts on this map: five skills, your score trend, the objectives you miss most and how fast you answer alarms.', renderAn, ['Analytics', '▥']);
+  X.view('cert', 'Certification', X.SHOP ? 'Three levels of instrument technician. Each exam is a fixed set of jobs with a pass mark. Pass one to unlock the next and download a certificate with your callsign.' : 'Three levels of panel operator. Each exam is a fixed set of this map\'s assignments with a pass mark. Pass one to unlock the next and download a certificate with your callsign.', renderCert, ['Certification', '✪']);
   X.ladder = ladder;
 })();
