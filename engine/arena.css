@@ -1122,3 +1122,4 @@ svg.sch .tgt .eqp,svg.sch .tgt rect.frame{filter:drop-shadow(0 0 5px #ff8a3d)}
  #v-assignments.on .wrap>.aprog,#v-assignments.on .wrap>.xstrip{order:3}
 }
 @media(max-width:700px){.acard>.meta>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.acard>.meta>span:not(:first-child){flex:none}}
+@media(max-width:700px){.bwr .bw{flex:1 1 0;min-width:0;padding:4px 6px;overflow:hidden}.bwr .bw b{font-size:12.5px;letter-spacing:-.02em}.bwr .bw small{font-size:10px;white-space:nowrap}}

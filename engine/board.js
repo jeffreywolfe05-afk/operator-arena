@@ -57,7 +57,7 @@ window.Board = (() => {
     for (const q of r.ramp) {
       const c = s.ctl[q.id], on = q.w === 'op' ? c.mode === 'MAN' : c.mode === 'AUTO', v = q.w === 'op' ? c.op : c.sp; if (!on) { q.h = [[s.t, q.w === 'op' ? c.op : s.tags[c.pv].v]]; continue; }
       q.h.push([s.t, v]); while (q.h[0][0] < s.t - 45) q.h.shift();
-      const from = q.h.find(x => (v - x[1]) * q.dir > q.max * 1.001); if (from && !r.evT.some(t => s.t >= t && s.t < t + 240)) { const eu = q.w === 'op' ? '%' : s.tags[c.pv].eu, f = x => +x.toFixed(q.max < 5 ? 1 : 0); r.big.push({ id: q.id, t: s.t, x: Math.abs(v - from[1]) / q.max }); r.warn = `Big step on ${q.id}: ${f(from[1])} to ${f(v)} ${eu}. The plant follows better in steps of ${f(q.max)} at most.`; note(s.t, 'bad', r.warn); q.h = [[s.t, v]]; }
+      const from = q.h.find(x => (v - x[1]) * q.dir > q.max * 1.001); if (from && !r.evT.some(t => s.t >= t && s.t < t + 240 && [...r.alm.values()].some(a => a.t >= t - 1 && a.t <= s.t))) { const eu = q.w === 'op' ? '%' : s.tags[c.pv].eu, f = x => +x.toFixed(q.max < 5 ? 1 : 0); r.big.push({ id: q.id, t: s.t, x: Math.abs(v - from[1]) / q.max }); r.warn = `Big step on ${q.id}: ${f(from[1])} to ${f(v)} ${eu}. The plant follows better in steps of ${f(q.max)} at most.`; note(s.t, 'bad', r.warn); q.h = [[s.t, v]]; }
     }
   }
   const note = (t, k, text) => R.log.push({ t, k, text });
@@ -150,6 +150,11 @@ window.Board = (() => {
       const o = d.obj[0], back = o.k === 'keep' && r.over && o.f(s), cap = !back ? 45 : /trip|surge|blowout|rollover/i.test(o.t) ? 50 : Math.round(68 - 23 * clamp(r.out[0] / 300, 0, 1));
       if (score > cap) { pen.push([`${back ? 'Main limit broken, then brought back' : 'Main goal missed'}: score capped at ${cap}`, score - cap]); score = cap; }
     }
+    // plant safe but shut down is not a good shift: avoidable trips, a limit that stayed broken and a plant not handed back each have a ceiling
+    const cap = (n, t) => { if (score > n) { pen.push([`${t}: score capped at ${n}`, score - n]); score = n; } }, isTrip = o => /trip|surge|blowout|rollover|shutdown/i.test(o.t);
+    if (tr > (par.trips || 0) || d.obj.some((o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && isTrip(o))) cap(60, 'A trip that could have been avoided');
+    const long = d.obj.reduce((a, o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && !o.hard ? Math.max(a, r.out[i]) : a, 0); if (long > 60) cap(Math.round(88 - 23 * clamp((long - 60) / 540, 0, 1)), `A limit stayed broken for ${mmss(long)}`);
+    if (r.over && d.obj.some((o, i) => i && o.k === 'end' && r.st[i] === 'bad')) cap(70, 'Plant not handed back in shape');
     if (d.obj.some((o, i) => i && o.k === 'reach' && r.st[i] === 'bad') && score > 60) { pen.push(['Job not finished: score capped at 60', score - 60]); score = 60; }
     const hard = d.obj.find((o, i) => o.hard && r.st[i] === 'bad'); if (hard && score > 74) { pen.push([`Wrong order of work: score capped at 74`, score - 74]); score = 74; }
     if (stay < 0.95 && score > 60) { pen.push(['Left before the end: score capped at 60', score - 60]); score = 60; }
@@ -186,10 +191,10 @@ window.Board = (() => {
     return `<details class="bd-d"><summary>Shift log, minute by minute</summary><ol class="bd-tl">${out.slice(0, 40).map(x => `<li class="${x.k}"><time>${mmss(x.t)}</time><i aria-hidden="true">${ic[x.k]}</i><span>${esc(x.text)}${x.n > 3 ? ` and ${x.n - 3} more` : ''}</span></li>`).join('')}</ol></details>`;
   }
   function debriefHtml(r, G, next, replay) {
-    const d = r.def, c = G.score >= 75 ? '#3ecf6e' : G.score >= 50 ? '#f2c200' : '#ff6a5a', top = G.flat[0];
-    return `<p class="note">${esc(d.title)} · ${mmss(S().t)} of plant time</p><div class="score" style="color:${c}">${G.score}<small> / 100</small></div><p class="grade" style="color:${c}">${G.score >= 90 ? 'Clean shift' : G.score >= 75 ? 'Good shift' : G.score >= 50 ? 'Pass' : 'Not yet'}</p>
-      <p>${G.mainFail ? `The main goal was missed: ${esc(d.obj[0].t.toLowerCase())}. ${esc(d.obj[0].why)}` : top ? `Biggest gain next time: <b>${esc(top[0])}</b> (${top[1]} point${top[1] > 1 ? 's' : ''}).` : 'Nothing to improve. That is how it is done.'}</p>
-      <div class="mbtns"><button class="pri" data-m="retry">Try again</button>${next ? `<button class="blue" data-m="bd-next" data-id="${esc(next.id)}">Next: ${esc(next.title)}</button>` : ''}</div><button class="mlink" data-m="stay">Keep running this plant</button>
+    const d = r.def, c = G.score >= 75 ? '#3ecf6e' : G.score >= 65 ? '#f2c200' : '#ff6a5a', top = G.flat[0];
+    return `<p class="note">${esc(d.title)} · ${mmss(S().t)} of plant time</p><div class="score" style="color:${c}">${G.score}<small> / 100</small></div><p class="grade" style="color:${c}">${G.score >= 90 ? 'Clean shift' : G.score >= 75 ? 'Good shift' : G.score >= 65 ? 'Pass' : 'Not yet'}</p>
+      <p>${G.mainFail ? `The main goal was missed: ${esc(d.obj[0].t)}. ${esc(d.obj[0].why)}` : top ? `Biggest gain next time: <b>${esc(top[0])}</b> (${top[1]} point${top[1] > 1 ? 's' : ''}).` : 'Nothing to improve. That is how it is done.'}</p>
+      <div class="mbtns"><button class="pri" data-m="retry">Try again</button>${next ? `<button class="blue" data-m="bd-next" data-id="${esc(next.id)}">Next assignment</button>` : ''}</div><button class="mlink" data-m="stay">Keep running this plant</button>
       <h3>Where the points went</h3><ul class="bd-c">${G.cats.map(k => `<li><div><b>${k.n}</b><span>${k.v} / ${k.m}</span></div><i><u style="width:${k.v / k.m * 100}%;background:${col(k.v / k.m)}"></u></i>${k.why.map(w => `<small>−${w[0]} ${esc(w[1])}</small>`).join('')}</li>`).join('')}</ul>${G.pen.map(p => `<p class="note">${esc(p[0])}: −${p[1]}</p>`).join('')}
       <h3>Goals</h3><ul class="deb">${d.obj.map((o, i) => `<li><b>${r.st[i] === 'ok' ? '✓' : '✗'} ${esc(o.t)}</b>${o.why ? `<br><span class="note">${esc(o.why)}</span>` : ''}</li>`).join('')}</ul>
       ${r.calls.length ? `<h3>Decisions</h3><ul class="deb">${r.calls.map(c => `<li><b>${c.t != null && c.tries.length === 1 ? '✓' : '✗'} ${esc(c.c.q)}</b><br>${esc(c.c.o[0])}. <span class="note">${esc(c.c.why)}</span></li>`).join('')}</ul>` : ''}
