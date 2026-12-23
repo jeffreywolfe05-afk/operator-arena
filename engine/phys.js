@@ -41,8 +41,9 @@ window.Phys = (() => {
   function reformEq(n, tC, pBar) {
     const K1 = kSMR(tC), K2 = kShift(tC), c = n.CH4 || 0; if (c <= 0) return Object.assign({}, n);
     const out = (x, y) => ({ CH4: c - x, H2O: n.H2O - x - y, CO: (n.CO || 0) + x - y, CO2: (n.CO2 || 0) + y, H2: (n.H2 || 0) + 3 * x + y, N2: n.N2 || 0, Ar: n.Ar || 0 });
-    const ySolve = x => { const b = out(x, 0); const hi = Math.min(b.CO, b.H2O) * 0.999999; if (hi <= 0) return 0; return bisect(y => { const o = out(x, y); return o.CO2 * o.H2 - K2 * o.CO * o.H2O; }, 0, hi); };
+    const ySolve = x => { const b = out(x, 0); const hi = Math.min(b.CO, b.H2O) * 0.999999, lo = -Math.min(b.CO2, b.H2) * 0.999999; if (hi <= lo) return 0; /* below zero: hot gas shifts back, CO2 + H2 to CO */ return bisect(y => { const o = out(x, y); return o.CO2 * o.H2 - K2 * o.CO * o.H2O; }, lo, hi); };
     const f = x => { const y = ySolve(x), o = out(x, y), tot = Object.values(o).reduce((a, v) => a + v, 0); return o.CO * Math.pow(o.H2, 3) * pBar * pBar / (tot * tot) - K1 * o.CH4 * o.H2O; };
+    if (f(0) >= 0) return out(0, ySolve(0)); // already past equilibrium: only the shift moves
     const x = bisect(f, 0, Math.min(c, n.H2O) * 0.999999, 50); return out(x, ySolve(x));
   }
   // ammonia synthesis N2 + 3H2 = 2NH3 (Gillespie-Beattie Ka), ideal gas. Returns equilibrium NH3 mole fraction

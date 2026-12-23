@@ -277,7 +277,7 @@
       <div class="note" data-live="pwhy">${p.trip ? 'Trip cause: ' + esc(p.tripWhy) : ''}</div>
       <table><tr><td>Motor current</td><td data-live="amps">${p.amps.toFixed(0)} A</td></tr>${p.partner ? `<tr><td>${p.kind === 'comp' || /^(K|GTG)-/.test(p.id) ? 'Partner machine' : 'Partner pump'}</td><td>${p.partner}</td></tr>` : ''}</table>
       <div class="row"><button data-act="start">Start</button><button data-act="stop">Stop</button><button data-act="reset" ${p.trip ? '' : 'disabled'}>Reset trip</button></div>
-      ${p.partner || ['P-404B', 'P-407B', 'GTG-701C'].includes(p.id) ? `<div class="row"><button data-act="auto" aria-pressed="${p.auto}" class="${p.auto ? 'on' : ''}">Auto-start standby: ${p.auto ? 'ON' : 'OFF'}</button></div>` : ''}
+      ${p.partner || ['P-404B', 'P-407B', 'GTG-701C', 'P-708'].includes(p.id) ? `<div class="row"><button data-act="auto" aria-pressed="${p.auto}" class="${p.auto ? 'on' : ''}">Auto-start standby: ${p.auto ? 'ON' : 'OFF'}</button></div>` : ''}
       ${p.id === 'SP-1' ? '<p class="note">The ship\'s crew run these pumps on your request over the radio.</p>' : ''}`;
     } else if (s.k === 'vlv') {
       const v = S().vlv[s.id]; $('fpTitle').innerHTML = `<span class="fpid">${v.id}</span> <span class="fpds">${esc(v.desc)}</span>`;

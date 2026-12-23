@@ -655,7 +655,7 @@
       P('GTG-701C', { desc: 'Gas turbine generator C (standby)', rated: 400, kind: 'gen', auto: o.gtgAuto ?? true });
       P('P-706A', { desc: 'Hot oil pump A', rated: 90, run: true, partner: 'P-706B' });
       P('P-706B', { desc: 'Hot oil pump B', rated: 90, partner: 'P-706A', auto: true });
-      P('P-708', { desc: 'Flare KO drum pump', rated: 20 });
+      P('P-708', { desc: 'Flare KO drum pump', rated: 20, auto: true });
       C('PIC-704', { desc: 'Fuel gas header pressure (make-up)', pv: 'PI-704', out: 'FV-704', sp: 25, hi: 40, kp: 1.5, ti: 20, op: 58 });
       C('TIC-705', { desc: 'Hot oil supply temperature', pv: 'TI-705', out: 'FV-705', sp: 230, hi: 300, kp: 1.2, ti: 90, op: 55 });
       F('utl-gtg', { at: 'GTG-701', label: 'Inspect GTG-701A and clear the fault', dur: 240, act: S => { const p = S.pmp['GTG-701A']; if (p.fault) { p.fault = false; return 'GTG-701A tripped on a flame detector fault: a dirty UV scanner lens. Cleaned and tested it. Reset the trip and restart the unit; it takes 90 s to synchronise.'; } return 'GTG-701A enclosure, fuel skid and exhaust look normal.'; } });
@@ -708,6 +708,9 @@
       // flare
       const fl = (S.u.inl ? S.u.inl.flare * 0.8 : 0) + g('FI-506');
       st('FI-FLR', lag(g('FI-FLR'), 0.4 + fl, 3, dt));
+      const ko = S.pmp['P-708']; // level switches: start at 30 %, stop at 10 %
+      if (ko.auto && !ko.run && !ko.trip && !ko.fault && g('LI-708') > 30) { PL.startPump('P-708'); u.koA = true; PL.log('sys', 'P-708 auto-started: flare KO drum level above 30 %.'); }
+      if (ko.auto && ko.run && u.koA && g('LI-708') < 10) { PL.stopPump('P-708'); u.koA = false; PL.log('sys', 'P-708 stopped: flare KO drum pumped down.'); }
       st('LI-708', clamp(g('LI-708') + (g('FI-FLR') * 0.0015 - (S.pmp['P-708'].run && g('LI-708') > 2 ? 0.06 : 0)) * dt, 0, 100));
       if (g('LI-708') > 80) PL.raise('D-708.CARRY', 'Liquid carry-over to the flare tip (burning rain)', 1, { unit: 'utl', crit: true });
       S.pmp['P-708'].load = 0.8;
