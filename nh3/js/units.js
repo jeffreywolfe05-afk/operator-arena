@@ -359,6 +359,7 @@
       const mkFlow = sum(mk); // kmol/h arriving
       const draw = run ? 8200 * s * s * clamp(g('PI-403') / 28.5, 0.6, 1.3) : 0; // kmol/h the compressor would take
       const loopP = g('PI-501') || 150;
+      if (!S.pmp['K-401'].run) S.ctl['FIC-406'].op = 100; // recycle valve stands open while the machine is stopped
       const recyc = 3000 * pos(S, 'FV-406');
       st('PI-403', clamp(g('PI-403') + (mkFlow - draw + recyc * 0) / 2500 * dt * 0.6, 5, 40));
       st('FI-402', lag(g('FI-402'), Math.min(draw, mkFlow + 400) * 22.414 / 1000, 3, dt));
@@ -622,6 +623,7 @@
       const whb = (r.whb + r.conv * 0.6) * 3600 / (X.hv(118, 510) - X.hl(105)); // t/h... (kW→kJ/h / kJ/kg = kg/h)
       st('FI-703', lag(g('FI-703'), whb / 1000, 8, dt));
       const auxOn = vf('FV-704');
+      if (u.auxP > 0) { u.auxP -= dt; if (u.auxP <= 0) { S.vlv['FV-704'].force = null; S.ctl['PIC-701'].mode = 'MAN'; S.ctl['PIC-701'].op = 15; PL.clearAlm('B-704.TRIP'); PL.log('sys', 'B-704 purge complete, burners lit at low fire. PIC-701 is in MAN: raise it.'); } }
       st('FI-704', lag(g('FI-704'), 160 * auxOn, 25, dt));
       const demand = g('FI-105') + g('FI-408') + 32 + 10 * nrun(S, 'P-707A');
       const supply = g('FI-703') + g('FI-704');
@@ -648,7 +650,7 @@
       { id: 'utl-aux', label: 'Auxiliary boiler flame failure', apply: S => { const v = S.vlv['FV-704']; v.force = 0; PL.raise('B-704.TRIP', 'Auxiliary boiler B-704 flame failure trip', 1, { unit: 'utl', trip: true }); setTimeout(() => {}, 0); } },
     ],
     eqActions: {
-      'B-704': [{ label: 'Purge and relight auxiliary boiler', fn: S => { const v = S.vlv['FV-704']; if (v.force == null) return 'The boiler is firing.'; v.force = null; PL.clearAlm('B-704.TRIP'); PL.ack('B-704.TRIP'); S.ctl['PIC-701'].mode = 'MAN'; S.ctl['PIC-701'].op = 15; return 'Purged and relit at low fire. PIC-701 is in MAN at 15 %: raise it and return to AUTO.'; } }],
+      'B-704': [{ label: 'Purge and relight auxiliary boiler', fn: S => { const v = S.vlv['FV-704']; if (v.force == null) return 'The boiler is firing.'; if (S.u.utl.auxP > 0) return 'Purge already running.'; S.u.utl.auxP = 60; PL.ack('B-704.TRIP'); S.ctl['PIC-701'].mode = 'MAN'; S.ctl['PIC-701'].op = 0; return 'Purge started: one minute of air through the furnace, then the burners light at low fire. PIC-701 stays in MAN: raise it once they are lit.'; } }],
     },
     g: [
       ['t', 20, 40, 'From reformer WHB and coils', 12], ['L', '20,70 200,70 200,120', 's', 'FI-703'], ['v', 20, 90, 'FI-703'],

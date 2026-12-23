@@ -925,7 +925,7 @@
       T('AI-702', { desc: 'RO permeate conductivity', eu: 'µS/cm', hi: 50, dec: 1, v: 4.5, alm: { h: 15 } });
       T('PI-703', { desc: 'RO feed pressure', eu: 'bar', hi: 25, dec: 1, v: 11, alm: { h: 16 } });
       T('AI-704', { desc: 'EDI product conductivity', eu: 'µS/cm', hi: 10, dec: 3, v: 0.06, alm: { h: 0.2, hh: 1.0 } });
-      T('LI-705', { desc: 'Demin water tank level (200 m³)', eu: '%', v: o.dmL ?? 62, alm: { l: 25, ll: 12, h: 92 } });
+      T('LI-705', { desc: 'Demin water tank level (200 m³)', eu: '%', v: o.dmL ?? 62, alm: { l: 25, ll: 10, h: 85, hh: 90 } });
       T('AI-706', { desc: 'Demin tank conductivity', eu: 'µS/cm', hi: 5, dec: 3, v: 0.06, alm: { h: 0.3, hh: 1.0 } });
       T('FI-707', { desc: 'Demin water to the electrolysers', eu: 'm³/h', hi: 80, v: 32 });
       T('TI-708', { desc: 'Cooling water supply temperature', eu: '°C', hi: 50, v: 24, alm: { h: 29, hh: 32 } });
@@ -955,6 +955,8 @@
       P('P-710B', { desc: 'Cooling water pump B', rated: 420, partner: 'P-710A', auto: true });
       P('K-720', { desc: 'Oxygen compressor', rated: 300, run: o.o2sale ?? true, kind: 'comp' });
       S.pmp['K-720'].permit = () => g('AI-719') > 0.4 ? 'Start permissive: hydrogen in oxygen must be below 0.4 %.' : null;
+      S.pmp['P-701A'].permit = S.pmp['P-701B'].permit = () => g('LI-705') > 90 ? 'Start permissive: demin tank must be below 90 %.' : null;
+      S.pmp['P-702A'].permit = S.pmp['P-702B'].permit = () => g('LI-705') < 10 ? 'Start permissive: demin tank must be above 10 %.' : null;
       C('LIC-705', { desc: 'Demin tank level (RO/EDI production)', pv: 'LI-705', out: 'FV-701', sp: 62, kp: 3, ti: 300, op: 55 });
       C('TIC-708', { desc: 'Cooling water supply temperature (tower fans)', pv: 'TI-708', out: 'SV-708', sp: 24, hi: 50, kp: 4, ti: 120, dir: -1, op: 70 });
       C('FIC-717', { desc: 'Nitrogen purge flow', pv: 'FI-717', out: 'FV-717', sp: 0, hi: 500, kp: 0.3, ti: 5, op: 0, mode: 'MAN' });
@@ -969,6 +971,8 @@
       const u = S.u.utl;
       // ---- RO + EDI
       if (u.roRate) u.ro = Math.min(1, u.ro + u.roRate * dt);
+      if (g('LI-705') > 90) ['P-701A', 'P-701B'].forEach(k => { if (S.pmp[k].run) { S.pmp[k].run = false; PL.log('sys', `${k} stopped: demin tank above 90 %. Start it again by hand.`); } });
+      if (g('LI-705') < 10) ['P-702A', 'P-702B'].forEach(k => S.pmp[k].run && PL.tripPump(k, 'demin tank level low-low'));
       const roRun = nrun(S, 'P-701A', 'P-701B') > 0;
       const prod = roRun ? 60 * pos(S, 'FV-701') * (1 - 0.35 * u.ro) : 0;
       st('FI-701', lag(g('FI-701'), prod, 5, dt));

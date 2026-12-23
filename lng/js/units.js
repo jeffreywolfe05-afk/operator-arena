@@ -120,15 +120,20 @@
       T('XI-209', { desc: 'Dryer bed in service: water loading', eu: '%', dec: 0, v: (o.bed ?? 0.35) * 100, alm: { h: 88, hh: 96 } });
       T('XI-210', { desc: 'Standby dryer bed regeneration', eu: '%', dec: 0, v: 100 });
       T('TI-211', { desc: 'Regeneration gas temperature', eu: '°C', hi: 340, dec: 0, v: 280, alm: { l: 240 } });
+      T('TI-213', { desc: 'Lean amine temperature to the absorber', eu: '°C', hi: 90, v: 35.5 });
+      T('TDI-213', { desc: 'Lean amine above feed gas temperature', eu: '°C', lo: -10, hi: 30, v: 5.5, alm: { l: 2 } });
       T('AI-212', { desc: 'Lean amine CO₂ loading', eu: 'mol/mol', hi: 0.1, dec: 3, v: 0.012, alm: { h: 0.025 } });
       V('FV-203', { desc: 'Lean amine flow valve', pos: 62 });
       V('LV-205', { desc: 'Rich amine level valve', pos: 62 });
       V('FV-207', { desc: 'Reboiler hot oil valve', pos: 55 });
+      V('TV-213', { desc: 'Lean amine cooler bypass valve', pos: 35 });
+      C('TDIC-213', { desc: 'Lean amine kept above gas temperature', pv: 'TDI-213', out: 'TV-213', sp: 5.5, lo: -10, hi: 30, kp: 0.8, ti: 60, op: 35 });
       P('P-203A', { desc: 'Lean amine pump A', rated: 140, run: true, partner: 'P-203B' });
       P('P-203B', { desc: 'Lean amine pump B', rated: 140, partner: 'P-203A', auto: true });
       C('FIC-203', { desc: 'Lean amine circulation', pv: 'FI-203', out: 'FV-203', sp: 560, hi: 900, kp: 0.5, ti: 8, op: 62 });
       C('LIC-205', { desc: 'Absorber bottoms level', pv: 'LI-205', out: 'LV-205', sp: 50, kp: 2, ti: 60, dir: -1, op: 62 });
       C('TIC-206', { desc: 'Reboiler temperature', pv: 'TI-206', out: 'FV-207', sp: 121, hi: 160, kp: 1.2, ti: 90, op: 55 });
+      F('agr-tv213', { at: 'C-201', label: 'Free the lean amine cooler bypass TV-213', dur: 180, act: S => { const v = S.vlv['TV-213'], was = v.stuck; v.stuck = false; return was ? 'TV-213 was stuck shut on a dry stem. Greased and stroked it: it follows the board again.' : 'TV-213 strokes freely.'; } });
       F('agr-foam', { at: 'C-201', label: 'Inject antifoam into the absorber', dur: 120, act: S => { S.u.agr.foamOn = false; return 'Injected antifoam at the absorber lean amine inlet. The sight glass foam is collapsing. Ask the lab to check the amine for hydrocarbons and solids.'; } });
       F('agr-xv', { at: 'D-209', label: 'Free the dryer switching valves', dur: 240, act: S => { const u = S.u.agr; if (u.hold) { u.hold = false; PL.clearAlm('D-209.SEQ'); return 'XV-209C was stuck on its seat: the actuator air regulator had iced. Replaced the regulator and stroked the valve. The dryer sequence can run again.'; } return 'All dryer switching valves stroke cleanly, limit switches OK.'; } });
       F('agr-sample', { at: 'C-201', label: 'Take a treated gas sample', dur: 200, act: S => `Lab on treated gas: CO₂ ${g('AI-202').toFixed(0)} ppm, water ${g('AI-208').toFixed(2)} ppm. Lean amine loading ${g('AI-212').toFixed(3)} mol/mol.` });
@@ -141,7 +146,10 @@
       const A = np ? 900 * pos(S, 'FV-203') * (np === 2 ? 1.08 : 1) : 0;
       S.pmp['P-203A'].load = S.pmp['P-203B'].load = np ? A / (np * 620) : 0;
       st('FI-203', lag(g('FI-203'), A, 2, dt));
-      u.foam = lag(u.foam, u.foamOn ? 1 : 0, u.foamOn ? 360 : 200, dt);
+      // lean amine must enter warmer than the gas, or hydrocarbons condense in the absorber and the amine foams
+      st('TI-213', lag(g('TI-213'), 25 + 30 * pos(S, 'TV-213') * (np ? 1 : 0) + 0.003 * (g('FI-203') - 560), 40, dt)); st('TDI-213', g('TI-213') - 30);
+      const ft = Math.max(u.foamOn ? 1 : 0, np && g('FI-201') > 50 ? clamp((2 - g('TDI-213')) / 6, 0, 1) : 0);
+      u.foam = lag(u.foam, ft, ft > u.foam ? 360 : 200, dt);
       // regenerator heated by hot oil from utilities
       const hot = S.u.utl ? clamp(g('FI-706') / 900, 0, 1.1) : 1;
       st('FI-207', lag(g('FI-207'), 600 * pos(S, 'FV-207') * hot, 3, dt));
@@ -174,6 +182,7 @@
       ],
     },
     faults: [
+      { id: 'agr-tv213', label: 'Lean amine runs too cold (bypass valve sticks shut)', apply: S => { S.vlv['TV-213'].stuck = true; S.vlv['TV-213'].pos = 0; } },
       { id: 'agr-foam', label: 'Amine foaming in the absorber', apply: S => { S.u.agr.foamOn = true; } },
       { id: 'agr-p203', label: 'Lean amine pump A trips', apply: S => PL.tripPump('P-203A', 'motor protection relay') },
       { id: 'agr-seq', label: 'Dryer switching valve sticks', apply: S => { S.u.agr.hold = true; S.u.agr.b = Math.max(S.u.agr.b, 0.76); } },
@@ -191,7 +200,7 @@
       ['col', 700, 330, 70, 200, 'C-202'], ['t', 700, 322, 'Regenerator', 12], ['v', 790, 360, 'TI-206'], ['v', 790, 405, 'AI-212'],
       ['L', '960,470 770,470', 'o', 'FI-207'], ['ar', 774, 470, 'l'], ['t', 918, 456, 'Hot oil', 11], ['cv', 840, 470, 'FV-207'], ['c', 800, 488, 'TIC-206'],
       ['L', '735,530 735,550 900,550 900,90 860,90', 'a'], ['pump', 845, 90, 'P-203A'], ['pump', 845, 170, 'P-203B'], ['L', '900,170 860,170', 'a'],
-      ['L', '830,90 800,90 800,20 300,20 300,130 210,130', 'a', 'FI-203'], ['L', '830,170 800,170 800,90', 'a'], ['cv', 600, 20, 'FV-203'], ['c', 240, 140, 'FIC-203'], ['v', 640, 30, 'FI-203'],
+      ['L', '830,90 800,90 800,20 300,20 300,130 210,130', 'a', 'FI-203'], ['L', '830,170 800,170 800,90', 'a'], ['cv', 600, 20, 'FV-203'], ['c', 240, 140, 'FIC-203'], ['c', 240, 230, 'TDIC-213'], ['v', 240, 290, 'TI-213'], ['v', 640, 30, 'FI-203'],
     ],
     m: [
       { id: 'C-201', t: 'col', x: -98, z: -78, r: 3.2, h: 40, label: 'Amine absorber C-201', tags: ['AI-202', 'PDI-204', 'LI-205'], sel: { k: 'ctl', id: 'FIC-203' } },
@@ -358,6 +367,7 @@
       st('PI-407', lag(g('PI-407'), Math.max(0, (K.run ? 2.4 - u.filt : 0.1) + (aux.run ? (K.run ? 0.75 : 1.8) : 0)), 5, dt));
       if (K.run && g('PI-407') < 1.2) PL.tripPump('K-401', 'lube oil pressure low-low');
       // MR compressor: flow, power, speed
+      if (!K.run) { const c = S.ctl['FIC-404'], v = S.vlv['FV-404']; v.force = 100; c.op = 100; c.e1 = null; } else if (S.vlv['FV-404'].force === 100) S.vlv['FV-404'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
       const Q = K.run ? g('FI-309') + 1100 * pos(S, 'FV-404') : 0;
       st('FI-404', lag(g('FI-404'), Q, 1.5, dt));
       const req = 0.04 * g('FI-404') + 6;
@@ -383,7 +393,8 @@
       u.c3 = K2.run ? clamp(1 - 0.012 * (amb - 22), 0.6, 1.1) : 0;
       st('PI-409', lag(g('PI-409'), K2.run ? 0.35 + 0.5 * (fr - 1) + 0.9 * pos(S, 'FV-408') + 0.01 * (amb - 22) : 2.2, 10, dt));
       const need = K2.run ? clamp((12 - (28 + 45 * (fr - 1))) / 70, 0, 1) * 100 : 0, v408 = S.vlv['FV-408'];
-      v408.force = need > S.ctl['PIC-409'].op + 1 ? need : null; if (need > S.ctl['PIC-409'].op + 1) v408.stroke = 3;
+      if (!K2.run) { S.ctl['PIC-409'].op = 100; S.ctl['PIC-409'].e1 = null; } // hot gas bypass stands open for the next start
+      v408.force = !K2.run ? 100 : need > S.ctl['PIC-409'].op + 1 ? need : null; if (need > S.ctl['PIC-409'].op + 1) v408.stroke = 3;
       const sm2 = K2.run ? 28 + 45 * (fr - 1) + 70 * pos(S, 'FV-408') : 28;
       st('XI-408', sm2);
       if (K2.run && sm2 < 0 && !(u.surge2.length && S.t - u.surge2[u.surge2.length - 1] < 4)) {
@@ -633,7 +644,7 @@
       T('JI-702', { desc: 'Power generated', eu: 'MW', hi: 120, v: 54 });
       T('FI-FLR', { desc: 'Flow to flare', eu: 't/h', hi: 300, dec: 1, unit: 'all', v: 0.4, alm: { h: 10, hh: 60 } });
       T('PI-704', { desc: 'Fuel gas header pressure', eu: 'barg', hi: 40, v: 25, alm: { h: 33, l: 21, ll: 18 } });
-      T('TI-705', { desc: 'Hot oil supply temperature', eu: '°C', hi: 300, dec: 0, v: 230, alm: { l: 205, h: 260 } });
+      T('TI-705', { desc: 'Hot oil supply temperature', eu: '°C', hi: 300, dec: 0, v: 230, alm: { l: 205, h: 260, hh: 275 } });
       T('FI-706', { desc: 'Hot oil circulation', eu: 'm³/h', hi: 1200, dec: 0, v: 900, alm: { l: 650 } });
       T('LI-708', { desc: 'Flare knock-out drum level', eu: '%', v: 12, alm: { h: 50, hh: 75 } });
       T('XI-709', { desc: 'Spinning reserve', eu: 'MW', hi: 100, v: 24, alm: { l: 8 } });
@@ -687,7 +698,9 @@
       st('FI-706', lag(g('FI-706'), nh ? 900 + (nh === 2 ? 80 : 0) : 0, 4, dt));
       S.pmp['P-706A'].load = S.pmp['P-706B'].load = nh ? 1 / nh : 0;
       if (u.heater === 'run' && g('FI-706') < 450) { u.heater = 'trip'; PL.raise('H-705.TRIP', 'Hot oil heater H-705 tripped: low hot oil flow', 1, { unit: 'utl', trip: true }); }
+      if (u.heater === 'run' && g('TI-705') > 275) { u.heater = 'trip'; PL.raise('H-705.TRIP', 'Hot oil heater H-705 tripped: outlet temperature high-high', 1, { unit: 'utl', trip: true }); }
       if (u.heater === 'run' && g('PI-704') < 15) { u.heater = 'trip'; PL.raise('H-705.TRIP', 'Hot oil heater H-705 tripped: low fuel gas pressure', 1, { unit: 'utl', trip: true }); }
+      if (u.heater === 'purge' && g('FI-706') < 450) { u.heater = 'trip'; PL.log('sys', 'H-705 purge stopped: hot oil flow lost. Start it again from zero.'); }
       if (u.heater === 'purge') { u.purge -= dt; if (u.purge <= 0) { u.heater = 'run'; PL.log('sys', 'H-705 purge complete, burners relit at low fire.'); S.ctl['TIC-705'].op = 15; } }
       if (u.heater !== 'run') { S.vlv['FV-705'].force = 0; S.ctl['TIC-705'].mode = 'MAN'; S.ctl['TIC-705'].op = 0; } else S.vlv['FV-705'].force = null;
       const load = (g('FI-207') - 330) / 330 * 15;

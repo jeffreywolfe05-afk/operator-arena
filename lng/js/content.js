@@ -1302,6 +1302,18 @@ window.CONTENT = (() => {
       "Train trip"
      ],
      [
+      "UTL",
+      "Hot oil outlet temperature TI-705",
+      "> 275 °C",
+      "Trip hot oil heater H-705"
+     ],
+     [
+      "MRC",
+      "K-401 or K-402 stopped",
+      "Any cause",
+      "Recycle valve FV-404 or FV-408 opens fully and stays open for the next start"
+     ],
+     [
       "MRC",
       "GT-401 exhaust temperature TI-402",
       "> 600 °C",

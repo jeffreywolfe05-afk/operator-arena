@@ -136,6 +136,7 @@
       P('P-201A', { desc: 'Furnace charge pump A', rated: 160, run: !cold, partner: 'P-201B' });
       P('P-201B', { desc: 'Furnace charge pump B', rated: 160, partner: 'P-201A', auto: !o.noAuto201 });
       P('P-203', { desc: 'Reflux pump', rated: 45, run: !cold });
+      P('K-201', { desc: 'Furnace combustion air fan', rated: 55, run: !cold, kind: 'blower' });
       P('P-208', { desc: 'Residue pump', rated: 70, run: !cold });
       V('FV-201', { desc: 'Coil flow valve', pos: cold ? 0 : 60 });
       V('FV-202', { desc: 'Fuel gas valve', pos: cold ? 0 : 60, stroke: 8 });
@@ -145,7 +146,8 @@
       V('FV-208', { desc: 'Residue valve', pos: 48 });
       C('FIC-201', { desc: 'Furnace coil flow', pv: 'FI-201', out: 'FV-201', sp: 300, hi: 600, kp: 0.4, ti: 8, op: cold ? 0 : 60, mode: cold ? 'MAN' : 'AUTO', track: false });
       C('TIC-201', { desc: 'Coil outlet temperature', pv: 'TI-201', out: 'FV-202', sp: 355, hi: 450, kp: 1.2, ti: 90, op: cold ? 0 : 60, mode: cold ? 'MAN' : 'AUTO' });
-      C('TIC-204', { desc: 'Column top temperature', pv: 'TI-204', out: 'FV-204', sp: 135, hi: 250, kp: 1.2, ti: 80, dir: -1, op: 50, mode: cold ? 'MAN' : 'AUTO' });
+      C('FIC-204', { desc: 'Reflux flow (set by TIC-204 in CAS)', pv: 'FI-204', out: 'FV-204', sp: 90, hi: 200, kp: 0.4, ti: 8, op: 50, mode: 'CAS', cas: () => S.ctl['TIC-204'].op * 1.8 });
+      C('TIC-204', { desc: 'Column top temperature (master of FIC-204)', pv: 'TI-204', sp: 135, hi: 250, kp: 1.2, ti: 80, dir: -1, op: 50, mode: cold ? 'MAN' : 'AUTO' });
       C('LIC-206', { desc: 'Overhead drum level', pv: 'LI-206', out: 'FV-206', sp: 50, kp: 2, ti: 120, dir: -1, op: 45 });
       C('PIC-207', { desc: 'Column pressure', pv: 'PI-207', out: 'FV-207', sp: 1, hi: 4, kp: 2, ti: 30, dir: -1, op: 52 });
       C('LIC-208', { desc: 'Bottoms level', pv: 'LI-208', out: 'FV-208', sp: 50, kp: 2, ti: 150, dir: -1, op: 48 });
@@ -166,6 +168,9 @@
       if (g('LI-200') <= 1 && pr) ['P-201A', 'P-201B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'feed drum empty'));
       // burner management
       const tic = S.ctl['TIC-201'];
+      const air = S.pmp['K-201'].run;
+      if (u.bms === 'purge' && (!air || g('FI-201') < 120)) { u.bms = 'off'; PL.log('sys', `H-201 purge stopped: ${air ? 'coil flow lost' : 'combustion air fan stopped'}. Start it again from zero.`); }
+      if ((u.bms === 'ready' || u.bms === 'pilot') && !air) { u.bms = 'off'; PL.log('sys', 'H-201 light-off cancelled: combustion air fan stopped. Purge again.'); }
       if (u.bms === 'purge') { u.purge -= dt; if (u.purge <= 0) { u.bms = 'ready'; PL.log('sys', 'H-201 purge complete. Request the field task to light the pilots.'); } }
       if (u.bms !== 'fire') { tic.mode = 'MAN'; tic.op = 0; S.vlv['FV-202'].force = 0; } else S.vlv['FV-202'].force = null;
       const fv = pos(S, 'FV-202');
@@ -181,6 +186,7 @@
         let why = '';
         if (g('FI-201') < 120) { u.lowT += dt; if (u.lowT > 30) why = 'low coil flow'; } else u.lowT = 0;
         if (g('TI-202') > 580) why = 'tube skin temperature high-high';
+        if (!air) why = 'combustion air fan stopped';
         u.fireT = (u.fireT || 0) + dt; // the header needs a few seconds to fill at light-off
         if (u.fireT > 20 && g('PI-203') < 0.3) why = 'low fuel gas pressure (flame failure)';
         if (why) { u.bms = 'off'; PL.raise('H-201.TRIP', `Furnace H-201 tripped: ${why}`, 1, { unit: 'cdu', trip: true }); PL.log('sys', `H-201 master fuel trip: ${why}.`); }
@@ -190,6 +196,7 @@
       const light = u.light || 0;
       const R = run(S, 'P-203') && g('LI-206') > 3 ? 180 * pos(S, 'FV-204') : 0;
       st('FI-204', lag(g('FI-204'), R, 2, dt));
+      if (!S.pmp['P-203'].run) { const c = S.ctl['FIC-204']; if (c.mode !== 'MAN') { c.op = clamp(c.sp / 1.8, 0, 100); c.e1 = null; } } // no wind-up while the pump is down
       const heat = clamp((g('TI-201') - 150) / 205, 0, 1.15);
       const Ttss = 20 + (115 + 0.45 * (g('TI-201') - 355) - 0.55 * (g('FI-204') - 90) + 12 * light) * heat;
       st('TI-204', lag(g('TI-204'), Math.max(20, Ttss), 90, dt));
@@ -218,13 +225,14 @@
     },
     eqActions: {
       'H-201': [
-        { label: 'Start purge', fn: S => { const u = S.u.cdu; if (u.bms !== 'off') return 'Purge only from OFF.'; if (g('FI-201') < 150) return 'Purge permissive: coil flow must be above 150 m³/h.'; if (pos(S, 'FV-202') > 0.01) return 'Fuel valve not proven closed.'; u.bms = 'purge'; u.purge = 300; PL.clearAlm('H-201.TRIP'); PL.ack('H-201.TRIP'); return 'Purge started: 5 minutes of air through the firebox.'; } },
+        { label: 'Start purge', fn: S => { const u = S.u.cdu; if (u.bms !== 'off') return 'Purge only from OFF.'; if (!S.pmp['K-201'].run) return 'Purge permissive: the combustion air fan K-201 must be running.'; if (g('FI-201') < 150) return 'Purge permissive: coil flow must be above 150 m³/h.'; if (pos(S, 'FV-202') > 0.01) return 'Fuel valve not proven closed.'; u.bms = 'purge'; u.purge = 120; PL.clearAlm('H-201.TRIP'); PL.ack('H-201.TRIP'); return 'Purge started: two minutes of air through the firebox. It only counts while the fan runs and the coil flow is proven.'; } },
         { label: 'Light main burners', fn: S => { const u = S.u.cdu; if (u.bms !== 'pilot') return 'Pilots must be proven first.'; u.bms = 'fire'; S.vlv['FV-202'].force = null; S.ctl['TIC-201'].op = 4; return 'Main burners lit at low fire. TIC-201 is in MAN: ramp the fuel yourself, then go to AUTO.'; } },
         { label: 'Emergency stop furnace', fn: S => { S.u.cdu.bms = 'off'; return 'Fuel cut. H-201 shut down.'; } },
       ],
     },
     faults: [
       { id: 'cdu-p201', label: 'Charge pump P-201A seal failure', apply: S => { S.pmp['P-201A'].fault = true; PL.tripPump('P-201A', 'motor overload / seal failure'); } },
+      { id: 'cdu-fan', label: 'Combustion air fan K-201 trips', apply: S => PL.tripPump('K-201', 'motor overload') },
       { id: 'cdu-light', label: 'Lighter crude arrives', apply: S => { S.u.cdu.light = 1.6; PL.log('sys', 'Lab: new tank lined up has a much lighter crude.'); } },
       { id: 'cdu-cw', label: 'Overhead cooling water restricted', apply: S => { S.u.cdu.cw = 1; } },
       { id: 'cdu-fuel', label: 'Fuel gas header pressure falls', apply: S => { S.u.cdu.fuel = 0.55; } },
@@ -238,13 +246,13 @@
       ['c', 300, 470, 'FIC-201'],
       ['L', '315,440 360,440 360,380', 'p', 'FI-201'],
       ['furn', 330, 200, 140, 180, 'H-201'], ['v', 284, 100, 'TI-202'],
-      ['L', '230,330 330,330', 'f', 'PI-203'], ['cv', 258, 330, 'FV-202'], ['t', 232, 356, 'Fuel gas', 12], ['v', 200, 205, 'PI-203'], ['c', 180, 140, 'TIC-201'],
+      ['L', '230,330 330,330', 'f', 'PI-203'], ['cv', 258, 330, 'FV-202'], ['t', 232, 356, 'Fuel gas', 12], ['v', 200, 205, 'PI-203'], ['c', 180, 140, 'TIC-201'], ['blower', 480, 500, 'K-201'], ['L', '308,530 400,530 400,380', 'fl'], ['t', 444, 470, 'Combustion air', 11],
       ['L', '440,200 440,160 540,160 540,400 560,400', 'p', 'FI-201'], ['v', 426, 108, 'TI-201'],
       ['col', 560, 60, 70, 440, 'C-201', 'LI-208'],
       ['L', '595,60 595,30 760,30 760,73', 'p'], ['hx', 760, 90, 'E-202'], ['L', '760,107 760,150', 'p'],
       ['drum', 720, 150, 110, 50, 'LI-206', 'D-201'], ['v', 858, 80, 'PI-207'], ['cv', 845, 60, 'FV-207'], ['L', '820,60 930,60 930,34', 'g'], ['c', 858, 125, 'PIC-207'], ['L', '800,150 800,60 820,60', 'g'],
       ['L', '740,200 740,250 690,250', 'p'], ['pump', 675, 250, 'P-203'], ['L', '660,250 640,250 640,110 630,110', 'p', 'FI-204'], ['cv', 640, 190, 'FV-204'],
-      ['c', 650, 300, 'TIC-204'], ['v', 420, 55, 'TI-204'],
+      ['c', 650, 346, 'FIC-204'], ['c', 650, 289, 'TIC-204'], ['v', 420, 55, 'TI-204'],
       ['L', '800,200 800,240 962,240', 'p', 'FI-206'], ['ar', 964, 240, 'r'], ['cv', 830, 240, 'FV-206'], ['c', 858, 250, 'LIC-206'], ['t', 920, 232, 'Naphtha', 12], ['v', 868, 312, 'AI-205'],
       ['t', 650, 410, 'Kerosene / diesel side draws', 12], ['v', 650, 420, 'FI-209'], ['v', 650, 466, 'FI-210'], ['L', '600,430 650,430', 'p'], ['L', '600,476 650,476', 'p'], ['L', '772,430 800,430', 'p'], ['ar', 802, 430, 'r'], ['L', '772,476 800,476', 'p'], ['ar', 802, 476, 'r'],
       ['L', '595,500 595,530 690,530', 'p'], ['pump', 705, 520, 'P-208'], ['L', '720,520 900,520', 'p', 'FI-208'], ['ar', 902, 520, 'r'], ['cv', 800, 520, 'FV-208'], ['c', 850, 432, 'LIC-208'], ['t', 820, 542, 'Residue to storage', 11],
@@ -345,6 +353,9 @@
       T('VI-403', { desc: 'Compressor vibration', eu: 'mm/s', hi: 20, v: 2.2, alm: { h: 7, hh: 11 } });
       T('PI-404', { desc: 'Lube oil pressure', eu: 'bar', hi: 4, dec: 2, v: 2.5, alm: { l: 1.8, ll: 1.2 } });
       T('TI-405', { desc: 'Compressor bearing temperature', eu: '°C', hi: 130, v: 72, alm: { h: 95, hh: 105 } });
+      T('TI-406', { desc: 'Compressor discharge temperature', eu: '°C', hi: 160, v: 84, alm: { h: 110, hh: 121 } });
+      T('TI-414', { desc: 'Lean amine temperature to absorber', eu: '°C', hi: 90, v: 43.5 });
+      T('TDI-414', { desc: 'Lean amine above feed gas temperature', eu: '°C', lo: -10, hi: 30, v: 5.5, alm: { l: 2 } });
       T('PI-406', { desc: 'Compressor discharge pressure', eu: 'barg', hi: 12, v: 7.5 });
       T('FI-407', { desc: 'Lean amine flow', eu: 'm³/h', hi: 80, v: 40, alm: { l: 25 } });
       T('AI-408', { desc: 'Sweet gas H₂S', eu: 'ppm', hi: 200, v: 6, alm: { h: 10, hh: 50 } });
@@ -364,9 +375,12 @@
       C('FIC-402', { desc: 'Anti-surge flow', pv: 'FI-402', out: 'FV-402', sp: 14.5, hi: 30, kp: 1.2, ti: 4, op: 0 });
       C('FIC-407', { desc: 'Lean amine flow', pv: 'FI-407', out: 'FV-407', sp: 40, hi: 80, kp: 0.5, ti: 8, op: 50 });
       C('LIC-410', { desc: 'Absorber bottoms level', pv: 'LI-410', out: 'FV-410', sp: 50, kp: 2, ti: 60, dir: -1, op: 44 });
+      V('TV-414', { desc: 'Lean amine cooler bypass valve', pos: 35 });
+      C('TDIC-414', { desc: 'Lean amine kept above gas temperature', pv: 'TDI-414', out: 'TV-414', sp: 5.5, lo: -10, hi: 30, kp: 0.8, ti: 60, op: 35 });
       C('FIC-411', { desc: 'Regenerator steam', pv: 'FI-411', out: 'FV-411', sp: 6, hi: 12, kp: 0.5, ti: 8, op: 50 });
-      S.pmp['K-401'].permit = () => g('PI-404') < 1.5 ? 'Start permissive: lube oil pressure must be above 1.5 bar (start the aux oil pump).' : null;
+      S.pmp['K-401'].permit = () => g('LI-206') > 90 ? 'Start permissive: overhead drum D-201 must be below 90 % (liquid would reach the compressor).' : g('PI-404') < 1.5 ? 'Start permissive: lube oil pressure must be above 1.5 bar (start the aux oil pump).' : null;
       F('agt-filter', { at: 'K-401', label: 'Switch the duplex lube oil filter', dur: 150, act: S => { const u = S.u.agt; const was = u.filt > 0.3; u.filt = 0; u.filtRate = 0; return was ? 'Swapped to the clean filter on the duplex set. Dirty element is black with varnish. Oil pressure coming back.' : 'Switched filters. Old element looked fairly clean.'; } });
+      F('agt-tv414', { at: 'C-402', label: 'Free the lean amine cooler bypass TV-414', dur: 180, act: S => { const v = S.vlv['TV-414'], was = v.stuck; v.stuck = false; return was ? 'TV-414 was stuck shut on a dry stem. Greased and stroked it: it follows the board again.' : 'TV-414 strokes freely.'; } });
       F('agt-foam', { at: 'C-402', label: 'Inject antifoam into the absorber', dur: 120, act: S => { S.u.agt.foamOn = false; return 'Injected 20 litres of silicone antifoam at the absorber inlet. Sight glass foam is collapsing.'; } });
       F('agt-k401', { at: 'K-401', label: 'Walk-around check on K-401', dur: 90, act: S => `K-401 local panel: vibration ${g('VI-403').toFixed(1)} mm/s, oil ${g('PI-404').toFixed(2)} bar, bearing ${g('TI-405').toFixed(0)} °C. Oil tank level fine. ${S.u.agt.filt > 0.3 ? 'Lube oil filter dP gauge is in the red.' : 'Filter dP gauge green.'}` });
       reg(S, AGT);
@@ -380,7 +394,10 @@
       st('PI-404', lag(g('PI-404'), Math.max(0, (K.run ? 2.5 - u.filt : 0.1) + (aux.run ? 0.75 : 0)), 5, dt));
       st('TI-405', lag(g('TI-405'), K.run ? 72 + Math.max(0, 2.2 - g('PI-404')) * 28 : 30, 60, dt));
       if (K.run && g('PI-404') < 1.2) PL.tripPump('K-401', 'lube oil pressure low-low');
+      if (K.run && g('LI-206') >= 95) PL.tripPump('K-401', 'overhead drum D-201 level high-high (liquid carry-over)');
+      if (K.run && g('TI-406') > 121) PL.tripPump('K-401', 'discharge temperature high-high');
       if (K.run && g('TI-405') > 105) PL.tripPump('K-401', 'bearing temperature high-high');
+      if (!K.run) { const c = S.ctl['FIC-402'], v = S.vlv['FV-402']; v.force = 100; c.op = 100; c.e1 = null; } else if (S.vlv['FV-402'].force === 100) S.vlv['FV-402'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
       const Q = K.run ? g('FI-401') + 20 * pos(S, 'FV-402') : 0;
       st('FI-402', lag(g('FI-402'), Q, 1.5, dt));
       const sm = K.run ? (g('FI-402') - 12) / 12 * 100 : 33;
@@ -393,6 +410,7 @@
       }
       st('VI-403', lag(g('VI-403'), K.run ? 2.2 + Math.max(0, 8 - sm) * 0.35 : 0, 6, dt));
       if (K.run && g('VI-403') > 11) PL.tripPump('K-401', 'vibration high-high');
+      st('TI-406', lag(g('TI-406'), K.run ? 84 + 45 * clamp(20 * pos(S, 'FV-402') / Math.max(Q, 1), 0, 1) : 35, 90, dt)); // recycled gas comes back warm
       st('PI-406', lag(g('PI-406'), K.run ? 7.5 : 1, 5, dt));
       K.load = Q / 20;
       u.flare = K.run ? 0 : g('FI-401') * 0.9;
@@ -401,7 +419,11 @@
       const A = run(S, 'P-407A', 'P-407B') ? 80 * pos(S, 'FV-407') : 0;
       S.pmp['P-407A'].load = S.pmp['P-407B'].load = A / 80;
       st('FI-407', lag(g('FI-407'), A, 2, dt));
-      u.foam = lag(u.foam, u.foamOn ? 1 : 0, u.foamOn ? 400 : 200, dt);
+      // lean amine must enter warmer than the gas, or hydrocarbons condense in the absorber and the amine foams
+      st('TI-414', lag(g('TI-414'), 33 + 30 * pos(S, 'TV-414') * (g('FI-407') > 5 ? 1 : 0) + 0.05 * (g('FI-407') - 40), 40, dt));
+      st('TDI-414', g('TI-414') - 38);
+      const ft = Math.max(u.foamOn ? 1 : 0, clamp((2 - g('TDI-414')) / 6, 0, 1) * (g('FI-407') > 5 ? 1 : 0));
+      u.foam = lag(u.foam, ft, ft > u.foam ? 400 : 200, dt);
       const ratio = g('FI-407') / Math.max(G, 1);
       const L = g('AI-412');
       const ppm = G > 0.5 ? clamp(1 + 2e4 * Math.exp(-3.3 * ratio) * (L / 0.04) ** 1.5 * (1 + 4 * u.foam), 0, 200) : 0;
@@ -416,6 +438,7 @@
     },
     faults: [
       { id: 'agt-filter', label: 'Lube oil filter clogging on K-401', apply: S => { S.u.agt.filtRate = 1 / 900; } },
+      { id: 'agt-tv414', label: 'Lean amine runs too cold (bypass valve sticks shut)', apply: S => { S.vlv['TV-414'].stuck = true; S.vlv['TV-414'].pos = 0; } },
       { id: 'agt-foam', label: 'Amine foaming in the absorber', apply: S => { S.u.agt.foamOn = true; } },
       { id: 'agt-p407', label: 'Lean amine pump A trips', apply: S => PL.tripPump('P-407A', 'motor protection relay') },
     ],
@@ -433,7 +456,7 @@
       ['L', '690,460 690,548 960,548 960,300 915,300', 'a'], ['L', '960,380 915,380', 'a'], ['v', 735, 300, 'AI-412'],
       ['pump', 900, 300, 'P-407A'], ['pump', 900, 380, 'P-407B'],
       ['L', '885,300 860,300 860,20 560,20 560,120 420,120', 'a', 'FI-407'], ['L', '885,380 860,380', 'a'],
-      ['cv', 600, 120, 'FV-407'], ['c', 500, 150, 'FIC-407'], ['v', 500, 210, 'FI-407'],
+      ['cv', 600, 120, 'FV-407'], ['c', 480, 258, 'TDIC-414'], ['v', 480, 318, 'TI-414'], ['v', 20, 425, 'TI-406'], ['c', 500, 150, 'FIC-407'], ['v', 500, 210, 'FI-407'],
     ],
     m: [
       { id: 'K-401', t: 'comp', x: 110, z: -60, p: 'K-401', label: 'Compressor K-401', tags: ['XI-402', 'VI-403', 'PI-404', 'TI-405'], sel: { k: 'pmp', id: 'K-401' } },
@@ -453,16 +476,19 @@
       const { T, V, P, C, F } = mk('utl');
       S.u.utl = { inv: 50, sw: 0, P0: 40, G: 70, extra: 0, boiler: 'run', restart: 0 };
       T('PI-502', { desc: 'Steam header pressure', eu: 'barg', hi: 60, v: 40, alm: { h: 46, hh: 50, l: 34, ll: 30 } });
-      T('LI-503', { desc: 'Boiler drum level', eu: '%', v: 50, alm: { h: 65, hh: 80, l: 35, ll: 20 } });
+      T('LI-503', { desc: 'Boiler drum level', eu: '%', v: 50, alm: { h: 65, hh: 80, l: 35, ll: 10 } });
       T('FI-504', { desc: 'Feedwater flow', eu: 't/h', hi: 150, dec: 0, v: 70 });
       T('FI-505', { desc: 'Boiler steam flow', eu: 't/h', hi: 150, dec: 0, v: 70 });
       T('LI-506', { desc: 'Deaerator level', eu: '%', v: 55, alm: { l: 25, ll: 10 } });
       T('FI-507', { desc: 'Turbine steam flow', eu: 't/h', hi: 60, dec: 0, v: 40 });
       T('JI-508', { desc: 'Generator output', eu: 'MW', hi: 10, dec: 2, v: 6 });
       T('JI-510', { desc: 'Grid import', eu: 'MW', hi: 15, dec: 2, v: 3, alm: { h: 7 } });
+      T('PI-512', { desc: 'Boiler furnace draught', eu: 'mbar', lo: -10, hi: 10, dec: 2, v: -0.5, alm: { h: 2.5, hh: 5, l: -3.5, ll: -5 } });
       T('AI-511', { desc: 'Flue gas oxygen', eu: '%', hi: 10, dec: 1, v: 3 });
       P('P-504A', { desc: 'Feedwater pump A', rated: 180, run: true, partner: 'P-504B' });
       P('P-504B', { desc: 'Feedwater pump B', rated: 180, partner: 'P-504A', auto: !o.noAuto504 });
+      P('K-501', { desc: 'Boiler forced draught fan', rated: 140, run: true, kind: 'blower' });
+      P('K-502', { desc: 'Boiler induced draught fan', rated: 160, run: true, kind: 'blower' });
       P('TG-501', { desc: 'Turbine generator', rated: 400, run: true, kind: 'tg' });
       V('FV-502', { desc: 'Boiler firing valve', pos: 58, stroke: 15 });
       V('FV-503', { desc: 'Feedwater valve', pos: 47 });
@@ -473,6 +499,9 @@
         outFn: op => { if (S.ctl['FIC-504'].mode !== 'MAN') S.vlv['FV-503'].cmd = op; } });
       C('LIC-503', { desc: 'Drum level', pv: 'LI-503', sp: 50, kp: o.threeEl ? 1 : 2.2, ti: o.threeEl ? 200 : 90, op: o.threeEl ? 50 : 47,
         outFn: op => { if (S.ctl['FIC-504'].mode === 'MAN') S.vlv['FV-503'].cmd = op; } });
+      V('FV-512', { desc: 'Induced draught fan vane', pos: 63, stroke: 6 });
+      C('PIC-512', { desc: 'Furnace draught (induced draught fan)', pv: 'PI-512', out: 'FV-512', sp: -0.5, lo: -10, hi: 10, kp: 0.6, ti: 6, dir: -1, op: 63 });
+      S.pmp['P-504A'].permit = S.pmp['P-504B'].permit = () => g('LI-506') < 10 ? 'Start permissive: deaerator level must be above 10 %.' : null;
       C('LIC-506', { desc: 'Deaerator level', pv: 'LI-506', out: 'FV-506', sp: 55, kp: 2, ti: 120, op: 44 });
       F('utl-glass', { at: 'B-501', label: 'Read the drum gauge glass', dur: 60, act: S => `Gauge glass on the drum shows ${S.u.utl.inv.toFixed(0)} % water, the level is ${Math.abs(S.u.utl.sw) > 3 ? 'boiling and bouncing a lot' : 'steady'}. Transmitter says ${g('LI-503').toFixed(0)} %.` });
       F('utl-blow', { at: 'B-501', label: 'Open the intermittent blowdown for 30 s', dur: 70, act: S => { S.u.utl.inv -= 7; return 'Blew down the drum bottom for 30 seconds. Level should drop a few percent.'; } });
@@ -481,6 +510,15 @@
     },
     step(S, dt) {
       const u = S.u.utl;
+      const bTrip = why => { if (u.boiler === 'trip') return; u.boiler = 'trip'; PL.raise('B-501.TRIP', 'Boiler B-501 tripped: ' + why, 1, { unit: 'utl', trip: true }); };
+      // furnace draught: the forced draught fan pushes air in proportion to the firing, the induced draught fan pulls it out
+      const fd = S.pmp['K-501'].run, idf = S.pmp['K-502'].run, air = 0.35 + 0.5 * pos(S, 'FV-502');
+      st('PI-512', lag(g('PI-512'), clamp(12 * (fd ? air : 0.02) - 12 * (idf ? 1.09 * pos(S, 'FV-512') : 0), -10, 10), 3, dt));
+      if (u.boiler !== 'trip') {
+        if (!fd) bTrip('forced draught fan stopped'); else if (!idf) bTrip('induced draught fan stopped');
+        u.dr = Math.abs(g('PI-512')) > 5 ? (u.dr || 0) + dt : 0;
+        if (u.dr > 30) bTrip(`furnace draught ${g('PI-512') > 0 ? 'high' : 'low'} for 30 s`);
+      }
       if (u.boiler === 'trip') { S.vlv['FV-502'].force = 0; S.ctl['PIC-502'].mode = 'MAN'; S.ctl['PIC-502'].op = 0; }
       else if (u.boiler === 'restart') { u.restart -= dt; S.vlv['FV-502'].force = 0; if (u.restart <= 0) { u.boiler = 'run'; S.vlv['FV-502'].force = null; PL.log('sys', 'Boiler B-501 relit. PIC-502 in MAN at low fire.'); S.ctl['PIC-502'].op = 15; } }
       else S.vlv['FV-502'].force = null;
@@ -496,15 +534,15 @@
       if (P > 50) st('PI-502', 49.5); // safety valves lift
       st('FI-505', lag(g('FI-505'), u.G, 3, dt));
       st('AI-511', lag(g('AI-511'), u.boiler === 'run' ? 2.8 + 1.5 * clamp(0.55 - pos(S, 'FV-502'), 0, 1) : 21, 30, dt));
-      const fw = run(S, 'P-504A', 'P-504B') && g('LI-506') > 3 ? 150 * pos(S, 'FV-503') : 0;
+      const fw = run(S, 'P-504A', 'P-504B') && g('LI-506') > 1 ? 150 * pos(S, 'FV-503') : 0;
       S.pmp['P-504A'].load = S.pmp['P-504B'].load = fw / 150;
       st('FI-504', lag(g('FI-504'), fw, 2, dt));
       u.inv = clamp(u.inv + (g('FI-504') - u.G) * 0.006 * dt, 0, 100);
       u.sw = lag(u.sw, clamp(-dPdt * 50, -20, 20), 15, dt);
       st('LI-503', clamp(u.inv + u.sw, 0, 100));
       st('LI-506', clamp(g('LI-506') + (160 * pos(S, 'FV-506') - g('FI-504')) / 60 * 100 / 3600 * dt, 0, 100));
-      if (g('LI-506') < 2) ['P-504A', 'P-504B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'deaerator empty'));
-      if (u.boiler === 'run' && g('LI-503') < 20) { u.boiler = 'trip'; PL.raise('B-501.TRIP', 'Boiler B-501 tripped: drum level low-low', 1, { unit: 'utl', trip: true }); }
+      if (g('LI-506') < 10) ['P-504A', 'P-504B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'deaerator level low-low'));
+      if (u.boiler === 'run' && g('LI-503') < 10) bTrip('drum level low-low');
       if (TG.run && g('LI-503') > 80) PL.tripPump('TG-501', 'drum level high-high (water carry-over)');
       if (TG.run && g('PI-502') < 30) PL.tripPump('TG-501', 'steam pressure low-low');
       st('JI-508', lag(g('JI-508'), 0.15 * g('FI-507'), 3, dt));
@@ -512,15 +550,16 @@
       st('JI-510', load - g('JI-508'));
     },
     eqActions: {
-      'B-501': [{ label: 'Restart boiler (purge and relight)', fn: S => { const u = S.u.utl; if (u.boiler !== 'trip') return 'Boiler is not tripped.'; if (g('LI-503') < 35) return 'Relight permissive: drum level must be above 35 %.'; u.boiler = 'restart'; u.restart = 150; PL.clearAlm('B-501.TRIP'); PL.ack('B-501.TRIP'); return 'Purge and relight sequence started, about 2.5 minutes.'; } }],
+      'B-501': [{ label: 'Restart boiler (purge and relight)', fn: S => { const u = S.u.utl; if (u.boiler !== 'trip') return 'Boiler is not tripped.'; if (!S.pmp['K-501'].run || !S.pmp['K-502'].run) return 'Relight permissive: both draught fans must be running for the purge.'; if (g('LI-503') < 35) return 'Relight permissive: drum level must be above 35 %.'; u.boiler = 'restart'; u.restart = 150; PL.clearAlm('B-501.TRIP'); PL.ack('B-501.TRIP'); return 'Purge and relight sequence started, about 2.5 minutes.'; } }],
     },
     faults: [
       { id: 'utl-step', label: 'Big steam user comes online (+25 t/h)', apply: S => { S.u.utl.extra = 25; PL.log('radio', 'Heads up control, we are opening the steam to the new tank heaters now. It is a big draw.', 'Shift lead'); } },
+      { id: 'utl-fan', label: 'Boiler induced draught fan trips', apply: S => PL.tripPump('K-502', 'high bearing vibration') },
       { id: 'utl-p504', label: 'Feedwater pump A trips', apply: S => { S.pmp['P-504A'].fault = true; PL.tripPump('P-504A', 'low lube oil level'); } },
     ],
     g: [
       ['boiler', 300, 90, 200, 300, 'B-501'], ['drum', 320, 60, 160, 50, 'LI-503', 'Steam drum'], ['v', 614, 150, 'LI-503'], ['c', 614, 200, 'LIC-503'], ['ld', 482, 96, 560, 96, 560, 168, 614, 168],
-      ['stack', 250, 40, 'Stack'], ['fl', 'M250 88 L250 112 L300 112'], ['t', 214, 132, 'Flue gas', 11], ['v', 105, 40, 'AI-511'], ['ld', 227, 59, 244, 59],
+      ['stack', 250, 40, 'Stack'], ['fl', 'M250 88 L250 112 L300 112'], ['t', 214, 132, 'Flue gas', 11], ['v', 105, 40, 'AI-511'], ['blower', 330, 420, 'K-501'], ['t', 236, 402, 'Forced draught', 11], ['blower', 270, 205, 'K-502'], ['t', 200, 180, 'Induced draught', 11], ['c', 640, 330, 'PIC-512'], ['ld', 227, 59, 244, 59],
       ['L', '150,360 300,360', 'f', 'FI-505'], ['cv', 230, 360, 'FV-502'], ['c', 170, 262, 'PIC-502'], ['t', 150, 352, 'Fuel', 12],
       ['L', '480,60 480,30 900,30', 's', 'FI-505'], ['ar', 902, 30, 'r'], ['v', 590, 40, 'PI-502'], ['v', 720, 40, 'FI-505'],
       ['L', '760,78 760,200 780,200', 's', 'FI-507'], ['gen', 780, 170, 'TG-501'], ['v', 840, 262, 'JI-508'], ['v', 840, 310, 'JI-510'], ['L', '785,228 785,400 985,400 985,554 18,554 18,300 30,300', 'w', 'FI-507'], ['t', 560, 546, 'TG-501 exhaust → condenser → condensate back to the deaerator', 12], ['v', 800, 100, 'FI-507'],
@@ -555,7 +594,7 @@
       T('AI-606', { desc: 'Aeration dissolved oxygen', eu: 'mg/L', hi: 8, dec: 2, v: 2, alm: { l: 1, ll: 0.5 } });
       T('LI-607', { desc: 'Clarifier sludge blanket', eu: 'm', hi: 4, dec: 2, v: 1.2, alm: { h: 2.2, hh: 2.8 } });
       T('AI-608', { desc: 'Effluent suspended solids', eu: 'mg/L', hi: 120, v: 10, alm: { h: 30 } });
-      P('P-602', { desc: 'Oil skimmer pump', rated: 8 });
+      P('P-602', { desc: 'Oil skimmer pump', rated: 8, auto: true });
       P('B-606', { desc: 'Aeration blower', rated: 120, run: true, kind: 'blower' });
       P('P-607', { desc: 'Sludge return pump', rated: 20, run: true });
       V('FV-604', { desc: 'Acid dosing pump', pos: 5, stroke: 3 });
@@ -574,6 +613,11 @@
       const Fin = div ? 8 : g('FI-307') + 45;
       st('FI-601', lag(g('FI-601'), Fin, 10, dt));
       st('AI-603', lag(g('AI-603'), div ? 8 : u.pH0, 60, dt));
+      const sk = S.pmp['P-602']; // level start and stop at 80 % and 20 % of the 35 cm baffle
+      if (sk.auto && !sk.trip) { if (!sk.run && g('LI-602') >= 28) { sk.run = true; u.skA = true; PL.log('sys', 'P-602 oil skimmer pump auto-started on high oil layer.'); } else if (sk.run && u.skA && g('LI-602') <= 7) { sk.run = false; u.skA = false; PL.log('sys', 'P-602 oil skimmer pump auto-stopped on low oil layer.'); } }
+      if (!sk.run) u.skA = false;
+      const c604 = S.ctl['AIC-604'], lo604 = g('FI-601') < 10; // no acid into a line without water
+      if (lo604) { if (!u.acid) PL.raise('AIC-604.LOCK', 'Acid dosing locked out: water flow low', 2, { unit: 'wwt' }); u.acid = true; c604.mode = 'MAN'; c604.op = 0; S.vlv['FV-604'].cmd = 0; } else if (u.acid) { u.acid = false; PL.clearAlm('AIC-604.LOCK'); PL.log('sys', 'Water flow is back: acid dosing released. AIC-604 is still in MAN at 0 %.'); }
       const skim = S.pmp['P-602'].run && g('LI-602') > 1 ? 2 : 0;
       S.pmp['P-602'].load = skim / 2;
       st('LI-602', clamp(g('LI-602') + (g('FI-601') * (div ? 0.004 : u.oil) - skim) * 16.7 / 3600 * dt, 0, 60));
@@ -640,12 +684,13 @@
       P('P-711', { desc: 'Residue pump', rated: 15, run: true });
       V('FV-702', { desc: 'Feed flow valve', pos: 53 });
       V('FV-703', { desc: 'Heater fuel valve', pos: 78, stroke: 10 });
-      V('FV-704', { desc: 'Ejector motive steam valve', pos: 78 });
+      V('FV-704', { desc: 'Vapour recycle to the ejector suction', pos: 22 });
+      V('XV-704', { desc: 'Ejector motive steam valve', kind: 'xv', stroke: 15, pos: 100 });
       V('FV-707', { desc: 'Clay dosing screw', pos: 40 });
       V('FV-711', { desc: 'Residue valve', pos: 20 });
       C('FIC-702', { desc: 'Vacuum unit feed', pv: 'FI-702', out: 'FV-702', sp: 8, hi: 15, kp: 0.5, ti: 8, op: 53 });
       C('TIC-703', { desc: 'Heater outlet temperature', pv: 'TI-703', out: 'FV-703', sp: 320, hi: 450, kp: 1.2, ti: 100, op: 78 });
-      C('PIC-704', { desc: 'Column vacuum', pv: 'PI-704', out: 'FV-704', sp: 20, hi: 200, kp: 0.6, ti: 30, dir: -1, op: 78 });
+      C('PIC-704', { desc: 'Column vacuum', pv: 'PI-704', out: 'FV-704', sp: 20, hi: 200, kp: 0.6, ti: 30, op: 22 });
       C('FIC-707', { desc: 'Bleaching clay dosing', pv: 'FI-707', out: 'FV-707', sp: 80, hi: 200, kp: 0.5, ti: 8, op: 40 });
       C('LIC-711', { desc: 'Column bottoms level', pv: 'LI-711', out: 'FV-711', sp: 50, kp: 2, ti: 120, dir: -1, op: 20 });
       F('oru-leak', { at: 'C-704', label: 'Hunt for a vacuum air leak', dur: 240, act: S => { if (S.u.oru.leak) { S.u.oru.leak = 0; return 'Found it: a gasket on the column overhead flange was sucking air, you could hear it whistle. Tightened the bolts, the hiss is gone.'; } return 'Walked the whole vacuum system with the ultrasonic detector. No leaks found.'; } });
@@ -665,13 +710,14 @@
         if (g('FI-702') < 3) { u.low += dt; if (u.low > 20) { u.heat = false; PL.raise('H-703.TRIP', 'Heater H-703 tripped: low feed flow', 1, { unit: 'oru', trip: true }); } } else u.low = 0;
         if (g('TI-703') > 360) { u.heat = false; PL.raise('H-703.TRIP', 'Heater H-703 tripped: outlet temperature high-high', 1, { unit: 'oru', trip: true }); }
       }
+      if (u.pg > 0) { u.pg -= dt; if (g('FI-702') < 3) { u.pg = 0; PL.log('sys', 'H-703 purge stopped: feed flow lost.'); } else if (u.pg <= 0) { u.heat = true; u.low = 0; tic.op = 10; S.vlv['FV-703'].force = null; PL.log('sys', 'H-703 purged and relit at low fire. TIC-703 is in MAN.'); } }
       if (!u.heat) { tic.mode = 'MAN'; tic.op = 0; S.vlv['FV-703'].force = 0; } else S.vlv['FV-703'].force = null;
       const Fe = Math.max(g('FI-702'), 2);
       const fire = u.heat ? pos(S, 'FV-703') : 0;
       st('TI-703', lag(g('TI-703'), g('FI-702') > 0.5 ? Math.min(450, 40 + 360 * fire * Math.sqrt(8 / Fe)) : g('TI-703') * (fire ? 1.0005 : 0.998), 120, dt));
       st('TI-705', lag(g('TI-705'), g('TI-703') - 15, 200, dt));
       const steam = Math.sqrt(clamp(g('PI-502') / 40, 0, 1.2));
-      st('PI-704', lag(g('PI-704'), clamp(200 - 230 * pos(S, 'FV-704') * steam + u.leak * 140, 5, 1013), 30, dt));
+      st('PI-704', lag(g('PI-704'), clamp(200 - 230 * pos(S, 'XV-704') * (1 - pos(S, 'FV-704')) * steam + u.leak * 140, 5, 1013), 30, dt));
       st('FI-707', lag(g('FI-707'), 200 * pos(S, 'FV-707'), 3, dt));
       st('PDI-708', Math.min(4, g('PDI-708') + 0.0001 * u.frate * (g('FI-707') / 80) * (g('FI-702') / 8) * dt));
       const hot = clamp((g('TI-703') - 200) / 100, 0, 1);
@@ -682,7 +728,7 @@
       st('LI-711', clamp(g('LI-711') + (g('FI-702') * (1 - 0.9 * hot) - (run(S, 'P-711') ? 4 * pos(S, 'FV-711') : 0)) / 8 * 100 / 3600 * dt, 0, 100));
     },
     eqActions: {
-      'H-703': [{ label: 'Relight heater', fn: S => { const u = S.u.oru; if (u.heat) return 'Heater is already firing.'; if (g('FI-702') < 5) return 'Relight permissive: feed flow must be above 5 m³/h.'; u.heat = true; PL.clearAlm('H-703.TRIP'); PL.ack('H-703.TRIP'); S.ctl['TIC-703'].op = 10; return 'H-703 relit at low fire. TIC-703 is in MAN.'; } }],
+      'H-703': [{ label: 'Purge and relight heater', fn: S => { const u = S.u.oru; if (u.heat) return 'Heater is already firing.'; if (g('FI-702') < 5) return 'Relight permissive: feed flow must be above 5 m³/h.'; if (u.pg > 0) return 'Purge already running.'; if (g('TI-703') > 350) return 'Relight permissive: outlet temperature must be below 350 °C.'; u.pg = 120; PL.clearAlm('H-703.TRIP'); PL.ack('H-703.TRIP'); return 'Purge started: two minutes of air, then the burners light at low fire. TIC-703 stays in MAN.'; } }],
     },
     faults: [
       { id: 'oru-leak', label: 'Air leak into the vacuum column', apply: S => { S.u.oru.leak = 1; } },
@@ -697,7 +743,7 @@
       ['furn', 330, 210, 120, 160, 'H-703'], ['L', '230,300 330,300', 'f'], ['t', 232, 322, 'Fuel gas', 11], ['cv', 255, 300, 'FV-703'], ['c', 196, 212, 'TIC-703'], ['v', 400, 120, 'TI-703'],
       ['L', '390,210 390,170 520,170 520,330 540,330', 'p', 'FI-702'],
       ['col', 540, 70, 70, 420, 'C-704', 'LI-711'], ['v', 410, 450, 'TI-705'],
-      ['L', '575,70 575,40 760,40', 'g'], ['ar', 762, 40, 'r'], ['cv', 660, 40, 'FV-704'], ['c', 700, 60, 'PIC-704'], ['t', 772, 45, 'Vacuum ejectors', 12],
+      ['L', '575,70 575,40 760,40', 'g'], ['ar', 762, 40, 'r'], ['cv', 660, 40, 'FV-704'], ['cv', 900, 40, 'XV-704'], ['t', 866, 74, 'Motive steam', 11], ['c', 700, 60, 'PIC-704'], ['t', 772, 45, 'Vacuum ejectors', 12],
       ['L', '610,130 640,130 640,140', 'p', 'FI-710'], ['v', 620, 140, 'FI-710'],
       ['L', '610,280 650,280', 'p', 'FI-709'], ['col', 650, 230, 50, 130, 'D-707'], ['c', 712, 180, 'FIC-707'], ['ld', 712, 206, 675, 206, 675, 230], ['t', 715, 248, 'Bleaching clay', 12],
       ['L', '700,330 760,330', 'p', 'FI-709'], ['col', 760, 290, 36, 100, 'F-708A'], ['col', 806, 290, 36, 100, 'F-708B'], ['L', '824,388 824,410 860,410 860,470 975,470', 'p', 'FI-709'], ['ar', 977, 470, 'r'], ['L', '796,340 806,340', 'p'],

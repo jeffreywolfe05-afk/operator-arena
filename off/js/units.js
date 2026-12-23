@@ -291,7 +291,7 @@
       const { T, V, C, F } = mk('sep');
       S.u.sep = { slug: 0, sand: 0, wc: 0.35, ltOff: 0, trip: false };
       T('FI-400', { desc: 'Well fluids into the separator', eu: 'm³/h', hi: 700, dec: 0, v: 380 });
-      T('PI-401', { desc: 'HP separator pressure', eu: 'barg', hi: 90, dec: 1, v: 45, alm: { l: 38, h: 55, hh: 60 } });
+      T('PI-401', { desc: 'HP separator pressure', eu: 'barg', hi: 90, dec: 1, v: 45, alm: { l: 38, h: 55, hh: 62 } });
       T('LI-402', { desc: 'Separator oil level', eu: '%', dec: 1, v: 50, alm: { l: 20, ll: 10, h: 75, hh: 88 } });
       T('LI-403', { desc: 'Separator water interface', eu: '%', dec: 1, v: 35, alm: { l: 15, h: 60 } });
       T('FI-404', { desc: 'Oil to the export system', eu: 'm³/h', hi: 500, dec: 0, v: 247 });
@@ -322,6 +322,7 @@
       st('FI-404', lag(g('FI-404'), oilOut, 3, dt)); st('FI-405', lag(g('FI-405'), watOut, 3, dt));
       st('XI-407', g('FI-404') * 24 * 6.29);
       u.gas = g('FI-400') * (1 - u.wc) * 120 * 24 / 1e6; // MSm³/d, GOR 120
+      if (g('PI-401') > 62 && !u.trip) { u.trip = true; PL.raise('PROD.TRIP', 'Production shutdown: separator pressure high-high, wells closed', 1, { unit: 'sep', trip: true }); }
       if (L > 92 && !u.trip) { u.trip = true; PL.raise('PROD.TRIP', 'Production shutdown: separator level high-high, wells closed', 1, { unit: 'sep', trip: true }); }
       PL.bal('sep', 'in', 'Well fluids (oil + water)', g('FI-400') * 900, 0);
       PL.bal('sep', 'out', 'Oil', oilOut * 850, 0); PL.bal('sep', 'out', 'Water', watOut * 1020, 0);
@@ -363,6 +364,7 @@
       S.u.gas = { trip: false };
       T('SI-501', { desc: 'Compressor speed', eu: 'rpm', hi: 12000, dec: 0, v: 9300, alm: { h: 11000 } });
       T('PI-504', { desc: 'Export gas pressure', eu: 'barg', hi: 180, dec: 1, v: 140, alm: { h: 155, hh: 162 } });
+      T('TI-509', { desc: 'K-501 discharge temperature', eu: '°C', hi: 220, dec: 0, v: 128, alm: { h: 155, hh: 175 } });
       T('FI-505', { desc: 'Gas exported to shore', eu: 'MSm³/d', hi: 4, dec: 2, v: 0.68 });
       T('XI-503', { desc: 'Compressor surge margin', eu: '%', lo: -20, hi: 60, dec: 1, v: 18, alm: { l: 8, ll: 4 } });
       T('LI-508', { desc: 'Suction scrubber level', eu: '%', dec: 0, v: 20, alm: { h: 60, hh: 80 } });
@@ -395,6 +397,9 @@
       const fuel = S.u.utl ? S.u.utl.fuel : 0.12;
       st('FI-505', lag(g('FI-505'), Math.max(0, draw - fuel), 4, dt));
       st('PI-504', lag(g('PI-504'), run ? 60 + 80 * clamp(draw / 0.75, 0, 1.5) * (S.u.exp ? S.u.exp.pipeF : 1) : 60, 20, dt));
+      st('TI-509', lag(g('TI-509'), run ? 30 + 98 * Math.pow(clamp((g('PI-504') + 1) / (g('PI-401') + 1) / 3.07, 0.5, 2), 0.6) + 25 * recyc / Math.max(draw + recyc, 0.05) : 30, 40, dt));
+      if (run && g('TI-509') > 175) PL.tripPump('K-501', 'discharge temperature high-high');
+      if (!run) { const c = S.ctl['FIC-502'], v = S.vlv['FV-502']; v.force = 100; c.op = 100; c.e1 = null; } else if (S.vlv['FV-502'].force === 100) S.vlv['FV-502'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
       if (g('PI-504') > 162) PL.tripPump('K-501', 'export pressure high-high');
       st('LI-508', clamp(g('LI-508') + (gin * 2 - 12 * pos(S, 'LV-508')) * 0.05 * dt, 0, 100));
       if (g('LI-508') > 85) PL.tripPump('K-501', 'scrubber level high-high');
@@ -416,7 +421,7 @@
       ['t', 20, 30, 'Export gas compression and flare', 13],
       ['go', 80, 140, 'sep', 'From separator'], ['L', '80,154 80,200 200,200', 'f', 'FI-505'], ['col', 200, 170, 60, 170, 'D-508', 'LI-508'], ['t', 180, 360, 'Scrubber', 11], ['c', 40, 260, 'LIC-508'],
       ['L', '260,200 380,200', 'f'], ['comp', 420, 200, 'K-501'], ['L', '460,200 720,200 720,120 900,120', 'f', 'FI-505'], ['go', 900, 120, 'gas', 'Export pipeline to shore'],
-      ['v', 480, 120, 'SI-501'], ['c', 300, 60, 'PIC-401'], ['cv', 380, 120, 'SV-501'], ['v', 760, 150, 'PI-504'], ['v', 760, 240, 'FI-505'],
+      ['v', 480, 120, 'SI-501'], ['c', 300, 60, 'PIC-401'], ['cv', 380, 120, 'SV-501'], ['v', 760, 150, 'PI-504'], ['v', 760, 240, 'FI-505'], ['v', 620, 150, 'TI-509'],
       ['L', '600,200 600,300 320,300 320,200', 'f'], ['cv', 460, 300, 'FV-502'], ['c', 500, 330, 'FIC-502'], ['v', 640, 330, 'XI-503'],
       ['L', '140,200 140,450 600,450', 'f', 'FI-FLR'], ['cv', 300, 450, 'PV-406'], ['c', 180, 470, 'PIC-406'], ['go', 640, 450, 'utl', 'Flare boom'], ['v', 760, 440, 'FI-FLR'],
     ],
@@ -436,7 +441,7 @@
     init(S, o) {
       const { T, V, P, C, F } = mk('exp');
       S.u.exp = { hc: 0, pipeF: 1, lpFull: false };
-      T('LI-601', { desc: 'Degasser / surge drum level', eu: '%', dec: 1, v: 50, alm: { l: 15, h: 80, hh: 90 } });
+      T('LI-601', { desc: 'Degasser / surge drum level', eu: '%', dec: 1, v: 50, alm: { l: 15, ll: 10, h: 80, hh: 90 } });
       T('FI-602', { desc: 'Oil export (fiscal meter)', eu: 'm³/h', hi: 500, dec: 0, v: 247 });
       T('PI-603', { desc: 'Export pump discharge pressure', eu: 'barg', hi: 160, dec: 1, v: 92, alm: { h: 125, hh: 135 } });
       T('AI-604', { desc: 'Oil in overboard water', eu: 'mg/L', hi: 100, dec: 1, v: 12, alm: { h: 25, hh: 30 } });
@@ -460,6 +465,7 @@
       st('FI-602', lag(g('FI-602'), qo, 3, dt));
       st('LI-601', clamp(g('LI-601') + (g('FI-404') - g('FI-602')) / 3600 / 0.25 * dt, 0, 100));
       u.lpFull = g('LI-601') > 95;
+      if (g('LI-601') < 10) ['P-601A', 'P-601B'].forEach(k => S.pmp[k].run && PL.tripPump(k, 'surge drum level low-low'));
       st('PI-603', lag(g('PI-603'), n ? (60 + 32 * Math.pow(g('FI-602') / 247, 2)) * u.pipeF : 4, 5, dt));
       if (g('PI-603') > 135 && n) { PL.tripPump(S.pmp['P-601A'].run ? 'P-601A' : 'P-601B', 'discharge pressure high-high'); }
       const rej = 4 * pos(S, 'PDV-606') * (1 - u.hc * 0.8);

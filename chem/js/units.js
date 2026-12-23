@@ -434,6 +434,7 @@
       const K = S.pmp['K-301'];
       u.spd = lag(u.spd, K.run ? clamp(1.05 * vf('SV-301'), 0.5, 1.05) : 0, K.run ? 6 : 12, dt);
       st('SI-301', u.spd * 100);
+      if (!S.pmp['K-301'].run) S.ctl['UIC-302'].op = 100; // recycle valve stands open while the machine is stopped
       const k = u.spd / 0.95, rec = vf('FV-302');
       const Ftot = D.FC * k * (1 + 0.3 * rec), Frec = 0.3 * D.FC * k * rec, Floop = Math.max(0, Ftot - Frec);
       u.Ftot = Ftot; G.FC = lag(G.FC, Floop, 2, dt);
@@ -811,6 +812,9 @@
       st('PI-605', lag(g('PI-605'), clamp(Pss, 20, 1013), 30, dt));
       st('FI-606', lag(g('FI-606'), 50 * vf('FV-606') * hf, 4, dt));
       st('TI-609', lag(g('TI-609'), 128 + 0.33 * g('PI-605') + 0.4 * (g('FI-606') - 25), 120, dt));
+      // column interlock: vacuum lost or bottom too hot locks the reboiler steam shut until the operator opens it again
+      if ((g('PI-605') > 300 || g('TI-609') > 192) && !u.colTrip) { u.colTrip = true; PL.raise('C-605.TRIP', 'MEG column interlock: ' + (g('PI-605') > 300 ? 'vacuum lost' : 'bottom temperature high-high') + ', reboiler steam FV-606 shut', 1, { unit: 'dst', trip: true }); }
+      if (u.colTrip) { const c = S.ctl['FIC-606']; if (g('PI-605') < 180 && g('TI-609') < 180) { u.colTrip = false; PL.clearAlm('C-605.TRIP'); PL.log('sys', 'MEG column interlock is clear. FIC-606 stays in MAN at 0 %: bring the steam back by hand.'); } else { c.mode = 'MAN'; c.op = 0; } }
       const nr = nrun(S, 'P-606A', 'P-606B');
       S.pmp['P-606A'].load = S.pmp['P-606B'].load = nr ? 0.8 / nr : 0;
       const ff = 0.72 * (g('FI-606') / 25) * Math.sqrt(110 / Math.max(g('PI-605'), 20));

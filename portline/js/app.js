@@ -194,7 +194,7 @@
     sc.querySelectorAll('[data-flow]').forEach(n => { const id = n.dataset.flow, t = S().tags[id], p = S().pmp[id]; n.classList.toggle('on', p ? p.run : t ? t.v > (t.hi - t.lo) * 0.02 : false); });
     const bb = sc.querySelector('[data-bubbles]'); if (bb) bb.style.display = S().pmp['B-606'].run ? '' : 'none';
     sc.querySelectorAll('[data-cvp]').forEach(n => { const v = S().vlv[n.dataset.cvp]; n.textContent = `${n.dataset.cvp} ${v.pos.toFixed(0)}%`; });
-    const b = sc.querySelector('[data-bms]'); if (b && UI.unit === 'oru') { const on = S().u.oru.heat; b.textContent = on ? 'Heater: FIRING' : 'Heater: TRIPPED'; sc.querySelector('[data-flame]').setAttribute('fill', on ? '#ff8a2a' : 'var(--hmi2)'); } else if (b) { const st = S().u.cdu.bms; b.textContent = 'BMS: ' + st.toUpperCase() + (st === 'purge' ? ` ${Math.ceil(S().u.cdu.purge)} s` : ''); sc.querySelector('[data-flame]').setAttribute('fill', st === 'fire' ? '#ff8a2a' : st === 'pilot' ? '#ffd28a' : 'var(--hmi2)'); }
+    const b = sc.querySelector('[data-bms]'); if (b && UI.unit === 'oru') { const on = S().u.oru.heat; b.textContent = on ? 'Heater: FIRING' : S().u.oru.pg > 0 ? 'Heater: PURGING' : 'Heater: TRIPPED'; sc.querySelector('[data-flame]').setAttribute('fill', on ? '#ff8a2a' : 'var(--hmi2)'); } else if (b) { const st = S().u.cdu.bms; b.textContent = 'BMS: ' + st.toUpperCase() + (st === 'purge' ? ` ${Math.ceil(S().u.cdu.purge)} s` : ''); sc.querySelector('[data-flame]').setAttribute('fill', st === 'fire' ? '#ff8a2a' : st === 'pilot' ? '#ffd28a' : 'var(--hmi2)'); }
     const bo = sc.querySelector('[data-boiler]'); if (bo) bo.textContent = 'Boiler: ' + S().u.utl.boiler.toUpperCase();
   }
   function markSel() { $('screen').querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); if (UI.sel) $('screen').querySelectorAll(`[data-k="${UI.sel.k}"][data-id="${UI.sel.id}"]`).forEach(n => n.classList.add('sel')); }
@@ -258,7 +258,7 @@
       <div class="note" data-live="pwhy">${p.trip ? 'Trip cause: ' + esc(p.tripWhy) : ''}</div>
       <table><tr><td>Motor current</td><td data-live="amps">${p.amps.toFixed(0)} A</td></tr>${p.partner ? `<tr><td>Partner pump</td><td>${p.partner}</td></tr>` : ''}</table>
       <div class="row"><button data-act="start">Start</button><button data-act="stop">Stop</button><button data-act="reset" ${p.trip ? '' : 'disabled'}>Reset trip</button></div>
-      ${p.partner || p.id === 'P-404B' ? `<div class="row"><button data-act="auto" aria-pressed="${p.auto}" class="${p.auto ? 'on' : ''}">Auto-start standby: ${p.auto ? 'ON' : 'OFF'}</button></div>` : ''}
+      ${p.partner || ['P-404B', 'P-602'].includes(p.id) ? `<div class="row"><button data-act="auto" aria-pressed="${p.auto}" class="${p.auto ? 'on' : ''}">Auto-start standby: ${p.auto ? 'ON' : 'OFF'}</button></div>` : ''}
       ${p.id === 'SP-1' ? '<p class="note">The ship\'s crew run these pumps on your request over the radio.</p>' : ''}`;
     } else if (s.k === 'vlv') {
       const v = S().vlv[s.id]; $('fpTitle').innerHTML = `<span class="fpid">${v.id}</span> <span class="fpds">${esc(v.desc)}</span>`;
