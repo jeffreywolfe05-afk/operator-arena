@@ -182,7 +182,7 @@ window.Board = (() => {
 
   // ---------- text on the page ----------
   const col = p => p >= 0.8 ? '#3ecf6e' : p >= 0.5 ? '#f2c200' : '#ff6a5a';
-  const lim = (o, id) => {
+  const lim = (o, id) => { if (o.tile && id in o.tile) return o.tile[id]; // a goal may say itself what its tile shows
     const M = [...String(o.f).matchAll(new RegExp(`g\\('${id}'\\)\\s*([<>])=?\\s*([-\\d.]+)`, 'g'))], hi = M.find(m => m[1] === '<'), lo = M.find(m => m[1] === '>'); if (!hi && !lo) return '';
     return (o.k === 'keep' ? '' : '<i>goal </i>') + (hi && lo && +lo[2] < +hi[2] ? `${lo[2]}–${hi[2]}` : hi ? `≤ ${hi[2]}` : `≥ ${lo[2]}`).replace(/-/g, '−');
   };

@@ -108,7 +108,7 @@ window.CONTENT = (() => {
     },
     {
       id: 'h2-trailer', unit: 'sto', level: 1, limit: 60 * 60, title: 'Fill a tube trailer',
-      brief: 'A tube trailer is at the filling bay for a bus depot. Fill it to at least 80 % without the gas getting hotter than 85 °C: hydrogen heats up as it is compressed into the tubes.',
+      brief: 'A tube trailer is at the filling bay for a bus depot. Fill it to at least 80 % and keep the gas below 80 °C: hydrogen heats up as it is compressed, and the tubes are rated to 85 °C.',
       opts: { settle: 400 },
       hint: 'Open FIC-605 in AUTO with a moderate rate. Filling fast heats the gas; slow down near the end.',
       obj: [{ k: 'reach', t: 'Trailer at least 80 % full', f: () => g('XI-607') >= 80, why: 'The bus depot needs the hydrogen.' }, { k: 'keep', t: 'Trailer gas below 85 °C', f: () => g('TI-606') < 85, why: 'Composite tubes are rated to 85 °C.' }],

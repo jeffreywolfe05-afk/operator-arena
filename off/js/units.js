@@ -178,7 +178,7 @@
 
   // ================= 3. WELL CONTROL =================
   const WCT = {
-    id: 'wct', main: [150, 60, 260, 300], tab: 'Well control', name: 'BOP and choke manifold', short: 'WCT', hue: '#d9463a', pad: [90, -34, 60, 56],
+    id: 'wct', main: [180, 30, 380, 330], tab: 'Well control', name: 'BOP and choke manifold', short: 'WCT', hue: '#d9463a', pad: [90, -34, 60, 56],
     blurb: 'The blowout preventer on the sea bed is the last barrier. If formation pressure beats the mud, gas flows into the well: a kick. Shut in fast, read the shut-in pressures, then circulate the gas out through the choke while holding bottom-hole pressure just above the formation, and weight the mud up to kill the well.',
     kpis: ['PI-311', 'PI-307', 'PI-202', 'XI-309', 'FI-310', 'XI-211'],
     pens: ['PI-311', 'PI-307', 'PI-202', 'XI-211', 'FI-310', 'XI-312'],

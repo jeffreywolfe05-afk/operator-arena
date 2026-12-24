@@ -320,7 +320,7 @@
 
   // ================= 4. SYNTHESIS GAS COMPRESSOR =================
   const SGC = {
-    id: 'sgc', tab: 'Compressor', name: 'Synthesis gas compressor', short: 'SGC', hue: '#9b7bd6', pad: [115, 75, 100, 110],
+    id: 'sgc', main: [40, 140, 390, 240], tab: 'Compressor', name: 'Synthesis gas compressor', short: 'SGC', hue: '#9b7bd6', pad: [115, 75, 100, 110],
     blurb: 'A steam-turbine-driven barrel compressor lifts the make-up gas from 29 to about 150 bar and circulates the loop. Its speed holds the front-end pressure. The hydrogen-to-nitrogen ratio is measured here and trimmed with process air: get it wrong and the loop slowly fills with whichever gas is in excess.',
     kpis: ['SI-401', 'AI-407', 'XI-405', 'FI-402', 'FI-408', 'PI-403'],
     pens: ['SI-401', 'PI-403', 'AI-407', 'XI-405', 'FI-408', 'FI-402'],

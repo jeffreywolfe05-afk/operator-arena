@@ -51,7 +51,7 @@
 
   // ================= 1. RENEWABLE POWER AND GRID =================
   const PWR = {
-    id: 'pwr', tab: 'Power', name: 'Renewables and grid', short: 'PWR', hue: '#e0a526', pad: [250, -65, 140, 90],
+    id: 'pwr', main: [170, 40, 380, 320], tab: 'Power', name: 'Renewables and grid', short: 'PWR', hue: '#e0a526', pad: [250, -65, 140, 90],
     blurb: 'A 216 MW wind farm and a 150 MWp solar farm feed the 132 kV site substation, backed by a 50 MW / 100 MWh battery and a grid connection that may import 30 MW. The battery holds grid import on its setpoint second by second; the electrolyser load master slowly moves the electrolysers so the battery drifts back to zero. You keep the import inside the contract, the power factor above 0.95 and the rectifier transformers cool.',
     kpis: ['JI-103', 'JI-108', 'JI-106', 'XI-105', 'SI-107', 'XI-110'],
     pens: ['JI-101', 'JI-102', 'JI-104', 'JI-106', 'JI-108', 'XI-105'],
@@ -1058,7 +1058,7 @@
       ['t', 20, 290, 'Cooling water', 12], ['L', '40,320 340,320', 'n', 'FI-710'], ['pump', 120, 320, 'P-710A'], ['pump', 120, 390, 'P-710B'], ['L', '80,320 80,390 105,390', 'n'], ['L', '135,390 170,390 170,320', 'n'],
       ['tank', 40, 440, 200, 70, null, 'CT-708'], ['t', 60, 492, 'Cooling tower: 3 cells', 11], ['L', '340,320 340,480 240,480', 'n', 'FI-710'], ['t', 350, 312, 'to PEM, alkaline, compressor and gas coolers', 11],
       ['v', 200, 280, 'TI-708'], ['v', 360, 360, 'TI-709'], ['v', 360, 404, 'FI-710'], ['v', 360, 448, 'JI-711'], ['c', 200, 500, 'TIC-708'], ['v', 20, 512, 'XI-712'],
-      ['t', 466, 330, 'Nitrogen', 12], ['col', 530, 320, 40, 120, 'N2-714'], ['L', '570,380 700,380', 's', 'FI-717'], ['cv', 630, 380, 'FV-717'], ['ar', 702, 380, 'r'], ['t', 684, 392, 'Purge K-501A', 11], ['c', 576, 410, 'FIC-717'], ['v', 580, 470, 'AI-716'], ['v', 720, 466, 'PI-714'], ['v', 720, 420, 'LI-715'],
+      ['t', 466, 330, 'Nitrogen', 12], ['col', 530, 320, 40, 120, 'N2-714'], ['L', '570,380 700,380', 's', 'FI-717'], ['cv', 630, 380, 'FV-717'], ['ar', 702, 380, 'r'], ['t', 646, 402, 'Purge K-501A', 11], ['c', 576, 410, 'FIC-717'], ['v', 580, 470, 'AI-716'], ['v', 720, 466, 'PI-714'], ['v', 720, 420, 'LI-715'],
       ['go', 860, 300, 'awe', 'O₂ from stacks'], ['L', '860,314 860,350 800,350', 'r', 'FI-718'], ['comp', 776, 350, 'K-720'], ['L', '752,350 700,350 700,300', 'r', 'FI-720'], ['t', 690, 292, 'O₂ sale', 11],
       ['L', '860,350 960,350 960,420', 'r', 'FI-721'], ['ar', 960, 422, 'd'], ['t', 900, 440, 'O₂ vent', 11], ['v', 860, 466, 'FI-718'], ['v', 864, 516, 'AI-719'], ['c', 720, 510, 'FIC-720'], ['v', 860, 380, 'FI-721'],
     ],
