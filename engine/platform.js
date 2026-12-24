@@ -36,7 +36,7 @@ window.ArenaX = (() => {
     const place = () => { const r = btn.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; };
     const close = () => { m.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
     btn.addEventListener('click', e => { e.stopPropagation(); if (m.hidden) { place(); m.hidden = false; btn.setAttribute('aria-expanded', 'true'); m.querySelector('a').focus({ preventScroll: true }); } else close(); });
-    document.addEventListener('click', e => { if (!m.hidden && !e.target.closest('#xmenu')) close(); });
+    document.addEventListener('click', e => { if (!m.hidden && !e.target.closest('#xmenu')) close(); }); ['hashchange', 'popstate'].forEach(k => addEventListener(k, () => { if (!m.hidden) close(); }));
     m.addEventListener('click', e => { if (e.target.closest('a')) close(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { close(); btn.focus(); } });
     addEventListener('resize', close); addEventListener('scroll', () => { if (!m.hidden) place(); }, { passive: true });

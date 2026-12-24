@@ -134,7 +134,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
   <div class="hsel" aria-live="polite">
     <small id="hCat">Oil, refining and utilities</small>
     <h2 id="hName">Portline</h2>
-    <p id="hLine">Seven plants round one harbour. Upset one and you feel it in all the others.</p>
+    <p id="hLine">Seven units round one harbour. Upset one and you feel it in all the others.</p>
     <div class="hgo"><a class="btn" id="hGo" href="portline/index.html">Enter Portline</a><span class="diff" id="hDiff"></span></div>
   </div>
   <a class="hres" id="hres" hidden></a>
@@ -266,7 +266,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     el('cRank').textContent = rk[1]; el('cTxt').textContent = !up ? 'Top rank. Every plant is yours.' : tot ? `About ${Math.max(1, Math.ceil((up[0] - pc) * all / 0.85))} more good shifts to ${up[1].toLowerCase()}.` : 'Pass a shift to start climbing. The first one is guided.';
     el('cGo').href = n[0]; el('cGo').textContent = tot ? 'Take the next shift' : 'Start a guided shift'; el('cNx').textContent = `${name[w]}: ${n[1]}`; }
   // ---------- hero picker ----------
-  const PL = {"portline": ["Portline", "Oil, refining and utilities", "#ff8a3d", "Seven plants round one harbour. Upset one and you feel it in all the others.", "Start here", 1], "lng": ["Kestrel Bay LNG", "Liquefied natural gas", "#5fc4ef", "Chill pipeline gas to −162 °C, then load a carrier without losing the cold box.", "Fast trips", 2], "nh3": ["Northgate Ammonia", "Ammonia from natural gas", "#e0763a", "1,500 tonnes a day from gas, steam and air. The chemistry pushes back.", "Deep chemistry", 2], "chem": ["Halden Chemicals", "Ethylene oxide and glycol", "#d9a13a", "Pure oxygen into ethylene, one step from the flammable limit.", "Hardest", 3], "h2": ["Saltmarsh Hydrogen", "Green hydrogen", "#43c29a", "Hydrogen from wind and sun. The power never holds still.", "Fast swings", 2], "off": ["Skerry Deep Alpha", "Offshore drilling", "#4fa3d9", "Catch the kick, shut in and kill the well while production keeps running.", "Well control", 3]};
+  const PL = {"portline": ["Portline", "Oil, refining and utilities", "#ff8a3d", "Seven units round one harbour. Upset one and you feel it in all the others.", "Start here", 1], "lng": ["Kestrel Bay LNG", "Liquefied natural gas", "#5fc4ef", "Chill pipeline gas to −162 °C, then load a carrier without losing the cold box.", "Fast trips", 2], "nh3": ["Northgate Ammonia", "Ammonia from natural gas", "#e0763a", "1,500 tonnes a day from gas, steam and air. The chemistry pushes back.", "Deep chemistry", 2], "chem": ["Halden Chemicals", "Ethylene oxide and glycol", "#d9a13a", "Pure oxygen into ethylene, one step from the flammable limit.", "Hardest", 3], "h2": ["Saltmarsh Hydrogen", "Green hydrogen", "#43c29a", "Hydrogen from wind and sun. The power never holds still.", "Fast swings", 2], "off": ["Skerry Deep Alpha", "Offshore drilling", "#4fa3d9", "Catch the kick, shut in and kill the well while production keeps running.", "Well control", 3]};
   const $ = i => document.getElementById(i), last = (() => { try { return localStorage.getItem('arena.last'); } catch { return null; } })();
   document.addEventListener('click', e => { const a = e.target.closest('a[href]'), m = a && a.getAttribute('href').match(/^(portline|lng|nh3|chem|h2|off)\//); if (m) try { localStorage.setItem('arena.last', m[1]); } catch {} });
   let cur = null, timer = 0; const btns = [...document.querySelectorAll('[data-pick]')];

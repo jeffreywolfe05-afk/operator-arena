@@ -302,3 +302,8 @@ body.fpopen .dock{display:none}body.fpopen.docked[data-view=control] .scn{width:
 .screen:not(.zoomed) .panhint{display:none}
 .vbars .spb{display:none!important}.vbars>div:not(.fpt){flex:0 0 62px!important}.vbars .fpt{display:flex!important;flex:1 1 0!important;min-width:0;align-items:stretch}.vbars .fpt b{text-align:center;font-weight:600;color:#9fb0c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbars .fpt canvas{flex:1 1 0;min-height:0;width:100%;border:1px solid var(--hmiline);border-radius:4px;box-sizing:border-box}
 @media(max-width:700px) and (min-height:521px){.fpp{max-height:56vh!important}}
+@media(max-height:520px) and (min-width:521px) and (max-width:1000px){body.fpopen[data-view=control] .screen .zctl{display:none!important}.fpds{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:12px!important;line-height:1.2!important}}
+@media(max-width:700px),(max-height:520px) and (max-width:1000px){.panhint{display:none!important}}
+@media(max-width:700px){.tabs button{padding-top:11px!important;padding-bottom:3px!important}.tabs button .n{top:-1px!important;right:0!important;height:13px!important;line-height:13px!important}.panhint{display:none!important}}
+.ovsum small{white-space:normal!important;line-height:1.2}
+@media(min-width:701px) and (max-width:840px) and (min-height:521px){.tbar .tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.tbar .tabs button{flex:0 0 auto}}

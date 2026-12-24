@@ -39,7 +39,7 @@
   const FREE = KEY + '.free', hist = S => { const h = {}; for (const t of Object.values(S.tags)) h['t' + t.id] = pack(t.h, S.hi); for (const c of Object.values(S.ctl)) { h['s' + c.id] = pack(c.sph, S.hi); h['o' + c.id] = pack(c.oph, S.hi); } return h; };
   const unhist = (S, h) => { for (const t of Object.values(S.tags)) if (h['t' + t.id]) unpack(h['t' + t.id], t.h, S.hi); for (const c of Object.values(S.ctl)) if (h['s' + c.id]) { unpack(h['s' + c.id], c.sph, S.hi); unpack(h['o' + c.id], c.oph, S.hi); } };
   function saveFree() {
-    const S = PL.S; if (!window.APP || S.settling) return; try { if (APP.run || S.t < 20) { sessionStorage.removeItem(FREE); return; } if (window.CREW && CREW.role === 'instructor') return;
+    const S = PL.S; if (!window.APP || S.settling) return; try { if (APP.run || S.t < 2) { sessionStorage.removeItem(FREE); return; } if (window.CREW && CREW.role === 'instructor') return;
       sessionStorage.setItem(FREE, JSON.stringify({ v: 1, at: Date.now(), random: !!APP.random, root: enc({ S }, [], new Map()), h: hist(S) })); } catch { try { sessionStorage.removeItem(FREE); } catch {} }
   }
   function goOn() {

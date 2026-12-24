@@ -72,7 +72,7 @@ window.APP = (() => {
     J.lab = LABS[def.lab](J); record(J.lab); const u = PL.U[def.unit], w = J.w;
     el.innerHTML = `<div class="jhead" style="--c:${u.hue}"><button class="jx" data-j="leave" aria-label="Leave the job">‹</button><div class="jt"><small>${esc(u.name)} · ${esc(w.plant)}${w.unit ? '<span class="jun"> · ' + esc(w.unit) + '</span>' : ''}</small><b>${esc(def.title)}${w.id ? ` <code>${esc(w.id)}</code>` : ''}</b></div><div class="jclk"><small>Job time</small><b data-jt>${tm()}</b></div>${J.guided ? '' : '<button class="jhint" data-j="hint">Hint</button>'}</div>
       <div class="jgrid lab-${def.lab}"><div class="jstagew"><div class="jstage" id="jstage"></div></div><div class="jside"><div class="jcoach" id="jcoach"></div><div class="jmsg" role="status">${msgHtml()}</div><div class="jpanel" id="jpanel"></div></div></div>`;
-    document.body.classList.add('injob'); J.panelEl = $('jpanel'); J.lab.stage($('jstage')); draw(); if (old) { try { replay(old.log); } catch (e) { console.error('job', e); } if (J && !J.over) { draw(); toast('Your job is back where you left it.'); } } else if (!J.guided) J.say(J.lab.brief ? J.lab.brief() : def.brief); loop(); scrollTo(0, 0);
+    document.body.classList.add('injob'); J.panelEl = $('jpanel'); J.lab.stage($('jstage')); draw(); if (old) { try { replay(old.log); } catch (e) { console.error('job', e); } if (J && !J.over) { draw(); toast('Your job is back where you left it.'); } } else { if (!J.guided) J.say(J.lab.brief ? J.lab.brief() : def.brief); keep(); } loop(); scrollTo(0, 0);
   }
   const tm = x => { const m = Math.round(x == null ? J.min : x); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
   const msgHtml = () => J && J.msg ? `<p class="${J.msg[1] ? 'bad' : ''}">${esc(J.msg[0])}</p>` : '';
@@ -89,7 +89,7 @@ window.APP = (() => {
   }
   let raf = 0, lt = 0;
   function loop() { cancelAnimationFrame(raf); lt = performance.now(); const f = n => { if (!J || J.over) return; raf = requestAnimationFrame(f); const dt = Math.min(.1, (n - lt) / 1000); lt = n; J.since += dt; try { J.lab.tick(dt); } catch (e) { console.error(e); } }; raf = requestAnimationFrame(f); }
-  function leave() { if (J) { J.over = true; J.rig && J.rig.stop(); } J = null; document.body.classList.remove('injob'); $('job').innerHTML = ''; }
+  function leave() { if (J) { if (!J.over && !J.log.length && !EMBED) store.set('job', null); J.over = true; J.rig && J.rig.stop(); } J = null; document.body.classList.remove('injob'); $('job').innerHTML = ''; }
 
   document.addEventListener('click', e => {
     const j = e.target.closest('[data-j]'); if (j && J) { if (j.dataset.j === 'leave') { if (EMBED) return tell('close'); if (J.log.length && !J.over) toast('Your job is kept. Pick it up from the bar at the top.'); location.hash = 'assignments'; } if (j.dataset.j === 'hint') { hint(); setTimeout(() => $('jcoach').scrollIntoView({ block: 'nearest' }), 30); } return; }
