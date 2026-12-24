@@ -86,3 +86,21 @@
 @media(max-width:700px){.screen.zoomed .sch .nz{opacity:0}.scn.gd.ask:not(.open) .hint{display:none!important}body[data-view=control] .screen .panhint{top:auto!important;bottom:62px;animation-delay:2.2s}}
 .radar{max-width:340px!important}
 .mmap path.m{fill:#6b7a99}
+/* anything marked hidden is hidden, whatever its layout */
+[hidden]{display:none!important}
+/* the shift bar stays in sight while the page scrolls */
+.resbar{position:sticky;top:57px;z-index:18}.resbar.ask small{color:#ffd23d}.resbar.ask [data-r=go]{animation:wait 1.6s ease-out infinite}
+body[style*="--rb"] .aban{top:calc(57px + var(--rb,0px))}
+@media(max-width:700px){.resbar{top:0}body[style*="--rb"] #v-library .search{top:var(--rb,0px)!important}.resbar b{white-space:normal!important;font-size:14.5px!important;line-height:1.18!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+/* messages: above the bottom menu, or at the top while a panel or a question is open */
+@media(max-width:700px){body[data-view=control] .toast{top:auto!important;bottom:calc(74px + env(safe-area-inset-bottom))!important}body.fpopen .toast,body:has(.modal.on) .toast{top:calc(8px + env(safe-area-inset-top))!important;bottom:auto!important}
+#pens [data-rm]{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;margin:-12px -10px -12px 0}}
+.pick select{padding:0 34px 0 12px!important;min-height:44px!important}
+/* pages that are still empty: the first thing to do, and an example */
+.pfirst{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:16px 0}.pfirst img{width:100%;height:100%;min-height:190px;object-fit:cover;display:block}.pfirst>div{padding:20px 24px 22px;align-self:center}.pfirst small{font:600 13px/1.4 var(--mono);color:#ffb36b}.pfirst h3{margin:4px 0 6px;font-size:26px;line-height:1.1}.pfirst p{margin:0 0 14px;color:#c3cfe2}
+.extag{font:600 11.5px/1 var(--mono);color:#ffb36b;border:1px solid #6b4a30;border-radius:999px;padding:4px 9px;margin-left:8px;vertical-align:middle}.isex .radar,.isex .xtrend{opacity:.62}
+@media(max-width:700px){.pfirst{grid-template-columns:minmax(0,1fr)}.pfirst img{height:150px;min-height:0}.pfirst>div{padding:14px 16px 18px}.pfirst h3{font-size:22px}}
+@media(max-width:700px){body[style*="--rb"]:not([data-view=control]) .aban{position:static}}
+/* phone: nothing to press is smaller than a finger */
+@media(max-width:700px){a.arena-home{min-height:38px;display:inline-flex;align-items:center}.site nav a{min-height:38px!important}.pins a,.xjoin a,.sgn a{display:inline-block;padding:9px 0}#v-trends .pen .st{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin:-8px 0 -8px -8px}#trAck,#ackAll{min-height:38px!important}#profReset{min-height:38px}summary{min-height:38px}}
+@media(max-width:700px){#v-trends #trKV button:nth-child(n){display:grid!important;grid-template-columns:auto minmax(40px,1fr);gap:2px 10px!important;align-items:center}#v-trends .kv button>small:first-child{grid-column:1/-1}#v-trends .kv b{white-space:nowrap}#v-trends .kv b small{white-space:nowrap!important}#v-trends .kv svg{height:24px;margin:0;min-width:0}}

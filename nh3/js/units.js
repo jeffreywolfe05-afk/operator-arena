@@ -691,7 +691,7 @@
       log: [[-1100, 'op', 'Night shift: TIC-201 reformer outlet SP down 6 °C after a tube-wall alarm on row 4'], [-950, 'radio', 'Field: reformer peephole round done, tubes even'], [-840, 'op', 'Night shift: FIC-508 purge raised 80 kmol/h, inerts creeping'], [-700, 'op', 'Night shift: TIC-509 chiller SP up 2 °C during a refrigeration compressor check'], [-500, 'op', 'Night shift: setpoints back to normal']],
     },
     bms: S => S.u.ref.trip ? ['TRIPPED', false] : ['FIRING', true],
-    ovsum: [['FI-511', 'Ammonia production'], ['PI-501', 'Loop pressure'], ['XI-106', 'Steam / carbon'], ['AI-507', 'Loop inerts']],
+    ovsum: [['FI-511', 'Ammonia made'], ['PI-501', 'Loop pressure'], ['XI-106', 'Steam / carbon'], ['AI-507', 'Loop inerts']],
     ovpens: ['FI-101', 'TI-201', 'AI-209', 'TI-311', 'AI-407', 'PI-501', 'FI-511'],
     ovlabel: { 'LC-SHIP': 'Gas carrier cargo', 'FI-101': 'Natural gas feed', 'XI-106': 'Steam to carbon', 'FI-105': 'Process steam', 'TI-201': 'Primary outlet', 'AI-203': 'Methane slip, primary', 'TI-202': 'Hottest tube wall', 'AI-303': 'CO after HT shift', 'AI-305': 'CO after LT shift', 'TI-311': 'Methanator outlet', 'SI-401': 'String speed', 'FI-402': 'Make-up gas', 'AI-506': 'NH₃ at converter out', 'AI-507': 'Inerts in loop gas', 'LI-601': 'NH₃ tank T-601', 'FI-703': 'Waste heat steam' },
     cargo: { tag: 'LC-SHIP', flow: 'FI-605', cap: 38000, unit: 't' },

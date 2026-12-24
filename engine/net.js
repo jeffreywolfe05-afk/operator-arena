@@ -15,6 +15,7 @@
  * activated with NET.use(adapter). No sign-up, passwords, email or payment: the callsign is the identity.
  */
 window.NET = (() => {
+  const PASS = window.MAPKEY === 'arena-inst' ? 50 : 65; // the pass mark of a job and of a shift
   const P = 'arena.net.';
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -82,7 +83,7 @@ window.NET = (() => {
   // ---------- ranking ----------
   const METRIC = {
     score: { better: (a, b) => b.score - a.score || a.time - b.time, ok: () => true, lbl: 'Best score' },
-    time: { better: (a, b) => a.time - b.time || b.score - a.score, ok: e => e.score >= 50, lbl: 'Fastest pass (score 50+)' },
+    time: { better: (a, b) => a.time - b.time || b.score - a.score, ok: e => e.score >= PASS, lbl: `Fastest pass (score ${PASS}+)` },
     safety: { better: (a, b) => b.safety - a.safety || b.score - a.score, ok: () => true, lbl: 'Safest shift' },
   };
   const bestPer = (list, metric) => { const M = METRIC[metric] || METRIC.score, by = new Map(); for (const e of list) { if (!M.ok(e)) continue; const c = by.get(e.uid); if (!c || M.better(e, c) < 0) by.set(e.uid, e); } return [...by.values()].sort(M.better); };
@@ -119,7 +120,7 @@ window.NET = (() => {
   }
   async function personalBests(map) {
     await ready; const out = {};
-    for (const e of await B.queryScores({ map, uid: me.uid })) { const c = out[e.scn]; if (!c) out[e.scn] = { score: e.score, time: e.score >= 50 ? e.time : null, safety: e.safety, n: 1, title: e.title, custom: e.custom }; else { c.n++; c.score = Math.max(c.score, e.score); c.safety = Math.max(c.safety, e.safety); if (e.score >= 50 && (c.time == null || e.time < c.time)) c.time = e.time; } }
+    for (const e of await B.queryScores({ map, uid: me.uid })) { const c = out[e.scn]; if (!c) out[e.scn] = { score: e.score, time: e.score >= PASS ? e.time : null, safety: e.safety, n: 1, title: e.title, custom: e.custom }; else { c.n++; c.score = Math.max(c.score, e.score); c.safety = Math.max(c.safety, e.safety); if (e.score >= PASS && (c.time == null || e.time < c.time)) c.time = e.time; } }
     return out;
   }
   async function attempts(map) { await ready; return (await B.queryScores({ map, uid: me.uid })).sort((a, b) => a.at - b.at); }

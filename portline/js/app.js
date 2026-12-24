@@ -325,6 +325,7 @@
     const set = (k, v) => { const n = fp.querySelector(`[data-live="${k}"]`); if (n) n.textContent = v; };
     if (s.k === 'ctl') { const c = S().ctl[s.id], t = S().tags[c.pv]; set('pv', fixd(t.v, t.dec)); set('op', c.op.toFixed(1)); set('op4', c.op.toFixed(1) + ' %'); if (c.out) set('vp', S().vlv[c.out].pos.toFixed(1)); const b = fp.querySelector('[data-live="opbar"]'); if (b) b.style.width = c.op + '%'; const pc = v => PL.clamp((v - t.lo) / (t.hi - t.lo) * 100, 0, 100); const h = (k, v) => { const n = fp.querySelector(`[data-live="${k}"]`); if (n) n.style.height = v + '%'; }; h('vpv', pc(t.v)); h('vsp', pc(c.sp)); h('vop', c.op); { const mk = fp.querySelector('[data-live="vspm"]'); if (mk) mk.style.bottom = pc(c.sp) + '%'; } set('pv2', fixd(t.v, t.dec)); set('op2', c.op.toFixed(0) + '%'); }
     if (s.k === 'tag') { const t = S().tags[s.id]; set('pv', fixd(t.v, t.dec)); }
+    if (s.k === 'pmp') set('amps', S().pmp[s.id].amps.toFixed(0) + ' A');
     fp.querySelectorAll('[data-livet]').forEach(n => n.textContent = fmtv(n.dataset.livet));
   }
   const handSet = v => v.kind !== 'xv' && !/^XV/.test(v.id) && !Object.values(S().ctl).some(c => c.out === v.id), vcmdText = v => handSet(v) ? v.cmd.toFixed(0) + ' %' : v.cmd > 50 ? 'OPEN' : 'CLOSED';
@@ -342,8 +343,8 @@
     if (s.k === 'ctl') {
       const c = S().ctl[s.id], t = S().tags[c.pv];
       if (a === 'mode') { if (c.lock && b.dataset.m !== 'MAN') { toast(`${c.id} is held by the interlock: ${c.why}`); return; } PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
-      if (a === 'sp') { const v = num('fpSp'); if (v != null) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); } }
-      if (a === 'op') { const v = num('fpOp'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); } }
+      if (a === 'sp') { const v = num('fpSp'); if (v != null) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); if (c.sp !== v) toast(`${c.id} setpoint limited to ${c.sp} ${t.eu}. Its range is ${t.lo} to ${t.hi}.`); } }
+      if (a === 'op') { const v = num('fpOp'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); if (c.op !== v) toast(`${c.id} output limited to ${c.op} %.`); } }
       if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && c.mode !== 'CAS') { c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (c.mode === 'MAN') c.sp = t.v; } if (b.dataset.w === 'op') c.op = PL.clamp(c.op + d, 0, 100); clearTimeout(UI.opT); const w = b.dataset.w, now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', w === 'op' ? `${c.id} output ${c.op.toFixed(0)} %` : `${c.id} setpoint ${c.sp.toFixed(t.dec)}`); }, 900); }
       if (a === 'tune') { const kp = num('fpKp'), ti = num('fpTi'); if (kp > 0) c.kp = kp; if (ti > 0) c.ti = ti; c.e1 = null; toast(`${c.id} tuning: Kp ${c.kp}, Ti ${c.ti} s`); }
     }
@@ -490,7 +491,7 @@
   function tickScn() {
     const r = UI.run; if (!r || r.done) return;
     const was = Board.openCall(r), over = Board.tick(r), i = Board.openCall(r);
-    if (i >= 0 && i !== was) { r.fast = S().speed; if (r.fast > 1) { S().speed = 1; updSpeed(); } beep(660, 0.2); if (document.body.dataset.view !== 'control') toast('A decision is waiting for you on the board'); }
+    if (i >= 0 && i !== was) { r.fast = S().speed; if (r.fast > 1) { S().speed = 1; updSpeed(); } beep(660, 0.2); }
     if (r.warn) { toast(r.warn); r.warn = ''; }
     if (over) finishScn();
     renderScn();
@@ -550,7 +551,7 @@
     fitScreen();
   }
   $('scnBar').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; if (b.dataset.sc === 'call') { openDecision(+b.dataset.i); return; } if (b.dataset.sc === 'tag') { const t = S().tags[b.dataset.id], c = Object.values(S().ctl).find(q => q.pv === t.id); if (t.unit && t.unit !== UI.unit && PL.U[t.unit]) setUnit(t.unit); select(c ? { k: 'ctl', id: c.id } : { k: 'tag', id: t.id }); return; } if (b.dataset.sc === 'alm') { $('abGo').click(); return; } if (b.dataset.sc === 'tog') { $('scnBar').classList.toggle('open'); UI.scnKey = null; renderScn(); return; } if (b.dataset.sc === 'hint') { UI.run.hint = true; renderScn(); } if (b.dataset.sc === 'end') { if (!UI.run.done && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Tap again to finish'; b.classList.add('arm'); setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Finish now'; b.classList.remove('arm'); } }, 3000); return; } if (UI.run.done) { UI.run.done = false; } finishScn(); } });
-  function modal(html, kind) { UI.mk = kind || ''; $('modalBody').innerHTML = html; $('modal').classList.add('on'); const mb = $('modalBody'); mb.scrollTop = 0; mb.closest('.mbox, [role=dialog]')?.scrollTo?.(0, 0); if (!mb.hasAttribute('tabindex')) mb.setAttribute('tabindex', '-1'); mb.focus({ preventScroll: true }); }
+  function modal(html, kind) { $('toast').classList.remove('on'); UI.mk = kind || ''; $('modalBody').innerHTML = html; $('modal').classList.add('on'); const mb = $('modalBody'); mb.scrollTop = 0; mb.closest('.mbox, [role=dialog]')?.scrollTo?.(0, 0); if (!mb.hasAttribute('tabindex')) mb.setAttribute('tabindex', '-1'); mb.focus({ preventScroll: true }); }
   $('modal').addEventListener('click', e => {
     const b = e.target.closest('[data-m]'); if (!b && e.target !== $('modal')) return;
     const m = b?.dataset.m || (UI.mk === 'brief' ? 'bd-go' : UI.mk === 'call' ? 'bd-back' : UI.mk === 'resume' ? 'resume' : undefined), bd = b?.dataset;
@@ -603,7 +604,7 @@
       <div class="pchips">${c.map(id => { const t = S().tags[id], m = pm(id); return `<button class="pen${m.hide ? ' off' : ''}" data-pen="${id}" data-ci="${ci}" aria-label="Edit pen ${id}"><i style="background:${m.color}"></i><code><span class="st${TR.stars.includes(id) ? ' on' : ''}" data-star="${id}" role="button" aria-label="${TR.stars.includes(id) ? 'Unpin' : 'Pin'} ${id}">${TR.stars.includes(id) ? '★' : '☆'}</span>${id}</code><b data-tv="${id}">--</b><span>${esc(t.desc)}</span><small data-tmm="${id}">--</small></button>`; }).join('')}<button class="addpen" data-tadd="${ci}">+ Add pens</button></div></div>`).join('') || '<div class="empty">No charts yet. Press New chart to start.</div>';
     updTrends(true);
   }
-  function laneOn(ci) { if (TR.lanes && TR.lanes[ci] != null) return TR.lanes[ci]; const ids = (TR.charts[ci] || []).filter(id => !pm(id).hide && S().tags[id]); return new Set(ids.map(id => S().tags[id].eu)).size > 2; }
+  function laneOn(ci) { if (TR.lanes && TR.lanes[ci] != null) return TR.lanes[ci]; const ids = (TR.charts[ci] || []).filter(id => !pm(id).hide && S().tags[id]); return new Set(ids.map(id => S().tags[id].eu)).size > 2 || innerWidth <= 700 && ids.length > 3; } // many pens on a small screen: one band each
   function trDraw(cv, ids) {
     const lanes = laneOn(+cv.dataset.cv), vis = ids.filter(id => !pm(id).hide), NL = Math.max(1, vis.length);
     { const want = lanes ? Math.max(260, 50 + NL * (innerWidth <= 700 ? 64 : 66)) : 0; const cur = cv.style.height ? parseInt(cv.style.height) : 0; if (want && cur !== want) cv.style.height = want + 'px'; else if (!want && cur) cv.style.height = ''; }
@@ -715,9 +716,9 @@
   function openPicker(ci) {
     if (!TR.charts.length) TR.charts.push([]);
     const on = new Set(TR.charts.flat());
-    modal(`<div class="pick"><h3>Add pens to chart ${ci + 1}</h3><p class="note">Tick as many as you like. A chart holds up to 8 pens; extra pens start a new chart.</p><input type="search" id="pkq" placeholder="Search: level, pH, K-401…" aria-label="Search tags"><div class="lst" id="pkl">${PL.UNITS.map(u => `<h4>${u.name}</h4>${Object.values(S().tags).filter(t => t.unit === u.id || (u.id === 'cdu' && t.unit === 'all')).map(t => `<label data-q="${esc((t.id + ' ' + t.desc + ' ' + u.name).toLowerCase())}"><input type="checkbox" value="${t.id}" ${on.has(t.id) ? 'checked disabled' : ''}><code>${t.id}</code>${esc(t.desc)} <span class="note">${t.eu}</span></label>`).join('')}`).join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-m="pick">Add selected</button><button data-m="cancel">Cancel</button></div></div>`);
+    modal(`<div class="pick"><h3>Add pens to chart ${ci + 1}</h3><p class="note">Tick as many as you like. A chart holds up to 8 pens; extra pens start a new chart.</p><input type="search" id="pkq" placeholder="Search: level, pH, K-401…" aria-label="Search tags"><div class="lst" id="pkl">${PL.UNITS.map(u => `<h4>${u.name}</h4>${Object.values(S().tags).filter(t => t.unit === u.id || (u.id === 'cdu' && t.unit === 'all')).map(t => `<label data-q="${esc((t.id + ' ' + t.desc + ' ' + u.name).toLowerCase())}"><input type="checkbox" value="${t.id}" ${on.has(t.id) ? 'checked disabled' : ''}><code>${t.id}</code>${esc(t.desc)} <span class="note">${t.eu}</span></label>`).join('')}`).join('')}<p class="note" id="pkno" hidden>No tag matches. Try a unit, a machine or a word like level or flow.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-m="pick">Add selected</button><button data-m="cancel">Cancel</button></div></div>`);
     UI.pickCi = ci;
-    $('pkq').oninput = () => { const q = $('pkq').value.toLowerCase(); $('pkl').querySelectorAll('label').forEach(l => l.hidden = !!q && !l.dataset.q.includes(q)); };
+    $('pkq').oninput = () => { const q = $('pkq').value.toLowerCase(); let h = null, any = 0; for (const e of $('pkl').children) { if (e.id === 'pkno') e.hidden = !q || any > 0; else if (e.tagName === 'H4') { h = e; h.hidden = true; } else { e.hidden = !!q && !e.dataset.q.includes(q); if (!e.hidden) { h.hidden = false; any++; } } } };
     setTimeout(() => $('pkq').focus(), 0);
   }
 

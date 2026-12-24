@@ -46,16 +46,23 @@ window.APP = (() => {
   const closeModal = () => $('modal').classList.remove('on');
 
   // ---------- the job frame ----------
-  // A reload in the middle of a job: every step is written down with the seed, so the same job can be opened again and played back to where it was.
-  let pend = null; const keep = () => store.set('job', { h: location.hash, seed: J.seed, log: J.log, at: Date.now() });
-  function record(lab) { let deep = 0; for (const f of ['act', 'input']) { const g = lab[f]; if (g) lab[f] = function (a, v) { if (!deep) { J.log.push([f, a, v, +J.since.toFixed(1)]); J.since = 0; keep(); } deep++; try { return g.call(this, a, v); } finally { deep--; } }; } }
+  // A job that is left, or a reload in the middle of one: every step is written down with the seed, so the same job can be opened again and played back to where it was.
+  let pend = null, askNext = null;
+  const keep = () => { if (!EMBED) store.set('job', { h: J.hash, title: J.def.title, tag: J.w.id || '', min: J.min, seed: J.seed, log: J.log, at: Date.now() }); };
+  const kept = () => { const k = store.get('job', null); return k && !EMBED && Date.now() - k.at < 7 * 864e5 ? k : null; };
+  // true when another job is open and the question is on the screen
+  function ask(h, title) { const k = kept(); if (!k || k.h === h) return false; askNext = h; modal(`<h2>${esc(k.title)} is still open</h2><p>You are ${Math.max(1, Math.round(k.min))} min into that job. Starting ${esc(title)} ends it without a score.</p><div class="mbtns"><button class="pri" data-m="sw-back">Back to ${esc(k.title)}</button><button data-m="sw-go">Start ${esc(title)}</button></div>`); return true; }
+  const bar = document.createElement('div'); bar.className = 'resbar'; bar.setAttribute('role', 'status'); bar.hidden = true; bar.innerHTML = '<div><small></small><b></b></div><button class="pri" data-r="go">Resume</button><button data-r="no">Drop</button>'; document.querySelector('header.site').after(bar);
+  bar.onclick = e => { const q = e.target.closest('[data-r]'); if (!q) return; if (q.dataset.r === 'no') { store.set('job', null); jobBar(); } else { const k = kept(); if (k) location.hash = k.h; } };
+  function jobBar() { const k = kept(); bar.hidden = !k || !!J; if (k) { bar.querySelector('small').textContent = `Job open · ${tm(k.min)}`; bar.querySelector('b').textContent = k.title + (k.tag ? ' ' + k.tag : ''); } }
+  function record(lab) { let deep = 0; for (const f of ['act', 'input']) { const g = lab[f]; if (g) lab[f] = function (a, v) { if (!deep) { J.log.push([f, a, v, +J.since.toFixed(1)]); J.since = 0; } deep++; try { return g.call(this, a, v); } finally { deep--; if (!deep && J && J.lab === lab && !J.over) keep(); } }; } }
   function replay(log) { for (const [f, a, v, dt] of log) { if (J.over) return; for (let t = 0; t < Math.min(dt, 30); t += .1) J.lab.tick(.1); J.since = dt; if (f === 'hint') hint(); else J.lab[f](a, v); } J.show = false; }
   function hint() { J.show = true; J.hints++; J.log.push(['hint', 0, 0, +J.since.toFixed(1)]); J.since = 0; keep(); coach(); }
   function openJob(def, seed) {
     if (J && J.rig) J.rig.stop && J.rig.stop();
     const old = pend; pend = null; seed = old ? old.seed : seed || Math.random().toString(36).slice(2, 9); const el = $('job');
     J = {
-      def, seed, cfg: def.cfg, R: INST.rng(seed), d: {}, min: 0, el, guided: def.guided && !exam, hints: 0, t0: Date.now(), msg: null, lab: null, rig: null, w: null, over: false, log: [], since: 0,
+      def, seed, cfg: def.cfg, R: INST.rng(seed), d: {}, min: 0, el, guided: def.guided && !exam, hints: 0, t0: Date.now(), msg: null, lab: null, rig: null, w: null, over: false, log: [], since: 0, hash: location.hash,
       time(m) { J.min += m; const n = el.querySelector('[data-jt]'); if (n) n.textContent = tm(); },
       // a deduction, written down once per kind
       ding(k, t, pts, why) { if (J.d[k]) return; J.d[k] = { t, pts, why }; if (!J.closing) { J.say(why, 1); } },
@@ -67,7 +74,7 @@ window.APP = (() => {
       <div class="jgrid lab-${def.lab}"><div class="jstagew"><div class="jstage" id="jstage"></div></div><div class="jside"><div class="jcoach" id="jcoach"></div><div class="jmsg" role="status">${msgHtml()}</div><div class="jpanel" id="jpanel"></div></div></div>`;
     document.body.classList.add('injob'); J.panelEl = $('jpanel'); J.lab.stage($('jstage')); draw(); if (old) { try { replay(old.log); } catch (e) { console.error('job', e); } if (J && !J.over) { draw(); toast('Your job is back where you left it.'); } } else if (!J.guided) J.say(J.lab.brief ? J.lab.brief() : def.brief); loop(); scrollTo(0, 0);
   }
-  const tm = () => { const m = Math.round(J.min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
+  const tm = x => { const m = Math.round(x == null ? J.min : x); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
   const msgHtml = () => J && J.msg ? `<p class="${J.msg[1] ? 'bad' : ''}">${esc(J.msg[0])}</p>` : '';
   function draw() {
     if (!J || J.over) return; const p = J.panelEl, a = document.activeElement, keep = a && p.contains(a) && a.dataset.i ? [a.dataset.i, a.selectionStart] : null, top = p.scrollTop, oldTab = p.dataset.tab;
@@ -82,12 +89,12 @@ window.APP = (() => {
   }
   let raf = 0, lt = 0;
   function loop() { cancelAnimationFrame(raf); lt = performance.now(); const f = n => { if (!J || J.over) return; raf = requestAnimationFrame(f); const dt = Math.min(.1, (n - lt) / 1000); lt = n; J.since += dt; try { J.lab.tick(dt); } catch (e) { console.error(e); } }; raf = requestAnimationFrame(f); }
-  function leave() { if (J) { store.set('job', null); J.over = true; J.rig && J.rig.stop(); } J = null; document.body.classList.remove('injob'); $('job').innerHTML = ''; }
+  function leave() { if (J) { J.over = true; J.rig && J.rig.stop(); } J = null; document.body.classList.remove('injob'); $('job').innerHTML = ''; }
 
   document.addEventListener('click', e => {
-    const j = e.target.closest('[data-j]'); if (j && J) { if (j.dataset.j === 'leave') { if (EMBED) return tell('close'); const m = J.min > 5 && !J.over; if (m && !J.sure) { J.sure = 1; toast('Tap again to leave. This job will not be scored.'); setTimeout(() => J && (J.sure = 0), 4000); return; } location.hash = 'assignments'; } if (j.dataset.j === 'hint') { hint(); setTimeout(() => $('jcoach').scrollIntoView({ block: 'nearest' }), 30); } return; }
+    const j = e.target.closest('[data-j]'); if (j && J) { if (j.dataset.j === 'leave') { if (EMBED) return tell('close'); if (J.log.length && !J.over) toast('Your job is kept. Pick it up from the bar at the top.'); location.hash = 'assignments'; } if (j.dataset.j === 'hint') { hint(); setTimeout(() => $('jcoach').scrollIntoView({ block: 'nearest' }), 30); } return; }
     const b = e.target.closest('#job [data-a]'); if (b && J && !J.over && !b.disabled) { if (J.show) J.show = false; J.lab.act(b.dataset.a, b.dataset.v); if (J && !J.over) coach(); return; }
-    const m = e.target.closest('#modal [data-m]'); if (m) { const k = m.dataset.m; if (k === 'again') { closeModal(); openJob(J ? J.def : last.def); } else if (k === 'next') { closeModal(); const n = nextJob(); n ? go(n.id) : location.hash = 'assignments'; } else if (k === 'list') { closeModal(); location.hash = 'assignments'; } else if (k === 'call') { closeModal(); callout(); } else if (k === 'back') tell('close'); else ArenaX.modal(k, m); return; }
+    const m = e.target.closest('#modal [data-m]'); if (m) { const k = m.dataset.m; if (k === 'again') { closeModal(); openJob(J ? J.def : last.def); } else if (k === 'next') { closeModal(); const n = nextJob(); n ? go(n.id) : location.hash = 'assignments'; } else if (k === 'list') { closeModal(); location.hash = 'assignments'; } else if (k === 'call') { closeModal(); callout(); } else if (k === 'sw-back') { closeModal(); const h = kept().h; if (location.hash === h) route(); else location.hash = h; } else if (k === 'sw-go') { closeModal(); store.set('job', null); if (location.hash === askNext) route(); else location.hash = askNext; } else if (k === 'back') tell('close'); else ArenaX.modal(k, m); return; }
     const s = e.target.closest('[data-start]'); if (s) { exam = false; go(s.dataset.start); return; } const c = e.target.closest('[data-call]'); if (c) { callout(c.dataset.call || undefined); return; }
   });
   document.addEventListener('input', e => { const i = e.target.closest('#job [data-i]'); if (i && J) J.lab.input(i.dataset.i, i.value); });
@@ -114,7 +121,7 @@ window.APP = (() => {
   const tell = (k, o) => { try { parent.postMessage(Object.assign({ inst: k }, o), location.origin === 'null' ? '*' : location.origin); } catch { } };
 
   // ---------- call-outs: any transmitter on any map, any fault ----------
-  function callout(site) { location.hash = 'callout/' + (site || Math.random().toString(36).slice(2, 7)) + (site ? '//' + Math.random().toString(36).slice(2, 6) : ''); }
+  function callout(site) { const h = 'callout/' + (site || Math.random().toString(36).slice(2, 7)) + (site ? '//' + Math.random().toString(36).slice(2, 6) : ''); if (!ask('#' + h, 'the call-out')) location.hash = h; }
   function startCall(parts) {
     const q = new URLSearchParams(location.search), site = SITES[parts[0]] ? parts[0] : null, tag = site && parts[1] ? decodeURIComponent(parts[1]) : null, f = q.get('f'); exam = false;
     const easy = store.get('streak', { tot: 0 }).tot < 2 ? ['fuse', 'open', 'rev', 'dead', 'knife', 'high'] : Object.keys(LABS.TF), kinds = f && LABS.TF[f] ? [f] : easy;
@@ -122,7 +129,7 @@ window.APP = (() => {
   }
 
   // ---------- views ----------
-  const go = id => { if (location.hash === '#job/' + id) route(); else location.hash = 'job/' + id; };
+  const go = id => { if (ask('#job/' + id, SCN.find(s => s.id === id).title)) return; if (location.hash === '#job/' + id) route(); else location.hash = 'job/' + id; };
   const dots = l => '●'.repeat(l) + '○'.repeat(3 - l);
   let afl = 'all';
   function renderJobs() {
@@ -149,7 +156,7 @@ window.APP = (() => {
   function updNav() { const b = store.get('best', {}), n = SCN.filter(s => b[s.id] != null).length; document.querySelectorAll('[data-jn]').forEach(e => e.textContent = n ? `${n}/${SCN.length}` : ''); }
 
   async function route() {
-    const h = location.hash.slice(1) || 'home', parts = h.split('/'), v = parts[0]; closeModal(); if (heroRig) { heroRig.stop(); heroRig = null; } leave();
+    const h = location.hash.slice(1) || 'home', parts = h.split('/'), v = parts[0]; closeModal(); if (heroRig) { heroRig.stop(); heroRig = null; } leave(); { const k = kept(); pend = k && k.h === location.hash ? k : null; } setTimeout(jobBar, 0);
     const x = ArenaX.views[v], id = v === 'job' || v === 'callout' ? 'job' : x || $('v-' + v) ? v : 'home'; document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + id)); document.body.dataset.view = id;
     const nv = id === 'job' ? 'assignments' : id; document.querySelectorAll('.site nav a').forEach(a => a.getAttribute('href') === '#' + nv ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); scrollTo(0, 0);
     if (v === 'job') { const d = SCN.find(s => s.id === parts[1]); if (!d) return location.replace('#assignments'); const ex = await NET.kvGet('exam.' + MK); exam = !!(ex && ex.ids[ex.idx] === d.id); openJob(d); } else if (v === 'callout') startCall(parts.slice(1)); else if (x) x(parts[1]); else if (id === 'assignments') renderJobs(); else if (id === 'log') renderLog(); else if (id === 'learn') LEARN.render(parts[1], store); else if (id === 'home') home();
@@ -157,6 +164,6 @@ window.APP = (() => {
   }
   addEventListener('hashchange', route);
   // scores brought in with a career code count as bests here too
-  async function start() { if (EMBED) document.body.classList.add('embed'); await NET.ready; const b = store.get('best', {}); for (const [k, p] of Object.entries(await NET.personalBests(MK))) if (SCN.some(s => s.id === k) && (b[k] == null || p.score > b[k])) b[k] = p.score; store.set('best', b); const k = store.get('job', null); if (k && k.h === location.hash && Date.now() - k.at < 2 * 864e5) pend = k; route(); tell('ready'); }
+  async function start() { if (EMBED) document.body.classList.add('embed'); await NET.ready; const b = store.get('best', {}); for (const [k, p] of Object.entries(await NET.personalBests(MK))) if (SCN.some(s => s.id === k) && (b[k] == null || p.score > b[k])) b[k] = p.score; store.set('best', b); route(); tell('ready'); }
   return { start, startScn: d => { closeModal(); go(d.id); }, endRun: closeModal, toast, store, go, job: () => J, openJob };
 })();

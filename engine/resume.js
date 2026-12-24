@@ -36,13 +36,13 @@
   const unpack = (str, a, hi) => { const b = Uint8Array.from(atob(str), c => c.charCodeAt(0)), f = new Float32Array(b.buffer), n = f.length; a.fill(NaN); for (let k = 0; k < (n - 1) * EVERY + 1; k++) { const x = (n - 1) - k / EVERY, i = Math.floor(x), v = i + 1 < n ? f[i] + (f[i + 1] - f[i]) * (x - i) : f[i]; a[(((hi - 1 - k) % a.length) + a.length) % a.length] = v; } };
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, drop = () => { try { localStorage.removeItem(KEY); } catch {} };
   function save() {
-    const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom || S.t < 5 || S.settling) return;
+    const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom && !r.src.spec || S.t < 5 || S.settling) return;
     try { const h = {}; for (const t of Object.values(S.tags)) h['t' + t.id] = pack(t.h, S.hi); for (const c of Object.values(S.ctl)) { h['s' + c.id] = pack(c.sph, S.hi); h['o' + c.id] = pack(c.oph, S.hi); }
-      const seen = new Map(), root = enc({ S, r }, [], seen); localStorage.setItem(KEY, JSON.stringify({ v: 1, id: r.src.id, title: r.src.title, unit: r.src.unit, t: S.t, left: r.src.limit - S.t, at: Date.now(), early: r.early || 0, root, h }));
+      const seen = new Map(), root = enc({ S, r }, [], seen); localStorage.setItem(KEY, JSON.stringify({ v: 1, id: r.src.id, spec: r.src.custom ? r.src.spec : undefined, title: r.src.title, unit: r.src.unit, t: S.t, left: r.src.limit - S.t, at: Date.now(), early: r.early || 0, root, h }));
     } catch (e) { drop(); }
   }
   function resume(k) {
-    const def = CONTENT.SCN.find(s => s.id === k.id); if (!def) { drop(); return false; }
+    const def = CONTENT.SCN.find(s => s.id === k.id) || k.spec && window.ArenaX && ArenaX.compile && ArenaX.compile(k.spec); if (!def) { drop(); return false; }
     try {
       APP.startScn(def, k.early, true); APP.closeModal(); const root = { S: PL.S, r: APP.run }; dec(root, k.root); link(root, root);
       const S = PL.S; for (const t of Object.values(S.tags)) if (k.h['t' + t.id]) unpack(k.h['t' + t.id], t.h, S.hi); for (const c of Object.values(S.ctl)) if (k.h['s' + c.id]) { unpack(k.h['s' + c.id], c.sph, S.hi); unpack(k.h['o' + c.id], c.oph, S.hi); }
@@ -55,14 +55,14 @@
   document.addEventListener('arena:end', () => { drop(); bar(); }); // graded, or given up for free play
 
   // ---------- the bar ----------
-  const b = document.createElement('div'); b.className = 'resbar'; b.setAttribute('role', 'status'); b.hidden = true; document.querySelector('header.site').append(b);
+  const b = document.createElement('div'); b.className = 'resbar'; b.setAttribute('role', 'status'); b.hidden = true; document.querySelector('header.site').after(b);
   b.innerHTML = '<div><small></small><b></b></div><button data-r="hold" aria-label="Pause the shift"></button><button class="pri" data-r="go"></button><button data-r="no">Drop</button>';
   const at = q => b.querySelector(q), min = s => Math.max(1, Math.round(s / 60)) + ' min left';
   function bar() {
     const r = window.APP && APP.run, live = !!(r && r.src && !r.done), open = document.getElementById('modal').classList.contains('on'), k = live ? null : r ? null : read(), view = document.body.dataset.view;
-    b.hidden = live ? view === 'control' || open || PL.S.t < 1 : !(k && k.v === 1); if (b.hidden) return;
-    b.classList.toggle('live', live); at('small').textContent = live ? `${PL.S.paused ? 'Paused' : 'Running'} · ${PL.clock(Math.max(0, r.src.limit - PL.S.t)).replace(/^00:/, '')} left` : `Shift open · ${min(k.left)}`; at('b').textContent = live ? r.src.title : k.title;
-    at('[data-r=hold]').hidden = !live; at('[data-r=hold]').textContent = PL.S.paused ? '▶' : '❚❚'; at('[data-r=hold]').setAttribute('aria-label', PL.S.paused ? 'Run the shift' : 'Pause the shift'); at('[data-r=no]').hidden = live; at('[data-r=go]').textContent = live ? 'To the board' : 'Resume';
+    b.hidden = live ? view === 'control' || open || PL.S.t < 1 : !(k && k.v === 1); if (b.hidden) { document.body.style.removeProperty('--rb'); return; } const ask = live && Board.openCall(r) >= 0;
+    b.classList.toggle('live', live); b.classList.toggle('ask', ask); at('small').textContent = ask ? `Decision waiting · ${PL.clock(Math.max(0, r.src.limit - PL.S.t)).replace(/^00:/, '')} left` : live ? `${PL.S.paused ? 'Paused' : 'Running'} · ${PL.clock(Math.max(0, r.src.limit - PL.S.t)).replace(/^00:/, '')} left` : `Shift open · ${min(k.left)}`; at('b').textContent = live ? r.src.title : k.title;
+    at('[data-r=hold]').hidden = !live; at('[data-r=hold]').textContent = PL.S.paused ? '▶' : '❚❚'; at('[data-r=hold]').setAttribute('aria-label', PL.S.paused ? 'Run the shift' : 'Pause the shift'); at('[data-r=no]').hidden = live; at('[data-r=go]').textContent = live ? 'To the board' : 'Resume'; document.body.style.setProperty('--rb', b.offsetHeight + 'px');
   }
   b.onclick = e => { const q = e.target.closest('[data-r]'); if (!q) return; const a = q.dataset.r; if (a === 'hold') $('pause').click(); else if (a === 'no') drop(); else if (b.classList.contains('live')) location.hash = 'control'; else { const k = read(); if (k) resume(k); } bar(); };
   // ---------- on load ----------

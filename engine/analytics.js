@@ -34,7 +34,7 @@
     await setExam({ level, ids: L.ids, idx: 0, res: [], at: Date.now() });
     APP.startScn(scn(L.ids[0])); APP.toast(`${L.name} exam: ${X.SHOP ? 'job' : 'assignment'} 1 of ${L.ids.length}`);
   }
-  async function nextExam() { const e = await getExam(); if (!e) return; const s = scn(e.ids[e.idx]); if (s) APP.startScn(s); }
+  async function nextExam() { const e = await getExam(); if (!e) return; const s = scn(e.ids[e.idx]), h = window.Resume && Resume.held(); if (!s) return; if (h && h.id === s.id) { if (h.live) location.hash = 'control'; else Resume.resume(h); } else APP.startScn(s); } // an exam shift that is open goes on, it is not started again
   X.modals['x-exnext'] = () => nextExam();
   X.modals['x-cert'] = () => { APP.endRun(); location.hash = 'cert'; };
 
@@ -124,10 +124,13 @@
       ],
     };
   }
+  // the first thing to do, with a picture, for pages that are still empty
+  X.firstCard = why => { const L = X.scns(), s = L.find(q => q.guided || q.steps) || L[0]; if (!s) return ''; const m = MAP.replace('arena-', ''); return `<section class="pfirst"><img src="../assets/${X.SHOP ? 'inst' : `asg/${m}-${s.id}`}.jpg" alt=""><div><small>Start here · ${Math.round(s.limit / 60)} min of ${X.SHOP ? 'job' : 'plant'} time</small><h3>${esc(s.title)}</h3><p>${esc(why)} ${s.guided || s.steps ? 'This one walks you through step by step.' : ''}</p><button class="pri" data-first="${s.id}">Start ${X.SHOP ? 'the first job' : 'the first shift'}</button></div></section>`; };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-first]'); if (b) { const s = X.scns().find(q => q.id === b.dataset.first); if (s) APP.startScn(s); } });
   function radar(M) {
     const n = M.length, R = 88, cx = 130, cy = 118, pt = (i, r) => [cx + r * Math.sin(i / n * 6.283), cy - r * Math.cos(i / n * 6.283)];
     const ring = f => M.map((_, i) => pt(i, R * f).join(',')).join(' '), val = m => R * (m.v == null ? 0.04 : Math.max(0.04, m.v / 100));
-    return `<svg viewBox="-80 -4 420 250" class="radar xradar" role="img" aria-label="Skill radar: ${M.map(m => `${m.n} ${m.v == null ? 'no data' : Math.round(m.v)}`).join(', ')}">${[0.25, 0.5, 0.75, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#2a3a57"/>`).join('')}${M.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="#2a3a57"/>`).join('')}<polygon points="${M.map((m, i) => pt(i, val(m)).join(',')).join(' ')}" fill="rgba(255,138,61,.25)" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>${M.map((m, i) => { const [px, py] = pt(i, val(m)), [lx, ly] = pt(i, R + 16); return `<circle cx="${px}" cy="${py}" r="4" fill="${m.v == null ? '#4b5b78' : '#ffb36b'}"><title>${m.n}: ${m.v == null ? 'no data yet' : Math.round(m.v)}</title></circle><text x="${lx}" y="${ly + 4}" font-size="11" fill="#c3cfe2" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'}">${m.n}</text>`; }).join('')}</svg>`;
+    return `<svg viewBox="-42 8 344 212" class="radar xradar" role="img" aria-label="Skill radar: ${M.map(m => `${m.n} ${m.v == null ? 'no data' : Math.round(m.v)}`).join(', ')}">${[0.25, 0.5, 0.75, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#2a3a57"/>`).join('')}${M.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="#2a3a57"/>`).join('')}<polygon points="${M.map((m, i) => pt(i, val(m)).join(',')).join(' ')}" fill="rgba(255,138,61,.25)" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>${M.map((m, i) => { const [px, py] = pt(i, val(m)), [lx, ly] = pt(i, R + 16); return `<circle cx="${px}" cy="${py}" r="4" fill="${m.v == null ? '#4b5b78' : '#ffb36b'}"><title>${m.n}: ${m.v == null ? 'no data yet' : Math.round(m.v)}</title></circle><text x="${lx}" y="${ly + 4}" font-size="11" fill="#c3cfe2" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'}">${m.n}</text>`; }).join('')}</svg>`;
   }
   function trend(A) {
     const a = A.slice(-30); if (a.length < 2) return '<p class="note">Play two or more shifts to see a trend.</p>';
@@ -164,8 +167,12 @@
     const A = await NET.attempts(MAP), K = skills(A);
     const fc = {}; for (const a of A) for (const f of (a.x && a.x.f) || []) { const k = f; (fc[k] ||= [k, 0, a.title])[1]++; }
     const fails = Object.values(fc).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    const n = A.length, avg = n ? Math.round(A.reduce((s, a) => s + a.score, 0) / n) : 0, pass = n ? Math.round(A.filter(a => a.score >= 50).length / n * 100) : 0;
+    const n = A.length, avg = n ? Math.round(A.reduce((s, a) => s + a.score, 0) / n) : 0, pass = n ? Math.round(A.filter(a => a.score >= (X.SHOP ? 50 : 65)).length / n * 100) : 0;
     const tip = tips(A, K, fails);
+    if (!n) { // nothing graded yet: where to start, and what the page looks like after a few shifts
+      const ex = '<small class="extag">Example</small>', day = i => Date.now() - (7 - i) * 864e5;
+      root.innerHTML = X.firstCard('Every chart on this page starts with one graded ' + (X.SHOP ? 'job.' : 'shift.')) + `<div class="pgrid isex" aria-label="Example charts"><section class="pcard"><h3>Skill radar ${ex}</h3>${radar(K.M.map((m, i) => Object.assign({}, m, { v: [84, 66, 52, 73, 61][i] || 60 })))}</section><section class="pcard"><h3>Score trend ${ex}</h3>${trend([48, 57, 55, 68, 74, 71, 86].map((score, i) => ({ score, title: 'Example', at: day(i), safety: 80, x: {} })))}</section></div>`; return;
+    }
     root.innerHTML = `<div class="xtiles"><div><small>Graded shifts</small><b>${n}</b></div><div><small>Average score</small><b>${n ? avg : '--'}</b></div><div><small>Pass rate</small><b>${n ? pass + '%' : '--'}</b></div><div><small>Median acknowledge</small><b>${K.med == null ? '--' : Math.round(K.med) + ' s'}</b></div></div>
     <div class="pgrid">
       <section class="pcard"><h3>Skill radar</h3><div class="xrw">${radar(K.M)}<ul class="pbars">${K.M.map(m => `<li><div><b>${m.n}</b><span>${m.v == null ? '--' : Math.round(m.v)}</span></div><i><u style="width:${m.v == null ? 0 : m.v}%;background:#ff8a3d"></u></i><small>${esc(m.d)}</small></li>`).join('')}</ul></div></section>
