@@ -34,7 +34,7 @@ if (window.MAP_REF) { const R = window.MAP_REF, L = window.CONTENT.LIB, own = R.
   L.forEach((l, i) => {
     if (l.ce) { swap = true; L[i] = Object.assign({}, l, { sum: `Every automatic trip at ${R.name} in one table: what starts it, at what value, and what it does.`, watch: `Which trips share an effect: ${R.share}.`, ce: R.ce }); }
     else if (/start a centrifugal pump/.test(l.n)) L[i] = Object.assign({}, l, { sum: `The safe start-up sequence for any centrifugal pump on the site, for example ${R.pump}.`, steps: l.steps.map(x => x.replace(' For an LNG pump, cool the casing down first.', '')) });
-    else if (swap && l.steps && own.length && !/changeover|bumpless/.test(l.n)) { const o = own.shift(); L[i] = Object.assign({ c: 'Procedures', s: l.s, at: [] }, o); }
+    else if (swap && l.steps && own.length && !/changeover|bumpless/.test(l.n)) { const o = own.shift(); L[i] = Object.assign({ c: 'Procedures', s: 'ctl', at: [] }, o); }
   }); }
 // Each map links the generic entries to its own equipment.
 if (window.MAP_LIB_AT) try { window.MAP_LIB_AT(window.CONTENT.LIB); for (const l of window.CONTENT.LIB) if (l.u) l.at = [[l.u, 'u', '']]; } catch (e) { console.error(e); }
