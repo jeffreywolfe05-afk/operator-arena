@@ -254,25 +254,6 @@ window.Models = (() => {
     return k;
   };
   // ===== Steam turbine generator =====
-  B.gen = () => {
-    const k = make(), { part } = k;
-    let p = part('Turbine casing', 'Steam at 40 bar enters through the governor valve and expands through the blade rows to a much lower pressure. The casing gets bigger toward the exhaust because the steam volume grows.', [0, 5, 0]);
-    p.add(cyl('x', 1.6, 2.4, 5, m(C.insul), -3, 3, 0, { tl: PI, open: true })); p.add(cyl('x', 1.6, 2.4, 5, m(C.insul), -3, 3, 0, { ts: PI, tl: PI, open: true }));
-    p = part('Turbine rotor', 'Rows of moving blades on discs. Between them, fixed nozzles turn the steam onto the next row. Each row takes a slice of the steam energy and turns it into shaft torque at 3000 rpm.', [0, 0, 5]);
-    const rot1 = new T.Group(); rot1.add(cyl('x', 0.35, 0.35, 11, m(C.steel, { metalness: 0.8 }), 2.5, 0, 0));
-    for (let i = 0; i < 6; i++) { const x = -5.0 + i * 0.8, r = 1.2 + i * 0.13; const d = new T.Group(); d.add(cyl('x', 0.75, 0.75, 0.25, m(C.steel), 0, 0, 0)); for (let b = 0; b < 28; b++) { const a = b / 28 * 2 * PI, bl = box(0.22, r - 0.7, 0.07, m(C.steel, { metalness: 0.85, roughness: 0.2 }), 0, Math.cos(a) * (r + 0.7) / 2, Math.sin(a) * (r + 0.7) / 2); bl.rotation.x = -a; bl.rotation.y = 0.5; d.add(bl); } d.position.x = x; rot1.add(d); }
-    rot1.position.y = 3; p.add(rot1); k.spin(rot1, 'x', 10);
-    p = part('Governor valve', 'Controls steam flow and so the power. On a loss of load it closes fast to stop the turbine overspeeding; a separate trip valve shuts on overspeed.', [-4, 4, 0]);
-    p.add(sph(0.9, m(C.grey), -4, 6.5, 0)); p.add(cyl('y', 0.4, 0.4, 2, m(C.grey), -4, 5.4, 0)); p.add(cyl('y', 0.5, 0.5, 1.2, m(C.yellow), -4, 7.9, 0));
-    p = part('Generator stator', 'Copper windings in a laminated iron core. The spinning magnetic rotor induces three-phase voltage in them: 6 MW at 11 kV here.', [7, 0, 0]);
-    p.add(cyl('x', 2.3, 2.3, 4.5, m(C.green), 5, 3, 0, { open: true })); p.add(cyl('x', 2.3, 2.3, 0.15, m(C.green), 2.8, 3, 0)); p.add(cyl('x', 2.3, 2.3, 0.15, m(C.green), 7.2, 3, 0)); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * PI; p.add(cyl('x', 0.18, 0.18, 4.4, m(C.copper), 5, 3 + Math.cos(a) * 1.75, Math.sin(a) * 1.75, { seg: 8 })); }
-    p = part('Generator rotor', 'An electromagnet fed with DC from the exciter. Raising the field current raises the voltage and the reactive power the generator exports.', [5, 0, 5]);
-    const r2 = new T.Group(); r2.add(cyl('x', 1.3, 1.3, 4, m(C.steel), 0, 0, 0)); for (let i = 0; i < 2; i++) r2.add(box(4, 0.25, 2.7, m(C.copper), 0, 0, 0)); r2.children[2].rotation.x = PI / 2; r2.position.set(5, 3, 0); p.add(r2); k.spin(r2, 'x', 10);
-    p = part('Baseplate and gearbox', 'The turbine and generator sit on a common steel frame with the lube-oil tank underneath.', [0, -2.5, 0]);
-    p.add(box(16, 0.6, 4.4, m(C.dark), 1.5, 0.3, 0)); p.add(box(1.6, 2.4, 2.2, m(C.blue), 1.5, 1.8, 0));
-    k.flow([[-4, 9, 0], [-4, 4.5, 0], [-5.4, 3, 1.4], [-0.5, 3, 1.9], [-0.5, -0.5, 1.9]], 0xffffff, 26, 0.15, 0.12);
-    return k;
-  };
   // ===== Clarifier =====
   B.clar = () => {
     const k = make(), { part } = k, R = 7; k.cutDefault = true;
@@ -348,26 +329,6 @@ window.Models = (() => {
     return k;
   };
   // ===== Loading arm =====
-  B.ship = () => {
-    const k = make(), { part } = k;
-    let p = part('Riser and base', 'The fixed riser on the jetty connects to the shore pipeline through the jetty isolation valve.', [0, -2, 0]);
-    p.add(cyl('y', 0.5, 0.5, 6, m(C.yellow), 0, 3, 0)); p.add(box(2.5, 0.4, 2.5, m(C.dark), 0, 0.2, 0));
-    const arm = new T.Group(); arm.position.y = 6;
-    p = part('Inboard arm and counterweight', 'The inboard arm pivots on a swivel at the top of the riser. The counterweight balances the arms so they move easily and put no load on the ship manifold.', [0, 3, 0]);
-    const ib = new T.Group(); ib.add(cyl('x', 0.4, 0.4, 7, m(C.yellow), 3, 0, 0)); ib.add(box(1.6, 1.6, 1.6, m(C.dark), -1.4, 0, 0)); ib.add(sph(0.65, m(C.grey), 0, 0, 0)); p.add(ib); ib.position.y = 6;
-    p = part('Outboard arm', 'Hangs from the inboard arm and reaches down to the ship. It follows the ship as it rises with the tide and moves with the swell.', [4, 2, 0]);
-    const ob = new T.Group(); ob.add(cyl('y', 0.38, 0.38, 6, m(C.yellow), 0, -3, 0)); ob.add(sph(0.6, m(C.grey), 0, 0, 0)); p.add(ob);
-    p = part('Swivel joints', 'Three swivels at the arm end give the coupler full freedom to line up with the ship flange.', [5, 0, 2]);
-    const sw = new T.Group(); sw.add(sph(0.55, m(C.grey), 0, 0, 0)); sw.add(cyl('x', 0.35, 0.35, 1.2, m(C.yellow), 0.6, 0, 0)); p.add(sw);
-    p = part('Emergency release coupling', 'A pair of ball valves with a breakaway collar. If the ship drifts beyond the safe envelope, both valves close and the coupling separates with only a cupful of spill.', [6, -1, 3]);
-    const erc = new T.Group(); erc.add(cyl('x', 0.5, 0.5, 0.5, m(C.red), 1.4, 0, 0)); erc.add(cyl('x', 0.5, 0.5, 0.5, m(C.red), 1.95, 0, 0)); erc.add(flange('x', 0.8, m(C.grey), 2.35, 0, 0)); p.add(erc);
-    p = part('Ship manifold', 'The tanker’s cargo connection. Hydraulic quick-connect couplers clamp the arm onto it in under a minute.', [8, 0, 0]);
-    const mf = new T.Group(); mf.add(cyl('x', 0.45, 0.45, 2, m(C.red), 0, 0, 0)); mf.add(box(4, 0.5, 4, m(0x7b1f1f), 0, -1.2, 0)); p.add(mf);
-    // the arm turns on the riser, the outer arm hangs from its tip, and the coupler, release and manifold ride with the ship
-    k.anims.push(t => { const bob = Math.sin(t * 0.6) * 0.22, a = 0.25 + 0.03 * Math.sin(t * 0.6), ex = Math.cos(a) * 6, ey = Math.sin(a) * 6, len = 6 - bob; ib.rotation.z = a; ob.position.set(ex, 6 + ey, 0); ob.children[0].scale.y = len / 6; ob.children[0].position.y = -len / 2; const y = ey + bob; sw.position.set(ex, y, 0); erc.position.set(ex, y, 0); mf.position.set(ex + 3.4, y, 0); });
-    k.flow([[10, 1.5, 0], [5.82, 1.5, 0], [5.82, 7.5, 0], [0, 6, 0], [0, 0.4, 0]], C.oil, 26, 0.18);
-    return k;
-  };
   // ===== API separator =====
   B.basin = () => {
     const k = make(), { part } = k;
@@ -388,21 +349,6 @@ window.Models = (() => {
     return k;
   };
   // ===== Pressure transmitter (instruments) =====
-  B.val = () => {
-    const k = make(), { part } = k;
-    let p = part('Process flange', 'Bolts the instrument to the process connection, usually through a 2- or 3-valve manifold so it can be isolated and checked against zero.', [0, -2.5, 0]);
-    p.add(box(2.4, 0.8, 2.4, m(C.steel), 0, 0.4, 0)); p.add(cyl('y', 0.35, 0.35, 1.4, m(C.steel), 0, -0.7, 0));
-    p = part('Isolating diaphragm', 'A thin corrugated stainless-steel diaphragm touches the process. Pressure flexes it and pushes on the silicone fill oil behind.', [0, 1.6, 3]);
-    p.add(cyl('y', 0.9, 0.9, 0.04, m(C.steel, { metalness: 0.9 }), 0, 0.85, 0)); for (let i = 1; i < 4; i++) p.add(tor(i * 0.22, 0.02, m(C.steel), 0, 0.88, 0));
-    p = part('Sensor capsule', 'The fill oil carries the pressure to a capacitance or piezo-resistive sensor. Temperature is measured too, so the electronics can correct for it.', [3, 1, 0]);
-    p.add(cyl('y', 0.9, 0.9, 1.2, m(C.grey), 0, 1.6, 0));
-    p = part('Electronics', 'Converts the sensor signal into a 4–20 mA current with HART data on top. 4 mA is the bottom of the range, 20 mA the top; under 3.6 mA means a broken wire or a failed device.', [-3, 2, 0]);
-    p.add(cyl('z', 1.3, 1.3, 2.2, m(C.blue), 0, 3.4, 0)); p.add(box(1.6, 1.4, 0.1, m(C.green), 0, 3.4, 0));
-    p = part('Display and covers', 'A local indicator so the operator can read the value in the field during rounds.', [0, 0, 3]);
-    p.add(cyl('z', 1.25, 1.25, 0.3, m(C.blue), 0, 3.4, 1.25)); p.add(cyl('z', 0.9, 0.9, 0.05, m(0xbfe3c8, { emissive: lin(0x2b6e3a), emissiveIntensity: 0.2 }), 0, 3.4, 1.42));
-    return k;
-  };
-  B.gen2 = B.gen;
 
   // map library entries to models
 
