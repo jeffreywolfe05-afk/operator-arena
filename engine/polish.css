@@ -296,3 +296,7 @@ body.fpopen .dock{display:none}body.fpopen.docked[data-view=control] .scn{width:
 .epv-l{list-style:none;margin:0;padding:0;font-size:14px}.epv-l li{display:flex;gap:10px;padding:6px 0;border-top:1px solid #ffffff12}.epv-l b{flex:none;width:76px;font-weight:650;color:#9db0d0}.epv-l .f b{color:#ff9d95}.epv-l small{color:var(--mute)}
 @media(max-width:1000px){.eside{position:static}.epv-h{height:140px}}
 .crewh{margin:0 0 14px}.crewh small{color:#ffb36b;font-weight:650;font-size:14px}.crewh h3{font-size:24px;margin:4px 0 8px}.crewh .note{margin:8px 0 0}ul.xsteps{list-style:disc}
+@media(min-width:701px) and (max-width:840px) and (min-height:521px){.tbar .tabs button{padding-left:7px!important;padding-right:7px!important;font-size:13.5px!important}.tbar .tabs{gap:1px!important}}
+.pick .lst label[hidden]{display:none!important}.pick .lst .note{white-space:nowrap}
+.lowt{display:none}.low .lowt{display:block}.low .dk-l{display:none}
+.screen:not(.zoomed) .panhint{display:none}

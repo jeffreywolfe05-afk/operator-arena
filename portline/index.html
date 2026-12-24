@@ -305,7 +305,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;alig
 .pick{display:flex;flex-direction:column;gap:10px}
 .pick input[type=search],.pick input[type=text],.pick input.sc{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px;background:var(--bg)}
 .pick .lst{max-height:50vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
-.pick label{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.pick .lst label{display:grid!important;grid-template-columns:20px 74px minmax(0,1fr) auto}.pick .lst label input{width:18px;height:18px;margin:0;flex:none}.pick label{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
 .pick label code{font-family:var(--mono);min-width:72px}
 .pick h4{margin:12px 0 2px}
 .pick .lst h4{position:sticky;top:0;z-index:1;background:var(--card);padding:6px 0;margin:6px 0 0}
@@ -1203,7 +1203,7 @@ svg.sch .tgt .eqp,svg.sch .tgt rect.frame{filter:drop-shadow(0 0 5px #ff8a3d)}
   <div class="hero"><div class="wrap">
     <div>
       <h1>Run a harbour full of process plants from <em>one control room</em></h1>
-      <p>Portline is a process operator simulator. Seven connected plants, a live 3D model of the site, real controller faceplates, trends and alarms, and field tasks for the jobs that only hands on the plant can do. Learn why operators do what they do, then prove it in scored assignments.</p>
+      <p>Crude comes in by ship and leaves as clean products, with its own steam, gas treating and water plant around it. Learn why operators do what they do, then prove it in scored assignments.</p>
       <div class="cta"><a class="pri" href="#control">Take the control room</a><a class="ghost" href="#assignments">Pick an assignment</a></div>
     </div>
     <div class="hero-gl" id="heroGl"><div class="tip3d" hidden></div><span class="livechip"><i></i>LIVE<b>· plant running</b></span><span class="cap">Live model: drag to orbit, scroll to zoom, click any equipment</span><button class="nightbtn" data-night>☾<span> Night</span></button><a class="herocta" href="#control">▶ Control room</a></div>

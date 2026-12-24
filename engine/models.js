@@ -518,8 +518,8 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
     thumb,
     keyFor, has: l => !!keyFor(l), open, select, hud: () => (cur && cur.hud ? cur.hud() : ''), setInset: (v, top = 0) => { if (v === inset && top === insetTop) return; inset = v; insetTop = top; resize(); }, hint: () => (cur && cur.hint) || '',
     setExplode: v => { exTarget = v; }, setCut: v => { cut = v; applyLook(); }, setAnim: v => { animOn = v; },
-    reset: () => { const bb = new T.Box3().setFromObject(cur.root); view.yaw = 0.6; view.pitch = 0.32; view.dist = view.d0 || view.min * 3.8; exTarget = 0; select(-1); },
-    close: () => { host = null; },
+    reset: () => { if (!cur) return; const bb = new T.Box3().setFromObject(cur.root); view.yaw = 0.6; view.pitch = 0.32; view.dist = view.d0 || view.min * 3.8; exTarget = 0; select(-1); },
+    close: () => { host = null; if (cur) { scene.remove(cur.root); cur = null; } }, // nothing stays behind in the pictures that are drawn next
     count: () => cur ? cur.parts.length : 0,
     isCut: () => cut,
   };

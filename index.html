@@ -93,7 +93,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .ctot{text-align:center;position:relative}.ctot svg{width:190px;height:190px;display:block;margin:2px auto 0;transform:rotate(-90deg)}.ctot circle{fill:none;stroke:#1c2a47;stroke-width:9}.ctot #cRing{stroke:var(--org);stroke-linecap:round}.ctot #cRing[stroke-dasharray^="0 "]{display:none}.ctot .big{position:absolute;left:0;right:0;top:94px;font:600 32px/1 var(--mono);color:#fff}.ctot small{position:absolute;left:50%;top:132px;width:104px;margin-left:-52px;font-size:12px;line-height:1.25;color:var(--mute)}.ctot p{color:#c3cfe2;margin:4px 0 16px}
 .career .clist{padding:6px 0}.crow{display:grid;grid-template-columns:72px minmax(0,1.5fr) minmax(0,1fr) 44px;gap:16px;align-items:center;padding:9px 20px;text-decoration:none;border-top:1px solid #1b2843}.crow:first-child{border-top:0}.crow:hover{background:#ffffff08}.crow img{width:72px;height:48px;object-fit:cover;border-radius:7px}.crow b{display:block;font-size:16.5px;line-height:1.2}.crow small{color:var(--mute);font-size:13.5px}.crow small em{font-style:normal;color:var(--c);font-weight:650}.crow .bar{margin:0;display:flex;flex-wrap:wrap;gap:5px;height:auto;background:none;border:0;border-radius:0;overflow:visible}.crow .bar span{flex:1;height:7px;border-radius:4px;background:#26365a;overflow:hidden}.crow .bar span i{display:block;height:100%;background:var(--c);border-radius:4px}.crow .bar small{flex:0 0 100%;font-size:12.5px}.crow .cs{font:600 20px var(--mono);text-align:right;color:#fff}.crow .cs small{display:block;font:500 11px var(--mono)}.ctot h4{margin:16px 0 0;font-size:21px;color:#fff}.ctot .cnx{font-size:14px;color:var(--mute);margin:12px 0 0}
 @media (max-width:900px){
-.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"txt" "res" "view" "pick" "sel"}.htxt{padding:14px 0 0}.hero h1{font-size:clamp(35px,10.2vw,58px);margin:0;max-width:none}.hero .lead{display:none}
+.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"txt" "res" "view" "pick" "sel"}.htxt{padding:14px 0 0}.hero h1{font-size:clamp(35px,10.2vw,58px);margin:0;max-width:none}.hero .lead{display:block;font-size:15.5px;margin:4px 0 0}.hero .lead .w{display:none}
 .hview{min-height:0;height:min(66vw,37vh);margin:0 -16px}.hview .pic{left:0;right:0}.hview .turn{right:14px;bottom:2px}
 .hpick{display:flex;overflow-x:auto;margin:4px -16px 0;padding:4px 16px 14px;scrollbar-width:none;scroll-snap-type:x proximity}.hpick::-webkit-scrollbar{display:none}.hpick button{flex:0 0 auto;padding:6px 12px 6px 6px;min-height:52px;font-size:14.5px;gap:9px;scroll-snap-align:center}.hpick img{width:52px;height:38px}
 .hsel{margin-bottom:26px;min-height:0;padding-left:14px}.hsel h2{font-size:27px}.hsel p{min-height:3.1em;margin-bottom:12px;font-size:15.5px}
@@ -127,7 +127,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 <section class="hero" id="hero" style="--c:#ff8a3d"><div class="wrap">
   <div class="htxt">
     <h1>Pick a plant. <em>Take the board.</em></h1>
-    <p class="lead">A process operator simulator that runs in your browser. Six plants, real control screens, and faults that spread if you miss them.</p>
+    <p class="lead">A process operator simulator that runs in your browser.<span class="w"> Six plants, real control screens, and faults that spread if you miss them.</span></p>
   </div>
   <div class="hview" data-map="portline"><div class="pic" id="heroPic"><img src="assets/portline.jpg" alt="" draggable="false"></div></div>
   <div class="hsel" aria-live="polite">

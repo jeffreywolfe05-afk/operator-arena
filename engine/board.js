@@ -144,7 +144,7 @@ window.Board = (() => {
     // stability
     const tr = Math.max(0, s.stats.trips - r.free.trips), par = d.par || {}, cr = Math.max(0, s.stats.crit - r.free.crit - (par.crit || 0)), p1 = r.p1 / Math.max(1, s.t);
     const a1 = Math.min(8, tr * 4), a2 = Math.min(5, cr * 1.5), p0 = 0.15 + (par.p1 || 0), a3 = p1 > p0 && !d.grace ? Math.min(4, (p1 - p0) * 8) : 0; got.stab = Math.max(0, 10 - a1 - a2 - a3);
-    lose('stab', a1, `${tr} trip${tr > 1 ? 's' : ''} that could have been avoided`); lose('stab', a2, `${cr} critical (HH/LL) alarm${cr > 1 ? 's' : ''}`); lose('stab', a3, `A top-priority alarm stood for ${Math.round(p1 * 100)} % of the shift`);
+    lose('stab', a1, `${tr} trip${tr > 1 ? 's' : ''} that could have been avoided`); lose('stab', a2, `${cr} critical (HH/LL) alarm${cr > 1 ? 's' : ''}`); lose('stab', a3, `A top-priority alarm stood for ${Math.min(100, Math.round(p1 * 100))} % of the shift`);
     // board work: hand over a board that runs itself
     const man = Object.values(s.ctl).filter(c => c.mode === 'MAN' && r.mode0[c.id] !== 'MAN' && !(d.man || []).includes(c.id)).map(c => c.id), una = Object.values(s.alarms).filter(a => !a.acked).length, rev = {}, dir = {};
     let hunts = 0; for (const m of ops) { const q = m.text.match(/^([\w-]+) (?:setpoint|output) ([-\d.]+)/); if (!q) continue; const v = +q[2], p = dir[q[1]]; if (p && v !== p.v) { const n = v > p.v ? 1 : -1; if (p.n && n !== p.n) rev[q[1]] = (rev[q[1]] || 0) + 1; dir[q[1]] = { v, n }; } else if (!p) dir[q[1]] = { v, n: 0 }; }
