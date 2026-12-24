@@ -300,3 +300,5 @@ body.fpopen .dock{display:none}body.fpopen.docked[data-view=control] .scn{width:
 .pick .lst label[hidden]{display:none!important}.pick .lst .note{white-space:nowrap}
 .lowt{display:none}.low .lowt{display:block}.low .dk-l{display:none}
 .screen:not(.zoomed) .panhint{display:none}
+.vbars .spb{display:none!important}.vbars>div:not(.fpt){flex:0 0 62px!important}.vbars .fpt{display:flex!important;flex:1 1 0!important;min-width:0;align-items:stretch}.vbars .fpt b{text-align:center;font-weight:600;color:#9fb0c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vbars .fpt canvas{flex:1 1 0;min-height:0;width:100%;border:1px solid var(--hmiline);border-radius:4px;box-sizing:border-box}
+@media(max-width:700px) and (min-height:521px){.fpp{max-height:56vh!important}}

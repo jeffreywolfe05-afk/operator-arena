@@ -102,7 +102,7 @@ window.Screens = {};
     const W = cv.clientWidth, H = cv.clientHeight, k = Math.min(2, devicePixelRatio), L = 70, R = 74, B = 18, w = W - L - R, h = (H - B - 2) / l.length, n = D.win, x = cv.getContext('2d'); if (w < 40) return;
     if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); } x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#0a111e'; x.fillRect(0, 0, W, H);
     x.textBaseline = 'middle'; x.strokeStyle = 'rgba(140,160,190,.2)'; x.lineWidth = 1; x.fillStyle = '#9fb0c8'; x.font = '11px IBM Plex Mono, monospace';
-    for (let i = 0; i <= 3; i++) { const px = L + w * i / 3; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H - B); x.stroke(); x.textAlign = i === 3 ? 'right' : i ? 'center' : 'left'; x.fillText(i === 3 ? 'now' : `−${Math.round(n / 60 * (3 - i) / 3 * 10) / 10} min`, px, H - B / 2); }
+    const nd = w < 330 ? 2 : 3; for (let i = 0; i <= nd; i++) { const px = L + w * i / nd; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H - B); x.stroke(); x.textAlign = i === nd ? 'right' : i ? 'center' : 'left'; x.fillText(i === nd ? 'now' : `−${Math.round(n / 60 * (nd - i) / nd * 10) / 10} min`, px, H - B / 2); }
     l.forEach((id, r) => { const t = S().tags[id], m = APP.pm(id), ys = PL.series(t.h, n), v = ys.filter(q => !isNaN(q)), y0 = 1 + r * h, a = APP.almState(id); if (r) { x.strokeStyle = 'rgba(140,160,190,.28)'; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.stroke(); }
       x.textAlign = 'left'; x.font = '600 12px IBM Plex Mono, monospace'; x.fillStyle = m.color; x.fillText(id, 8, y0 + h / 2);
       if (a) { x.fillStyle = a === 1 ? '#c3211c' : '#8a5c05'; x.fillRect(W - R + 6, y0 + 1, R - 8, h - 2); } x.fillStyle = '#fff'; x.textAlign = 'right'; x.fillText(t.v.toFixed(t.dec), W - 8, y0 + h / 2);
@@ -149,12 +149,12 @@ window.Screens = {};
   // ---------- the panel where both are chosen ----------
   function ask(top = '') {
     const T = APP.trends.charts.filter(c => c.length), P = p => `<button data-scr="pin" data-p="${esc(p)}" aria-pressed="${D.items.includes(p)}">${IC.pin}<span>${D.items.includes(p) ? 'Pinned' : 'Pin'}</span></button>`, O = p => `<button data-scr="win" data-p="${esc(p)}">${IC.two}<span>Open</span></button>`, cur = here(), W = Mirror.live();
-    const row = (n, note, o, p) => `<tr><th scope="row">${esc(n)}${note ? `<small>${esc(note)}</small>` : ''}</th><td>${o || ''}</td><td>${p || ''}</td></tr>`;
+    const small = innerWidth <= 700, two = (o, p) => small ? p + o : o + p, row = (n, note, o, p) => small && !p && n !== 'Trends' && n !== 'The page you are on' && n !== 'Site overview' ? '' : `<tr><th scope="row">${esc(n)}${note ? `<small>${esc(note)}</small>` : ''}</th>${two(`<td>${o || ''}</td>`, `<td>${p || ''}</td>`)}</tr>`;
     const trendOf = c => 'trend:' + c.join(','), desc = c => c.map(id => id).join(', ');
-    APP.modal(`<div class="scr-d"><h2>Second screen and pins</h2><p class="lead">Open a page in its own window for your other monitor, or pin it so that it stays at the bottom of every page here. Both follow the plant that is running, and you can work from either.</p>${top}
+    APP.modal(`<div class="scr-d"><h2>Second screen and pins</h2><p class="lead">${small ? 'Pin something and it stays at the bottom of every page. Or open a page in a second tab that follows the same plant.' : 'Open a page in its own window for your other monitor, or pin it so that it stays at the bottom of every page here. Both follow the plant that is running, and you can work from either.'}</p>${top}
       ${W.length ? `<div class="scr-w"><b>Open now</b>${W.map(w => `<span>Screen ${w.id}: ${esc(w.title || 'opening')}<button data-scr="focus" data-w="${w.id}">Show</button><button data-scr="shut" data-w="${w.id}">Close</button></span>`).join('')}</div>` : ''}
       ${ext() && !SD ? '<div class="scr-w"><b>Two monitors found</b><span>New windows can go straight to the other one.<button data-scr="mon">Allow</button></span></div>' : ''}
-      <table class="scr-t"><thead><tr><th scope="col">Page</th><th scope="col">Second screen</th><th scope="col">Pin here</th></tr></thead><tbody>
+      <table class="scr-t"><thead><tr><th scope="col">Page</th>${two('<th scope="col">' + (small ? 'New tab' : 'Second screen') + '</th>', '<th scope="col">Pin here</th>')}</tr></thead><tbody>
       ${MIR ? '' : row('The page you are on', label(cur), O(cur), canPin(cur) ? P(canPin(cur)) : '')}
       ${row('Trends', 'the whole workspace', O('trends'))}
       ${T.map((c, i) => row('Chart ' + (APP.trends.charts.indexOf(c) + 1), desc(c), O('chart:' + c.join(',')), P(trendOf(c)))).join('')}
