@@ -1,5 +1,6 @@
 /* A shift survives a reload. While an assignment runs, the plant and the marking are saved every few seconds on this device;
-   after a reload (a phone drops pages it has not shown for a while) the shift comes back paused, or waits behind a "Resume" bar. */
+   after a reload (a phone drops pages it has not shown for a while) the shift comes back paused, or waits behind a "Resume" bar.
+   The same bar follows a running shift onto the other pages of the plant, with the time left and the way back. */
 (() => {
   const KEY = (window.MAPKEY || 'arena-lng') + '.run', SKIP = new Set(['listeners', 'def', 'src', 'c', 'h', 'sph', 'oph']), N = 225, EVERY = 8, $ = i => document.getElementById(i);
   const plain = o => Array.isArray(o) || Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null;
@@ -34,33 +35,40 @@
   const pack = (a, hi) => { const n = Math.min(N, Math.floor(Math.min(hi, a.length) / EVERY)), f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = a[(((hi - 1 - (n - 1 - i) * EVERY) % a.length) + a.length) % a.length]; let s = ''; const b = new Uint8Array(f.buffer); for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); return btoa(s); };
   const unpack = (str, a, hi) => { const b = Uint8Array.from(atob(str), c => c.charCodeAt(0)), f = new Float32Array(b.buffer), n = f.length; a.fill(NaN); for (let k = 0; k < (n - 1) * EVERY + 1; k++) { const x = (n - 1) - k / EVERY, i = Math.floor(x), v = i + 1 < n ? f[i] + (f[i + 1] - f[i]) * (x - i) : f[i]; a[(((hi - 1 - k) % a.length) + a.length) % a.length] = v; } };
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, drop = () => { try { localStorage.removeItem(KEY); } catch {} };
-  let kept = null;
   function save() {
-    const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom) { if (kept) { drop(); kept = null; } return; } if (S.t < 5 || S.settling) return;
+    const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom || S.t < 5 || S.settling) return;
     try { const h = {}; for (const t of Object.values(S.tags)) h['t' + t.id] = pack(t.h, S.hi); for (const c of Object.values(S.ctl)) { h['s' + c.id] = pack(c.sph, S.hi); h['o' + c.id] = pack(c.oph, S.hi); }
-      const seen = new Map(), root = enc({ S, r }, [], seen); localStorage.setItem(KEY, JSON.stringify({ v: 1, id: r.src.id, title: r.src.title, unit: r.src.unit, t: S.t, left: r.src.limit - S.t, at: Date.now(), early: r.early || 0, root, h })); kept = r;
+      const seen = new Map(), root = enc({ S, r }, [], seen); localStorage.setItem(KEY, JSON.stringify({ v: 1, id: r.src.id, title: r.src.title, unit: r.src.unit, t: S.t, left: r.src.limit - S.t, at: Date.now(), early: r.early || 0, root, h }));
     } catch (e) { drop(); }
   }
   function resume(k) {
     const def = CONTENT.SCN.find(s => s.id === k.id); if (!def) { drop(); return false; }
     try {
-      APP.startScn(def, k.early); APP.closeModal(); const root = { S: PL.S, r: APP.run }; dec(root, k.root); link(root, root);
+      APP.startScn(def, k.early, true); APP.closeModal(); const root = { S: PL.S, r: APP.run }; dec(root, k.root); link(root, root);
       const S = PL.S; for (const t of Object.values(S.tags)) if (k.h['t' + t.id]) unpack(k.h['t' + t.id], t.h, S.hi); for (const c of Object.values(S.ctl)) if (k.h['s' + c.id]) { unpack(k.h['s' + c.id], c.sph, S.hi); unpack(k.h['o' + c.id], c.oph, S.hi); }
-      S.paused = true; S.speed = 1; kept = APP.run; APP.refresh(); location.hash = 'control'; APP.toast('Your shift is back, paused where you left it. Press play to go on.'); return true;
+      S.paused = true; S.speed = 1; APP.refresh(); location.hash = 'control'; APP.toast('Your shift is back, paused where you left it. Press play to go on.'); return true;
     } catch (e) { console.error('resume', e); drop(); PL.reset({}); APP.endRun(); APP.refresh(); APP.toast('Your last shift could not be brought back. Start it again from the list.'); return false; }
   }
-  window.Resume = { save, read, resume };
+  // the shift that would be lost if another one began: the one that is running, or the one that waits on this device
+  const held = () => { const r = window.APP && APP.run; if (r && r.src) return r.done || PL.S.t < 5 ? null : { id: r.src.id, title: r.src.title, t: PL.S.t, left: r.src.limit - PL.S.t, live: true }; const k = read(); return k && k.v === 1 && Date.now() - k.at < 7 * 864e5 ? k : null; };
+  window.Resume = { save, read, resume, held };
+  document.addEventListener('arena:end', () => { drop(); bar(); }); // graded, or given up for free play
+
+  // ---------- the bar ----------
+  const b = document.createElement('div'); b.className = 'resbar'; b.setAttribute('role', 'status'); b.hidden = true; document.querySelector('header.site').append(b);
+  b.innerHTML = '<div><small></small><b></b></div><button data-r="hold" aria-label="Pause the shift"></button><button class="pri" data-r="go"></button><button data-r="no">Drop</button>';
+  const at = q => b.querySelector(q), min = s => Math.max(1, Math.round(s / 60)) + ' min left';
+  function bar() {
+    const r = window.APP && APP.run, live = !!(r && r.src && !r.done), open = document.getElementById('modal').classList.contains('on'), k = live ? null : r ? null : read(), view = document.body.dataset.view;
+    b.hidden = live ? view === 'control' || open || PL.S.t < 1 : !(k && k.v === 1); if (b.hidden) return;
+    b.classList.toggle('live', live); at('small').textContent = live ? `${PL.S.paused ? 'Paused' : 'Running'} · ${PL.clock(Math.max(0, r.src.limit - PL.S.t)).replace(/^00:/, '')} left` : `Shift open · ${min(k.left)}`; at('b').textContent = live ? r.src.title : k.title;
+    at('[data-r=hold]').hidden = !live; at('[data-r=hold]').textContent = PL.S.paused ? '▶' : '❚❚'; at('[data-r=hold]').setAttribute('aria-label', PL.S.paused ? 'Run the shift' : 'Pause the shift'); at('[data-r=no]').hidden = live; at('[data-r=go]').textContent = live ? 'To the board' : 'Resume';
+  }
+  b.onclick = e => { const q = e.target.closest('[data-r]'); if (!q) return; const a = q.dataset.r; if (a === 'hold') $('pause').click(); else if (a === 'no') drop(); else if (b.classList.contains('live')) location.hash = 'control'; else { const k = read(); if (k) resume(k); } bar(); };
   // ---------- on load ----------
   const k = read(), live = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
-  if (k && k.v === 1 && Date.now() - k.at < 7 * 864e5) {
-    if (live && /^#(control|trends)/.test(location.hash) || location.hash === '#resume') resume(k);
-    else {
-      const b = document.createElement('div'); b.className = 'resbar'; b.setAttribute('role', 'status'); const m = Math.max(1, Math.round(k.left / 60));
-      b.innerHTML = '<div><small>Shift in progress</small><b></b><span></span></div><button class="pri">Resume</button><button aria-label="Drop this shift">Drop</button>'; b.querySelector('b').textContent = k.title; b.querySelector('span').textContent = `${PL.clock(k.t)} done · ${m} min left`;
-      const [go, no] = b.querySelectorAll('button'); go.onclick = () => { b.remove(); resume(k); }; no.onclick = () => { b.remove(); drop(); }; document.querySelector('header.site').after(b);
-      document.addEventListener('arena:start', () => b.remove());
-    }
-  } else if (k) drop();
+  if (k && (k.v !== 1 || Date.now() - k.at > 7 * 864e5)) drop(); else if (k && (live && /^#(control|trends)/.test(location.hash) || location.hash === '#resume')) resume(k);
+  bar(); setInterval(bar, 1000); addEventListener('hashchange', () => setTimeout(bar, 0));
   setInterval(() => { save(); try { APP.run && !APP.run.done ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch {} }, 5000);
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 })();

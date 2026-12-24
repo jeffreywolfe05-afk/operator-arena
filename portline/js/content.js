@@ -176,7 +176,7 @@ window.CONTENT = (() => {
       ],
     },
     {
-      id: 'oil-slug', unit: 'wwt', level: 1, limit: 3600, title: 'Oil slug',
+      id: 'oil-slug', unit: 'wwt', look: 'LI-602', level: 1, limit: 3600, title: 'Oil slug',
       brief: 'Someone drained a tank bottom into the oily sewer. Keep oil out of the harbour.',
       events: [[60, () => fault('wwt', 'wwt-oil')]],
       hint: 'Start the skimmer pump P-602 before the oil layer gets deep enough to carry over.',

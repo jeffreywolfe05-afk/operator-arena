@@ -98,6 +98,7 @@
   // ---------- cards ----------
   const cards = []; let lost = false, building = false;
   function setup(el, i) {
+    if (el.id !== 'heroPic' && matchMedia('(max-width:700px)').matches) return; // on a phone the cards are short rows with a still
     const hero = el.id === 'heroPic', id = hero ? el.dataset.id || 'portline' : el.closest('[data-map]').dataset.map, c = document.createElement('canvas'); c.className = 'live3d'; c.setAttribute('aria-hidden', 'true'); el.appendChild(c); const hint = document.createElement('span'); hint.className = 'turn'; hint.textContent = 'Drag to turn'; el.appendChild(hint);
     const k = { id, el, c, hero, x: c.getContext('2d'), st: null, near: false, vis: false, vy: 0, dy: 0, dp: 0, i, t0: null }; cards.push(k);
     let d = null; const link = el.closest('a'); if (link) link.draggable = false;

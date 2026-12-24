@@ -46,21 +46,26 @@ window.APP = (() => {
   const closeModal = () => $('modal').classList.remove('on');
 
   // ---------- the job frame ----------
+  // A reload in the middle of a job: every step is written down with the seed, so the same job can be opened again and played back to where it was.
+  let pend = null; const keep = () => store.set('job', { h: location.hash, seed: J.seed, log: J.log, at: Date.now() });
+  function record(lab) { let deep = 0; for (const f of ['act', 'input']) { const g = lab[f]; if (g) lab[f] = function (a, v) { if (!deep) { J.log.push([f, a, v, +J.since.toFixed(1)]); J.since = 0; keep(); } deep++; try { return g.call(this, a, v); } finally { deep--; } }; } }
+  function replay(log) { for (const [f, a, v, dt] of log) { if (J.over) return; for (let t = 0; t < Math.min(dt, 30); t += .1) J.lab.tick(.1); J.since = dt; if (f === 'hint') hint(); else J.lab[f](a, v); } J.show = false; }
+  function hint() { J.show = true; J.hints++; J.log.push(['hint', 0, 0, +J.since.toFixed(1)]); J.since = 0; keep(); coach(); }
   function openJob(def, seed) {
     if (J && J.rig) J.rig.stop && J.rig.stop();
-    seed = seed || Math.random().toString(36).slice(2, 9); const el = $('job');
+    const old = pend; pend = null; seed = old ? old.seed : seed || Math.random().toString(36).slice(2, 9); const el = $('job');
     J = {
-      def, seed, cfg: def.cfg, R: INST.rng(seed), d: {}, min: 0, el, guided: def.guided && !exam, hints: 0, t0: Date.now(), msg: null, lab: null, rig: null, w: null, over: false,
+      def, seed, cfg: def.cfg, R: INST.rng(seed), d: {}, min: 0, el, guided: def.guided && !exam, hints: 0, t0: Date.now(), msg: null, lab: null, rig: null, w: null, over: false, log: [], since: 0,
       time(m) { J.min += m; const n = el.querySelector('[data-jt]'); if (n) n.textContent = tm(); },
       // a deduction, written down once per kind
       ding(k, t, pts, why) { if (J.d[k]) return; J.d[k] = { t, pts, why }; if (!J.closing) { J.say(why, 1); } },
       say(t, bad) { J.msg = [t, bad]; const n = el.querySelector('.jmsg'); if (n) { n.innerHTML = msgHtml(); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); } },
       redraw() { draw(); }, doAct(a, v) { J.lab.act(a, v); }, finish() { debrief(); }, top() { const p = el.querySelector('.jpanel'); if (p) p.scrollTop = 0; },
     };
-    J.lab = LABS[def.lab](J); const u = PL.U[def.unit], w = J.w;
+    J.lab = LABS[def.lab](J); record(J.lab); const u = PL.U[def.unit], w = J.w;
     el.innerHTML = `<div class="jhead" style="--c:${u.hue}"><button class="jx" data-j="leave" aria-label="Leave the job">‹</button><div class="jt"><small>${esc(u.name)} · ${esc(w.plant)}${w.unit ? ' · ' + esc(w.unit) : ''}</small><b>${esc(def.title)}${w.id ? ` <code>${esc(w.id)}</code>` : ''}</b></div><div class="jclk"><small>Job time</small><b data-jt>${tm()}</b></div>${J.guided ? '' : '<button class="jhint" data-j="hint">Hint</button>'}</div>
       <div class="jgrid lab-${def.lab}"><div class="jstagew"><div class="jstage" id="jstage"></div></div><div class="jside"><div class="jcoach" id="jcoach"></div><div class="jmsg" role="status">${msgHtml()}</div><div class="jpanel" id="jpanel"></div></div></div>`;
-    document.body.classList.add('injob'); J.panelEl = $('jpanel'); J.lab.stage($('jstage')); draw(); if (!J.guided) J.say(J.lab.brief ? J.lab.brief() : def.brief); loop(); scrollTo(0, 0);
+    document.body.classList.add('injob'); J.panelEl = $('jpanel'); J.lab.stage($('jstage')); draw(); if (old) { try { replay(old.log); } catch (e) { console.error('job', e); } if (J && !J.over) { draw(); toast('Your job is back where you left it.'); } } else if (!J.guided) J.say(J.lab.brief ? J.lab.brief() : def.brief); loop(); scrollTo(0, 0);
   }
   const tm = () => { const m = Math.round(J.min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`; };
   const msgHtml = () => J && J.msg ? `<p class="${J.msg[1] ? 'bad' : ''}">${esc(J.msg[0])}</p>` : '';
@@ -76,11 +81,11 @@ window.APP = (() => {
     if (n[2] && J.rig) J.rig.mark(n[2]);
   }
   let raf = 0, lt = 0;
-  function loop() { cancelAnimationFrame(raf); lt = performance.now(); const f = n => { if (!J || J.over) return; raf = requestAnimationFrame(f); const dt = Math.min(.1, (n - lt) / 1000); lt = n; try { J.lab.tick(dt); } catch (e) { console.error(e); } }; raf = requestAnimationFrame(f); }
-  function leave() { if (J) { J.over = true; J.rig && J.rig.stop(); } J = null; document.body.classList.remove('injob'); $('job').innerHTML = ''; }
+  function loop() { cancelAnimationFrame(raf); lt = performance.now(); const f = n => { if (!J || J.over) return; raf = requestAnimationFrame(f); const dt = Math.min(.1, (n - lt) / 1000); lt = n; J.since += dt; try { J.lab.tick(dt); } catch (e) { console.error(e); } }; raf = requestAnimationFrame(f); }
+  function leave() { if (J) { store.set('job', null); J.over = true; J.rig && J.rig.stop(); } J = null; document.body.classList.remove('injob'); $('job').innerHTML = ''; }
 
   document.addEventListener('click', e => {
-    const j = e.target.closest('[data-j]'); if (j && J) { if (j.dataset.j === 'leave') { if (EMBED) return tell('close'); const m = J.min > 5 && !J.over; if (m && !J.sure) { J.sure = 1; toast('Tap again to leave. This job will not be scored.'); setTimeout(() => J && (J.sure = 0), 4000); return; } location.hash = 'assignments'; } if (j.dataset.j === 'hint') { J.show = true; J.hints++; coach(); setTimeout(() => $('jcoach').scrollIntoView({ block: 'nearest' }), 30); } return; }
+    const j = e.target.closest('[data-j]'); if (j && J) { if (j.dataset.j === 'leave') { if (EMBED) return tell('close'); const m = J.min > 5 && !J.over; if (m && !J.sure) { J.sure = 1; toast('Tap again to leave. This job will not be scored.'); setTimeout(() => J && (J.sure = 0), 4000); return; } location.hash = 'assignments'; } if (j.dataset.j === 'hint') { hint(); setTimeout(() => $('jcoach').scrollIntoView({ block: 'nearest' }), 30); } return; }
     const b = e.target.closest('#job [data-a]'); if (b && J && !J.over && !b.disabled) { if (J.show) J.show = false; J.lab.act(b.dataset.a, b.dataset.v); if (J && !J.over) coach(); return; }
     const m = e.target.closest('#modal [data-m]'); if (m) { const k = m.dataset.m; if (k === 'again') { closeModal(); openJob(J ? J.def : last.def); } else if (k === 'next') { closeModal(); const n = nextJob(); n ? go(n.id) : location.hash = 'assignments'; } else if (k === 'list') { closeModal(); location.hash = 'assignments'; } else if (k === 'call') { closeModal(); callout(); } else if (k === 'back') tell('close'); else ArenaX.modal(k, m); return; }
     const s = e.target.closest('[data-start]'); if (s) { exam = false; go(s.dataset.start); return; } const c = e.target.closest('[data-call]'); if (c) { callout(c.dataset.call || undefined); return; }
@@ -92,7 +97,7 @@ window.APP = (() => {
   let last = null;
   function debrief() {
     if (J.over) return; J.closing = true; const D = J.def, F = J.lab.finish(), over = J.min - D.limit / 60; if (over > 0) J.ding('late', `${Math.round(over)} minutes over the job time`, Math.min(15, Math.ceil(over / 4)), 'Walks and repairs cost the most. Decide from a reading before you move.'); if (J.hints) J.ding('hint', `${J.hints} hint${J.hints > 1 ? 's' : ''}`, Math.min(20, J.hints * 4), 'Fine while you learn. Try the next one without.');
-    const pen = Object.values(J.d); let score = Math.max(0, 100 - pen.reduce((a, p) => a + p.pts, 0)); if (!F.main) score = Math.min(score, 40); score = Math.round(score); J.over = true; J.rig && J.rig.mark(null);
+    const pen = Object.values(J.d); let score = Math.max(0, 100 - pen.reduce((a, p) => a + p.pts, 0)); if (!F.main) score = Math.min(score, 40); score = Math.round(score); J.over = true; store.set('job', null); J.rig && J.rig.mark(null);
     const col = score >= 75 ? '#3ecf6e' : score >= 50 ? '#f2c200' : '#ff6a5a', best = store.get('best', {}), prev = best[D.id], custom = !!D.call;
     if (!custom && (prev == null || score > prev)) { best[D.id] = score; store.set('best', best); }
     const lg = store.get('log', []); lg.unshift({ at: Date.now(), id: D.id, t: D.title, unit: D.unit, tag: J.w.id, site: J.w.site, score, min: Math.round(J.min), f: F.title, ok: F.main }); store.set('log', lg.slice(0, 60)); if (custom) { const st = store.get('streak', { n: 0, best: 0, tot: 0 }); st.tot++; st.n = score >= 75 ? st.n + 1 : 0; st.best = Math.max(st.best, st.n); store.set('streak', st); }
@@ -152,6 +157,6 @@ window.APP = (() => {
   }
   addEventListener('hashchange', route);
   // scores brought in with a career code count as bests here too
-  async function start() { if (EMBED) document.body.classList.add('embed'); await NET.ready; const b = store.get('best', {}); for (const [k, p] of Object.entries(await NET.personalBests(MK))) if (SCN.some(s => s.id === k) && (b[k] == null || p.score > b[k])) b[k] = p.score; store.set('best', b); route(); tell('ready'); }
+  async function start() { if (EMBED) document.body.classList.add('embed'); await NET.ready; const b = store.get('best', {}); for (const [k, p] of Object.entries(await NET.personalBests(MK))) if (SCN.some(s => s.id === k) && (b[k] == null || p.score > b[k])) b[k] = p.score; store.set('best', b); const k = store.get('job', null); if (k && k.h === location.hash && Date.now() - k.at < 2 * 864e5) pend = k; route(); tell('ready'); }
   return { start, startScn: d => { closeModal(); go(d.id); }, endRun: closeModal, toast, store, go, job: () => J, openJob };
 })();

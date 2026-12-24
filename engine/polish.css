@@ -71,3 +71,18 @@
 .bhero>div{position:relative;z-index:1;padding:14px 16px;text-shadow:0 1px 8px #000}.bhero .bc-k{color:#ffb36b!important}.bhero .bb-t{margin:0!important}
 .bhero:not(:has(img)){min-height:0}
 @media(max-width:700px){.bhero{min-height:150px}}
+/* the open shift, on every page but the board */
+.resbar[hidden],.resbar [hidden]{display:none!important}.resbar{color:#f4e9df}.resbar button[data-r=hold]{min-width:44px;padding:0 10px;background:#3a2716;box-shadow:inset 0 0 0 1px #6b4a30;color:#ffd9b8}.resbar button:last-child{flex:none}
+@media(max-width:700px){.resbar{gap:8px;padding:8px 12px}.resbar b{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.resbar small{white-space:nowrap}.resbar button{min-height:44px;padding:0 13px;font-size:15px}}
+/* messages stay clear of the clock and never catch a tap */
+.toast{pointer-events:none}
+@media(max-width:700px){body[data-view=control] .toast{top:var(--tt,calc(6px + env(safe-area-inset-top)))!important;bottom:auto!important}}
+@keyframes wait{0%{box-shadow:0 0 0 0 rgba(255,138,61,.75)}70%,100%{box-shadow:0 0 0 12px rgba(255,138,61,0)}}
+#pause.wait{background:var(--accent,#ff6a13)!important;color:#160900!important;animation:wait 1.6s ease-out 6}
+@media(prefers-reduced-motion:reduce){#pause.wait{animation:none}}
+/* a limit that is holding is not an open task */
+.scn li.hold::before{content:'● ';color:#4f9f74}
+/* titles and long notes on a drawing: whole on "Fit", hidden while a phone shows a part of it */
+@media(max-width:700px){.screen.zoomed .sch .nz{opacity:0}.scn.gd.ask:not(.open) .hint{display:none!important}body[data-view=control] .screen .panhint{top:auto!important;bottom:62px;animation-delay:2.2s}}
+.radar{max-width:340px!important}
+.mmap path.m{fill:#6b7a99}
