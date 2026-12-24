@@ -184,9 +184,9 @@ window.Board = (() => {
   const col = p => p >= 0.8 ? '#3ecf6e' : p >= 0.5 ? '#f2c200' : '#ff6a5a';
   const lim = (o, id) => {
     const M = [...String(o.f).matchAll(new RegExp(`g\\('${id}'\\)\\s*([<>])=?\\s*([-\\d.]+)`, 'g'))], hi = M.find(m => m[1] === '<'), lo = M.find(m => m[1] === '>'); if (!hi && !lo) return '';
-    return (o.k === 'keep' ? '' : '<i>goal </i>') + (hi && lo ? `${lo[2]}–${hi[2]}` : hi ? `≤ ${hi[2]}` : `≥ ${lo[2]}`).replace(/-/g, '−');
+    return (o.k === 'keep' ? '' : '<i>goal </i>') + (hi && lo && +lo[2] < +hi[2] ? `${lo[2]}–${hi[2]}` : hi ? `≤ ${hi[2]}` : `≥ ${lo[2]}`).replace(/-/g, '−');
   };
-  function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s); return `<button class="bw${bad ? ' bad' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${fixd(t.v, t.dec)}</span> ${esc(t.eu)}</b><small>${(o && lim(o, id)) || '&nbsp;'}</small></button>`; }).join(''); }
+  function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s), lm = o ? lim(o, id) : ''; return `<button class="bw${bad ? ' bad' : ''}${id.length + lm.replace(/<[^>]*>/g, '').length > 11 ? ' tight' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${fixd(t.v, t.dec)}</span> ${esc(t.eu)}</b><small>${lm || '&nbsp;'}</small></button>`; }).join(''); }
   function statusHtml(r) {
     const i = openCall(r); if (i >= 0) return `<button class="bc-go" data-sc="call" data-i="${i}"><b>Decide</b><span>${esc(r.calls[i].c.q)}</span></button>`;
     const w = r.crew.find(c => !c.done && (r.evT.length || !(r.def.events || []).length)); if (w) return `<div class="bc-crew"><b>Outside crew on the job</b><span>${esc(S().field[w.id]?.label || 'Repair')}, about ${Math.max(1, Math.ceil((w.t - S().t) / 60))} min. You hold the plant.</span></div>`;
