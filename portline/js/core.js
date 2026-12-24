@@ -208,7 +208,7 @@ window.PL = (() => {
       const r1 = bump('FIC-120', 30), r2 = bump('TIC-201', -4); settle(260); const r3 = bump('PIC-502', -1.2); settle(240); r1(); r2(); settle(200); r3(); settle(400);
     } else settle(opts.settle);
     if (opts.settle == null) { // the previous crew's moves, so the trend flags line up with the history
-      const L0 = S.t; const at = (dt, kind, text) => S.log.push({ t: dt, kind, text, who: 'night shift' });
+      const L0 = S.t; const at = (dt, kind, text) => S.log.push({ t: dt, kind, text, who: kind === 'radio' ? '' : 'night shift' });
       at(-1100, 'op', 'Night shift: FIC-120 crude transfer SP raised 30 m³/h (tank swing)');
       at(-1100, 'op', 'Night shift: TIC-201 furnace outlet SP lowered 4 °C for a lighter crude');
       at(-950, 'radio', 'Field: furnace burners checked, flames even on all cells');

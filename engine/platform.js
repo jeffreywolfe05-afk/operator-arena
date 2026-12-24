@@ -73,8 +73,8 @@ window.ArenaX = (() => {
     const res = await NET.submit(Object.assign({}, entry, { meta: undefined })).catch(e => (console.error(e), null));
     const mb = $('modalBody'); if (!res || !mb || !$('modal').classList.contains('on')) { emit('result', { entry, res }); return; }
     const box = document.createElement('div'); box.className = 'xres';
-    box.innerHTML = `<div title="100 minus trips, critical alarms and alarm floods"><small>${SHOP ? 'Safe work' : 'Safety score'}</small><b>${entry.safety}<em>/100</em></b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div><div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
-    const sc = mb.querySelector('.grade') || mb.querySelector('.score'); if (sc) sc.after(box); else mb.prepend(box);
+    box.innerHTML = `<div title="100 minus trips, critical alarms and alarm floods"><small>${SHOP ? 'Safe work' : 'Safety score'}</small><b>${entry.safety}<em>/100</em></b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div>${entry.score >= 65 || (res.prevBest || 0) >= 65 ? `<div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>` : '<div><small>To pass</small><b>65</b></div>'}${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
+    const sc = mb.querySelector('.grade') || mb.querySelector('.score'); if (sc) (sc.className === 'grade' && sc.nextElementSibling && sc.nextElementSibling.tagName === 'P' ? sc.nextElementSibling : sc).after(box); else mb.prepend(box);
     RT.lastBox = box.cloneNode(true);
     emit('result', { entry, res });
   });

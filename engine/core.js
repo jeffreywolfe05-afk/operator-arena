@@ -251,7 +251,7 @@ window.PL = (() => {
       const undo = [];
       for (const st of HIS.steps) { if (st.bump) undo.push(bump(st.bump[0], st.bump[1])); if (st.undo) undo.splice(0).forEach(f => f()); settle(st.wait || 200); }
       undo.forEach(f => f()); settle(300);
-      for (const [t, kind, text] of HIS.log) S.log.push({ t, kind, text, who: 'night shift' });
+      for (const [t, kind, text] of HIS.log) S.log.push({ t, kind, text, who: kind === 'radio' ? '' : 'night shift' });
     } else settle(opts.settle == null ? 900 : opts.settle);
     S.t = 0; // history recorded while settling stays, so trends open full (it shows as negative time)
     emit('reset');

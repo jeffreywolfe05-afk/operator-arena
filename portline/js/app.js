@@ -56,11 +56,17 @@
     const s = S();
     return [[PL.UNITS.length, 'connected plants'], [Object.keys(s.tags).length, 'live process tags'], [Object.keys(s.ctl).length, 'PID control loops'], [Object.keys(s.pmp).length, 'pumps, compressors and drives'], [Object.keys(s.vlv).length, 'valves'], [Object.keys(s.field).length, 'field jobs for the crew'], [PL.UNITS.reduce((a, u) => a + u.faults.length, 0), 'faults that can strike'], [SCN.length, 'scored assignments'], [LIB.length, 'library entries']];
   }
+  function heroShift() { // the phone's opening picture also starts the next shift
+    const gl = $('heroGl'), best = store.get('best') || {}, ok = s => (best[s.id] || 0) >= 65, s = SCN.find(q => q.steps && !ok(q)) || SCN.find(q => !ok(q)); let b = gl.querySelector('.herofs'); if (!s) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'herocta herofs'; gl.appendChild(b); }
+    b.textContent = SCN.some(ok) ? 'Next shift' : 'Start first shift'; b.setAttribute('aria-label', `${b.textContent}: ${s.title}`); b.onclick = () => startScn(s);
+  }
   function renderHome() {
     const c = counts();
     $('heroStats').innerHTML = [c[0], c[1], c[2], [c[7][0], 'assignments']].map(([n, l]) => `<div><b>${n}</b>${l}</div>`).join('');
     $('homeMods').innerHTML = c.filter((_, i) => i > 2 && i !== 7).map(([n, l]) => `<div><b>${n}</b>${l}</div>`).join('');
     $('homeUnits').innerHTML = PL.UNITS.map(u => `<article class="ucard" style="--h:${u.hue}"><div class="top"><img src="${pic(u.id)}" alt="" loading="lazy" draggable="false"><h3><i></i>${u.name}</h3></div><div class="body"><p>${u.blurb}</p><div class="chips">${u.kpis.slice(0, 4).map(k => `<span class="chip">${k}</span>`).join('')}</div><a class="go" href="#control" data-unit="${u.id}"><button class="blue" tabindex="-1">Open ${esc(u.name)} ›</button></a></div></article>`).join('') + `<article class="ucard uall" style="--h:#ff8a3d"><div class="top"><img src="${pic('siten')}" alt="" loading="lazy" draggable="false"><h3><i></i>The whole site at once</h3></div><div class="body"><p>All seven plants on one overview board: key values, alarms and trips side by side, with field tasks and the radio log. Switch to 3D to walk the live harbour model.</p><div class="chips"><span class="chip">7 plants</span><span class="chip">${Object.keys(S().tags).length} tags</span><span class="chip">3D model</span></div><a class="go" href="#control"><button class="pri" tabindex="-1">Open the site overview ›</button></a></div></article>`;
+    heroShift();
     $('homeUnits').querySelectorAll('[data-mv]').forEach(n => { const tv = n.querySelector('.tv'); if (tv) tv.textContent = fmtv(n.dataset.mv); });
     $('homeUnits').querySelectorAll('[data-mc]').forEach(n => { const c = S().ctl[n.dataset.mc], t = S().tags[c.pv]; const q = k => n.querySelector(k); if (q('.cm')) q('.cm').textContent = c.mode; if (q('.cpv')) q('.cpv').textContent = `PV ${fixd(t.v, t.dec)} ${t.eu}`; if (q('.csp')) q('.csp').textContent = `SP ${c.sp.toFixed(t.dec)}  OP ${c.op.toFixed(0)}%`; });
     $('homeUnits').querySelectorAll('[data-mlvl]').forEach(n => { const v = PL.clamp(PL.get(n.dataset.mlvl), 0, 100), h = +n.dataset.h, y = +n.dataset.y; const hh = (h - 4) * v / 100; n.setAttribute('height', hh); n.setAttribute('y', y + h - 2 - hh); });
@@ -178,7 +184,7 @@
       Scene3D.mount(sc, { unit: UI.unit === 'ov' ? null : UI.unit, onPick: id => { const q = S().eq[id]; if (q.unit && q.unit !== UI.unit) { UI.unit = q.unit; store.set('unit', q.unit); UI.pens = PL.U[q.unit].pens.slice(); renderPens(); renderCrew(); updTabs(); Scene3D.flyTo(q.unit); } select({ k: 'eq', id }); } });
     } else if (UI.unit === 'ov') {
       const SUM = [['FI-120', 'Crude to refinery'], ['PI-502', 'Steam header'], ['JI-510', 'Grid import'], ['FI-FLR', 'Flare flow']];
-      sc.innerHTML = `<div class="ov2"><div class="ovsum">${SUM.filter(([k]) => S().tags[k]).map(([k, l]) => `<div data-sum="${k}"><small>${l}</small><b><span></span><em>${S().tags[k].eu}</em></b></div>`).join('')}<div data-sum="alm"><small>Active alarms</small><b><span></span></b></div><div data-sum="trip"><small>Trips this shift</small><b><span></span></b></div></div>
+      sc.innerHTML = `<div class="ov2"><div class="ovsum">${SUM.filter(([k]) => S().tags[k]).map(([k, l]) => `<div data-sum="${k}"><small>${l}</small><b><span></span><em>${S().tags[k].eu}</em></b></div>`).join('')}<div data-sum="alm"><small>Active alarms</small><b><span></span></b></div><div data-sum="trip"><small>Trips this shift</small><b><span></span></b></div></div>${window.SiteFlow ? SiteFlow.html() : ''}
       <div class="ovgrid">${PL.UNITS.map(u => { const k0 = u.kpis[0], t0 = S().tags[k0]; return `<div class="ovc" role="button" tabindex="0" data-u="${u.id}" style="--h:${u.hue}" aria-label="Open ${esc(u.name)}"><header><span class="code">${esc(u.short)}</span><h5>${esc(u.name)}</h5><span class="st" data-oa="${u.id}">Normal</span></header>
         <div class="ovh"><div><small><i class="ovk">${k0.replace(/-/g, '\u2011')} · </i>${esc(shortName(k0) || t0.desc).replace(/-/g, '\u2011')}</small><b><span data-ovh="${k0}"></span><em>${t0.eu}</em></b></div><div data-ovs="${k0}"></div></div>
         <div class="ind-list">${u.kpis.slice(1).map(k => { const t = S().tags[k]; return `<div class="ind" data-ind="${k}"><span title="${esc(t.desc)}"><code>${k}</code>${esc(shortName(k) || t.desc)}</span><span class="v" data-ov="${k}"></span><div class="mai" data-mai="${k}">${t.alm && t.alm.l != null && t.alm.h != null ? `<span class="nb" style="left:${(t.alm.l - t.lo) / (t.hi - t.lo) * 100}%;width:${(t.alm.h - t.alm.l) / (t.hi - t.lo) * 100}%"></span>` : ''}<span class="pt"></span></div></div>`; }).join('')}</div></div>`; }).join('')}<button class="ov3d" data-ov3d><img src="${pic('site')}" alt=""><span>Walk the site in 3D ›</span></button></div></div>`;
@@ -203,7 +209,7 @@
   function updScreen(sc = $('screen'), unit = UI.unit, view = UI.view) { // also draws the small unit screens that are pinned to the bottom
     if (!sc || view === '3d') return;
     if (unit === 'ov') {
-      const X = S();
+      const X = S(); if (window.SiteFlow) SiteFlow.upd(sc);
       sc.querySelectorAll('[data-ov]').forEach(n => n.textContent = fmtv(n.dataset.ov));
       sc.querySelectorAll('[data-ovh]').forEach(n => { const t = X.tags[n.dataset.ovh]; n.textContent = fixd(t.v, t.dec); });
       sc.querySelectorAll('[data-mai]').forEach(n => { const t = X.tags[n.dataset.mai]; n.querySelector('.pt').style.left = PL.clamp((t.v - t.lo) / (t.hi - t.lo) * 100, 0, 100) + '%'; const a = almState(t.id); n.className = 'mai' + (a ? ' a' + a : ''); n.parentNode.className = 'ind' + (a ? ' a' + a : ''); });
@@ -539,10 +545,11 @@
     document.dispatchEvent(new CustomEvent('arena:result', { detail: { def: d, score, pen, st: r.st.slice(), t: s.t, stats: G.stats, hint: !!r.hint, prevBest, mainFail: G.mainFail, repeat: !!r.sent, cats: G.cats, calls: [G.first, G.nCalls] } })); r.sent = true;
   }
   const replaySvg = d => Board.replayHtml(d, d.unit && PL.U[d.unit] ? PL.U[d.unit].pens : OVPENS); // drawn in board.js
-  function zCorner() { // sideways: the map and zoom buttons take the corner with the fewest readings under them
-    const sc = $('screen'), z = sc.querySelector('.zctl'), sv = sc.querySelector('svg.sch'); if (!z || !sv || !LS()) return; delete z.dataset.at;
+  function zCorner(sm) { // sideways: the map and zoom buttons take the corner with the fewest readings under them
+    const sc = $('screen'), z = sc.querySelector('.zctl'), sv = sc.querySelector('svg.sch'); if (!z || !sv || !LS()) return; delete z.dataset.at; z.classList.toggle('sm', !!sm);
     const S0 = sc.getBoundingClientRect(), b = z.getBoundingClientRect(), T = [...sv.querySelectorAll('[data-id]')].map(e => e.getBoundingClientRect()).filter(q => q.width > 8 && q.width < S0.width * 0.5); let best = null;
     for (const c of ['bl', 'br', 'tl', 'tr']) { const x = c[1] === 'l' ? S0.left + 8 : S0.right - 8 - b.width, y = c[0] === 'b' ? S0.bottom - 8 - b.height : S0.top + 8, n = T.filter(q => q.right > x && q.left < x + b.width && q.bottom > y && q.top < y + b.height).length; if (!best || n < best.n) best = { c, n }; }
+    if (best.n && !sm) return zCorner(true); // no free corner: without the small map it is half as wide
     if (best.c !== 'bl') z.dataset.at = best.c;
   }
   function focusTag(txt, quiet) { // quiet: bring it into view without pointing at it
@@ -773,12 +780,13 @@
     const here = c => LIB.filter(l => l.c === c && onSite(l)).length, cats = ['All', ...[...new Set(LIB.map(l => l.c))].sort((a, b) => here(b) - here(a))]; // what this plant has most of comes first
     const sq = $('libq').value.trim().toLowerCase(), scoped = LIB.filter(l => (lwhere === 'all' || (lwhere === 'site') === onSite(l)) && (!sq || inText(l, sq)));
     $('libcat').innerHTML = cats.map(c => { const n = c === 'All' ? scoped.length : scoped.filter(l => l.c === c).length; return sq && !n && lcat !== c ? '' : `<button data-c="${c}" aria-pressed="${lcat === c}"${n ? '' : ' class="zero"'}>${c}<i>${n}</i></button>`; }).join('');
+    requestAnimationFrame(() => { const c = $('libcat'); c.classList.toggle('fits', c.scrollWidth <= c.clientWidth + 2); });
     { const ab = $('libcat').querySelector('[aria-pressed=true]'); if (ab && lcat !== 'All') requestAnimationFrame(() => { const c = $('libcat'); c.scrollLeft = ab.offsetLeft - c.offsetLeft - 20; }); }
     $('libwhere').querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === lwhere));
     const lq = $('libq').value.trim().toLowerCase(), hit = l => { const n = l.n.toLowerCase(), i = lq ? n.search(new RegExp('\\b' + lq.replace(/[^\w ]/g, '.'))) : -1; return i < 0 ? 9 : 3 - (n.endsWith(lq) || n.endsWith(lq + 's') ? 2 : 0) - (i === 0 ? 1 : 0); };
     const items = libItems().sort((a, b) => hit(a) - hit(b) || !!onSite(b) - !!onSite(a) || cats.indexOf(a.c) - cats.indexOf(b.c)), mod = items.filter(isModel), ref = items.filter(l => !isModel(l));
     MV.list = mod.map(l => LIB.indexOf(l));
-    $('libsum').innerHTML = `Showing <b>${items.length}</b> of ${LIB.length} entries · ${mod.length ? `<b>${mod.length}</b> interactive 3D model${mod.length === 1 ? '' : 's'}` : `<b>${items.filter(l => Models.has(l)).length}</b> open on a 3D model`}`;
+    $('libsum').innerHTML = `Showing <b>${items.length}</b> of ${LIB.length} entries${items.length ? ' · ' : ''}${mod.length ? `<b>${mod.length}</b> interactive 3D model${mod.length === 1 ? '' : 's'}` : items.length ? `<b>${items.filter(l => Models.has(l)).length}</b> with a 3D model` : ''}`;
     const tile = l => { const i = LIB.indexOf(l); return `<button class="ltile" data-m3="${i}" aria-label="Explore ${esc(l.n)} in 3D"><span class="thumb3">${sym(l.s)}</span><span class="ltb"><small>${l.c}</small><b>${l.n}</b><span class="lts">${l.sum}</span><span class="ltf">${onSite(l) ? `<em class="on">On site · ${siteUnits(l)}</em>` : '<em>Wider industry</em>'}<i>Explore in 3D ›</i></span></span></button>`; };
     const card = l => `<article class="lcard${l.ce ? ' wide' : ''}">${Models.has(l) ? `<div class="thumb3" data-m3="${LIB.indexOf(l)}" title="Explore in 3D">${sym(l.s)}</div>` : sym(l.s)}<div><div class="cat">${l.c}</div><h3>${l.n}</h3><p>${l.sum}</p>${Models.has(l) ? `<button class="m3" data-m3="${LIB.indexOf(l)}">Open the 3D model ›</button>` : ''}</div>${l.steps ? `<ol class="sop">${l.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${l.ce ? `<div class="scroll"><table class="ce"><tr><th>Unit</th><th>Cause (initiator)</th><th>Trip value</th><th>Effect</th></tr>${l.ce.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')}</table></div>` : ''}<details class="ldet"${!PH() ? ' open' : ''}><summary>How it works · what to watch · what goes wrong</summary><dl><dt>How it works</dt><dd>${l.how}</dd><dt>What the operator watches</dt><dd>${l.watch}</dd><dt>What goes wrong</dt><dd>${l.wrong}</dd></dl></details><div class="where">${!(l.at && l.at.length) ? '<span class="note">Not on this site\'s units: a reference item for the wider process industry.</span>' : ''}${(l.at || []).map(([u, k, id]) => `<button data-lu="${u}" data-lk="${k}" data-li="${id}">${k === 'ov' ? 'Site overview' : k === 'u' ? (PL.U[u]?.short || u) + ' unit' : (PL.U[u]?.short || '') + ' ' + (S().eq[id]?.label || id)}</button>`).join('')}</div></article>`;
     $('lib').innerHTML = (mod.length ? `<div class="lgrid">${mod.map(tile).join('')}</div>` : '') + (ref.length ? `<h3 class="lsec">Concepts, procedures and reference</h3><p class="note lsecn">Control ideas and procedures that live on one of the models above. Open one to see it on its machine.</p><div class="lib">${ref.map(card).join('')}</div>` : '') || '<p class="note">Nothing matches that search. Try a broader word, or pick All.</p>';
@@ -871,6 +879,7 @@
 
   // ---------- boot ----------
   renderHome(); renderTabs(); setUnit(UI.unit); renderFP(true); renderCrew(); renderAlarms(); renderScn();
+  addEventListener('hashchange', heroShift);
   route();
   requestAnimationFrame(loop);
 }
