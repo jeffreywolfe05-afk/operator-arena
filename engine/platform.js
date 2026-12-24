@@ -140,6 +140,20 @@ window.ArenaX = (() => {
     emit('assign');
   });
 
+  // ---------- dialogs: while one is open the page behind is out of reach of Tab, and focus goes back where it came from ----------
+  function trap() {
+    const D = [$('modal'), $('mv')].filter(Boolean), open = e => e.id === 'mv' ? !e.hidden : e.classList.contains('on'); let last = null, was = null;
+    addEventListener('focusin', e => { if (!D.some(d => d.contains(e.target))) last = e.target; });
+    const sync = () => {
+      const top = D.find(open) || null; if (top === was) return; const from = was; was = top;
+      for (const e of document.body.children) if (e !== top && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName) && e.id !== 'toast') e.inert = !!top;
+      if (top) { top.inert = false; if (!top.contains(document.activeElement)) { const b = top.firstElementChild; if (b) { if (!b.hasAttribute('tabindex')) b.setAttribute('tabindex', '-1'); b.focus({ preventScroll: true }); } } }
+      else if (from && last && last.isConnected && last.getClientRects().length) last.focus({ preventScroll: true });
+    };
+    const ob = new MutationObserver(sync); for (const d of D) ob.observe(d, { attributes: true, attributeFilter: ['class', 'hidden'] }); sync();
+  }
+  addEventListener('DOMContentLoaded', trap);
+  if (document.readyState !== 'loading') setTimeout(trap, 0);
   addEventListener('DOMContentLoaded', buildMenu);
   if (document.readyState !== 'loading') setTimeout(buildMenu, 0);
   return { views, modal: (m, b) => { if (modals[m]) modals[m](b); }, modals, on, emit, view, esc, MAP, mapName, SHOP, scns, unitName, fmtT, fmtD, RT, safetyOf, customList };

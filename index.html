@@ -85,7 +85,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 :focus-visible{outline:3px solid #9fdcf7;outline-offset:2px}
 .facts{border-block:1px solid var(--line);background:var(--bg2)}.facts .wrap{display:flex;justify-content:space-between;gap:12px 28px;flex-wrap:wrap;padding-block:18px}.facts div div{color:var(--mute);font-size:15px;display:flex;align-items:baseline;gap:8px}.facts b{font:600 24px/1 var(--mono);color:#fff}
 .mhead{padding-top:58px}.mhead h3,.band h3{font-size:clamp(28px,3.8vw,42px);font-stretch:85%;font-weight:850;margin:0 0 8px;line-height:1.08}
-.show{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:26px;margin-top:28px;align-items:start}
+.crow small{line-height:1.3;display:block}.show{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:26px;margin-top:28px;align-items:start}
 .stabs{display:grid;gap:8px}.stabs button{all:unset;box-sizing:border-box;cursor:pointer;padding:14px 16px;border-radius:12px;border:1px solid transparent;border-left:3px solid var(--line);transition:background .2s}.stabs button:hover{background:#ffffff08}.stabs b{display:block;font-size:18px;color:#c3cfe2}.stabs span{display:none;color:#c3cfe2;font-size:15px;margin-top:4px}
 .stabs [aria-selected=true]{background:var(--card);border-color:var(--line);border-left-color:var(--org)}.stabs [aria-selected=true] b{color:#fff}.stabs [aria-selected=true] span{display:block}
 .sfigs figure{margin:0;border:1px solid #2c3d60;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px -30px #000;background:#0b1424;aspect-ratio:16/10}.sfigs img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
@@ -111,6 +111,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .crow{grid-template-columns:54px minmax(0,1fr) 40px;gap:12px;padding:9px 14px}.crow img{width:54px;height:38px}.crow .bar{grid-column:2/4;margin-top:-6px;flex-wrap:nowrap;align-items:center}.crow .bar small{flex:none;margin-left:6px;font-size:12px}
 }
 header nav a.cta{color:#06101c;background:#fff;font-weight:700}
+@media (max-height:520px) and (min-width:600px) and (max-width:1000px){ /* phone on its side */
+.hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"txt view" "sel view" "res res" "pick pick";column-gap:16px}.htxt{padding:12px 0 0}.hero h1{font-size:34px}.hsel{margin:12px 0 0;padding-left:12px}.hsel h2{font-size:24px}.hsel p{min-height:0;margin-bottom:10px}
+.hview{height:calc(100dvh - 74px);min-height:220px;margin:0 -16px 0 0}.hpick{margin-top:10px}
+}
 </style>
 </head>
 <body>
@@ -145,7 +149,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <p class="wide">A busy harbour with seven connected plants. Crude comes off the tanker, is distilled, the sour water and off-gas are treated, the boiler makes steam and power for everyone, and every drop of water leaves through treatment.</p>
       <p class="slim">Crude comes off the tanker and seven connected plants turn it into fuel, steam and clean water.</p>
       <div class="units"><span>Tank terminal</span><span>Crude unit</span><span>Sour water</span><span>Gas treating</span><span>Steam &amp; power</span><span>Water treatment</span><span>Oil regeneration</span></div>
-      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="portline-scn">20</b><i>assignments</i></div><div><b>51</b><i>models</i></div><div><b data-n="portline-done">0</b><i>completed</i></div></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="portline-scn">20</b><i>assignments</i></div><div><b>52</b><i>models</i></div><div><b data-n="portline-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Start here · guided shifts available</span><span class="btn">Enter Portline ›</span></div>
     </div>
   </a>
@@ -156,7 +160,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <p class="wide">Pipeline gas in, LNG carriers out. Clean and dry the gas, cool it to −162 °C in the main cryogenic exchanger, keep the refrigerant compressors out of surge, manage boil-off in the tanks and load a 174 000 m³ carrier on time.</p>
       <p class="slim">Clean the gas, chill it to −162 °C, keep the compressors out of surge and load the ship.</p>
       <div class="units"><span>Inlet &amp; slug catcher</span><span>Acid gas &amp; drying</span><span>Liquefaction</span><span>Refrigerant compressors</span><span>LNG storage</span><span>Jetty &amp; loading</span><span>Power &amp; utilities</span></div>
-      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="lng-scn">26</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="lng-done">0</b><i>completed</i></div></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="lng-scn">26</b><i>assignments</i></div><div><b>67</b><i>models</i></div><div><b data-n="lng-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Harder · cryogenic, fast trips</span><span class="btn">Enter Kestrel Bay ›</span></div>
     </div>
   </a>
@@ -167,7 +171,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <p class="wide">Make 1,500 tonnes of ammonia a day. Reform methane with steam at 800 °C, add air for nitrogen, strip out the CO₂, compress to 150 bar and push the synthesis loop to equilibrium, then load a refrigerated gas carrier.</p>
       <p class="slim">Steam, air and natural gas in, 1,500 tonnes of cold ammonia a day out, and a gas carrier to load.</p>
       <div class="units"><span>Desulphurisation</span><span>Reformers</span><span>Shift &amp; CO₂ removal</span><span>Syngas compressor</span><span>Synthesis loop</span><span>Storage &amp; ship</span><span>Steam system</span></div>
-      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="nh3-scn">20</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="nh3-done">0</b><i>completed</i></div></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="nh3-scn">20</b><i>assignments</i></div><div><b>67</b><i>models</i></div><div><b data-n="nh3-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Deep chemistry · equilibrium reactors</span><span class="btn">Enter Northgate ›</span></div>
     </div>
   </a>
@@ -178,7 +182,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <p class="wide">Mix pure oxygen into ethylene one step from the flammable limit, hold a boiling-water reactor away from runaway, remove CO₂, wash out the EO and turn it into polyester-grade glycol under vacuum.</p>
       <p class="slim">Oxygen into ethylene one step from the flammable limit, and a reactor that wants to run away.</p>
       <div class="units"><span>Oxygen mixing</span><span>EO reactor</span><span>Cycle gas &amp; CO₂</span><span>EO recovery</span><span>Glycol reactor</span><span>Evaporation &amp; MEG column</span><span>Utilities &amp; EO storage</span></div>
-      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="chem-scn">20</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="chem-done">0</b><i>completed</i></div></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="chem-scn">20</b><i>assignments</i></div><div><b>67</b><i>models</i></div><div><b data-n="chem-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Hardest · flammability and runaway</span><span class="btn">Enter Halden ›</span></div>
     </div>
   </a>
@@ -189,7 +193,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <p class="wide">Follow the wind and the sun with 200 MW of PEM and alkaline electrolysers, keep hydrogen out of the oxygen, purify, compress and store the gas, fill tube trailers and help the grid when frequency drops.</p>
       <p class="slim">200 MW of electrolysers that follow the wind and the sun, with trailers to fill and a grid to help.</p>
       <div class="units"><span>Renewables &amp; grid</span><span>PEM electrolyser</span><span>Alkaline electrolyser</span><span>Purification</span><span>Compression</span><span>Storage &amp; dispatch</span><span>Water &amp; cooling</span></div>
-      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="h2-scn">19</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="h2-done">0</b><i>completed</i></div></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="h2-scn">19</b><i>assignments</i></div><div><b>67</b><i>models</i></div><div><b data-n="h2-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Modern energy · fast power swings</span><span class="btn">Enter Saltmarsh ›</span></div>
     </div>
   </a>
@@ -200,7 +204,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
       <p class="wide">A platform in 140 m of water, 200 km from shore. Drill a new well with the top drive and mud pumps, catch a gas kick in the pits, shut in the blowout preventer and kill the well through the choke while six producing wells, the separator, the compressor and the export pumps keep running.</p>
       <p class="slim">Drill, catch the kick in the pits, shut in and kill the well while six other wells keep producing.</p>
       <div class="units"><span>Drill floor &amp; derrick</span><span>Mud pumps &amp; pits</span><span>BOP &amp; choke</span><span>Wells &amp; separation</span><span>Gas compression</span><span>Oil export</span><span>Power &amp; weather</span></div>
-      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="off-scn">16</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="off-done">0</b><i>completed</i></div></div>
+      <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="off-scn">16</b><i>assignments</i></div><div><b>67</b><i>models</i></div><div><b data-n="off-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Well control · kicks and kills</span><span class="btn">Enter Skerry Deep ›</span></div>
     </div>
   </a>

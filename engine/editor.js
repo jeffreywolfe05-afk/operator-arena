@@ -103,7 +103,7 @@
     sp.o = [...f.querySelectorAll('#eO .erow')].map(r => { const t = r.querySelector('.e-ot').value, tag = r.querySelector('.e-tag')?.value || '', a = r.querySelector('.e-a'), b = r.querySelector('.e-b'); return t === 'notrip' ? ['notrip'] : t === 'noalm' ? ['noalm', tag] : t === 'band' ? ['band', tag, a && a.value !== '' ? +a.value : NaN, b && b.value !== '' ? +b.value : NaN] : ['reach', tag, r.querySelector('.e-op')?.value || '>=', b && b.value !== '' ? +b.value : NaN]; });
     delete sp.id; return (E = sp);
   }
-  function suggest(o) { const t = PL.S.tags[o[1]]; if (!t) return o; const v = t.v, span = (t.hi - t.lo) || 1, r = x => +x.toFixed(Math.max(0, t.dec)); if (o[0] === 'band') { o[2] = r(t.alm && t.alm.l != null ? t.alm.l : v - span * 0.08); o[3] = r(t.alm && t.alm.h != null ? t.alm.h : v + span * 0.08); } if (o[0] === 'reach') { o[2] = '>='; o[3] = r(v + span * 0.05); } return o; }
+  function suggest(o) { const t = PL.S.tags[o[1]]; if (!t) return o; const v = t.v, span = (t.hi - t.lo) || 1, r = x => +x.toFixed(Math.max(0, t.dec)); if (o[0] === 'band') { o[2] = r(t.alm && t.alm.l != null ? t.alm.l : Math.max(t.lo, v - span * 0.08)); o[3] = r(t.alm && t.alm.h != null ? t.alm.h : Math.min(t.hi, v + span * 0.08)); } if (o[0] === 'reach') { o[2] = '>='; o[3] = r(v + span * 0.05); } return o; }
   const err = m => { const e = $('eErr'); if (e) e.textContent = m; };
   async function saveSpec(sp) { const list = await X.customList(); sp.id = editingId || idOf(sp); const i = list.findIndex(s => s.id === sp.id || s.id === editingId); if (i >= 0) list[i] = sp; else list.unshift(sp); await NET.kvPut(KEY, list.slice(0, 40)); editingId = sp.id; return sp; }
   function play(sp) { const def = compile(sp); APP.startScn(def); }

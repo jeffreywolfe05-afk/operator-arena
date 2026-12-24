@@ -1134,6 +1134,27 @@ window.CONTENT = (() => {
     "wrong": "A rising blanket washes solids out with the effluent."
    },
    {
+    "n": "Pressure transmitter",
+    "c": "Instruments",
+    "s": "val",
+    "sum": "Turns a pressure, a level or a flow into the number on your screen.",
+    "how": "The process pushes on a thin diaphragm, a sealed capsule measures the push, and the electronics send it on as a 4 to 20 mA signal with digital data on top. The same instrument measures level as the weight of the liquid, and flow as the pressure drop over an orifice.",
+    "watch": "A value that is flat to the last digit, or stuck at 0 or 100 %. A live process always moves a little.",
+    "wrong": "Plugged or frozen impulse lines, a manifold valve left closed, the wrong range, water in the housing.",
+    "at": [
+     [
+      "inl",
+      "tag",
+      "LI-102"
+     ],
+     [
+      "utl",
+      "tag",
+      "PI-704"
+     ]
+    ]
+   },
+   {
     "n": "Online analyser",
     "c": "Instruments",
     "s": "val",
