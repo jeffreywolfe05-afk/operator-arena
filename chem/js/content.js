@@ -140,6 +140,30 @@ window.CONTENT = (() => {
   ];
   return { SCN, LIB: (window.CONTENT && window.CONTENT.LIB || []).map(l => Object.assign({}, l, { at: [] })) };
 })();
+// The trips and procedures of this site, for the reference section of the library (engine/content2.js puts them in place of the generic ones).
+window.MAP_REF = {
+  name: "Halden", pump: "boiler feedwater pump P-207B", share: "eight different causes all end in the same action, oxygen shut",
+  ce: [
+    ["MIX", "Flammability margin XI-109 (2 out of 3 analysers)", "≤ 0.3 %", "Reactor trip: close oxygen valve XV-102, FIC-102 to MAN 0 %"],
+    ["MIX", "Local oxygen AI-104 above the limit XI-108", "4 s", "Flashback alarm and reactor trip"],
+    ["RX", "Catalyst hot spot TI-202", "≥ 290 °C", "Reactor trip"],
+    ["RX", "Steam drum level LI-206", "≤ 12 %", "Reactor trip (loss of cooling)"],
+    ["CYC", "Cycle gas flow FI-301 (K-301 lost)", "< 700 t/h", "Reactor trip"],
+    ["CYC", "K-301 surge margin XI-302", "< 12 %", "Anti-surge valve FV-302 opens (UIC-302)"],
+    ["CYC", "K-301 start", "Oxygen not isolated, or loop below 12 barg", "Start refused"],
+    ["GLY", "Reactor feed flow FI-501", "< 5 t/h", "Steam valve FV-502 limited to 35 %"],
+    ["DST", "MEG column pressure PI-605", "> 300 mbar", "Shut reboiler steam FV-606, FIC-606 to MAN 0 %"],
+    ["DST", "MEG column bottom TI-609", "> 192 °C", "Shut reboiler steam FV-606, FIC-606 to MAN 0 %"],
+    ["UTL", "Package boiler B-701 flame failure", "Flame lost", "Fuel shut, PIC-701 to MAN 0 %; two-minute purge before relight"],
+    ["All", "Duty pump trips (standby in AUTO)", "Trip", "Standby pump auto-starts"],
+  ],
+  sop: [
+    { n: "Procedure: restart the EO reactor after a trip", u: "rx", sum: "Letting the oxygen back in without a hot spot or a flammable loop.", how: "The loop keeps circulating after a trip, because the cycle gas and the steam drum are what cool the catalyst. The oxygen comes back last and slowly.", watch: "Hot spot TI-202, flammability margin XI-109.", wrong: "Opening the oxygen in one big step.", steps: ["Recycle compressor K-301 running and cycle gas FI-301 above 800 t/h.", "Hot spot TI-202 below 270 °C, steam drum LI-206 above 25 %.", "Flammability margin XI-109 above 1 %.", "FIC-102 in MAN at 0 %, then “Reset reactor trip” on MX-101 or R-201.", "Raise the oxygen by about 2 t/h a minute and wait for TI-202 after every step.", "FIC-102 to AUTO, and set its target again."] },
+    { n: "Procedure: relight the package boiler", u: "utl", sum: "Getting half of the site steam back after a flame failure.", how: "The purge blows unburnt gas out of the furnace. After that the boiler lights at low fire and the board brings it up by hand.", watch: "MP steam header PI-701.", wrong: "AUTO at once: the controller sees a large error and goes to full fire on a cold furnace.", steps: ["Shed the big, patient steam users first: the evaporators on FIC-601.", "Have the flame scanner checked.", "On B-701 press “Purge and relight boiler”. The purge takes two minutes.", "Raise PIC-701 in MAN in steps until PI-701 turns.", "AUTO near the setpoint. Then give the users their steam back one by one."] },
+    { n: "Procedure: unload a column that floods", u: "eor", sum: "Bringing vapour and product down together.", how: "Vapour rate sets the flooding. The product draw has to follow it, or the purity goes.", watch: "Percent of flood XI-415, pressure drop PDI-411, purity AI-410.", wrong: "More steam to push the liquid down. More vapour is what floods it.", steps: ["Compare XI-415 and PDI-411 with the loads. Rising at a constant load means the trays are losing capacity.", "Lower the steam FIC-414 by about 1 t/h.", "Lower the product FIC-412 by about 1.5 t/h with it.", "Wait five minutes and look at AI-410 before the next step.", "Once the trays are clean, load back in the same steps, steam first."] },
+    { n: "Procedure: bring the MEG column back after losing vacuum", u: "dst", sum: "Restoring the vacuum before the heat.", how: "The interlock shuts the reboiler steam when the vacuum is lost or the bottom gets too hot. It releases by itself below 180 mbar and 180 °C, but the steam stays off until you bring it back.", watch: "Pressure PI-605, bottom temperature TI-609.", wrong: "Hot glycol breaks down into aldehydes, and the UV quality is gone for hours.", steps: ["Find out why the vacuum went: ejector steam, cooling water or a leak.", "Wait for PI-605 below 180 mbar. The interlock clears.", "Bring the steam back on FIC-606 in MAN, a third at first.", "Check that a reflux pump is running before the next step.", "AUTO near the normal rate, and watch the UV XI-608."] },
+  ],
+};
 window.MAP_LIB_AT = LIB => {
   const AT = { 'Pressure safety valve': ['rx', 'utl'], 'Gate valve': ['mix'], 'Check valve': ['rx', 'gly'], 'Orifice flow meter': ['mix'], 'Knock-out drum': ['cyc'], 'Centrifugal compressor': ['cyc'], 'Shell-and-tube heat exchanger': ['gly', 'eor'], 'Distillation column': ['eor', 'dst'], 'Centrifugal pump': ['eor', 'rx'], 'Steam ejector': ['dst'], 'Flare': ['utl'], 'Package boiler': ['utl'] };
   for (const l of LIB) { const k = Object.keys(AT).find(n => l.n && l.n.toLowerCase().includes(n.toLowerCase())); l.at = k ? AT[k].map(u => [u, 'u', '']) : []; }

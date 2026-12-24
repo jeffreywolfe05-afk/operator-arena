@@ -19,7 +19,8 @@
   const dry = o => sum(o) - (o.H2O || 0) - (o.NH3 || 0);
   const ncp = o => Object.entries(o).reduce((a, [k, v]) => a + v * (X.CP[k] || 30), 0); // kJ/h·K for kmol/h
   const nh3Psat = tC => Math.pow(10, 4.4854 - 926.132 / (tC + 273.15 - 32.98)); // bar, NIST Antoine
-  const frontTrip = (S, why) => { const u = S.u.ref; if (u.trip) return; u.trip = why; S.vlv['FV-204'].force = 0; S.vlv['FV-101'].force = 0; S.vlv['FV-207'].force = 0; PL.raise('REF.TRIP', 'Front-end trip: ' + why, 1, { unit: 'ref', trip: true }); PL.log('sys', 'Front-end trip: ' + why + '. Feed, fuel and process air closed.'); };
+  // front-end trip: gas, fuel and air shut at once; process steam stays on at a fixed opening, because it sweeps and cools the tubes
+  const frontTrip = (S, why) => { const u = S.u.ref; if (u.trip) return; u.trip = why; u.pg = 0; S.vlv['FV-204'].force = 0; S.vlv['FV-101'].force = 0; S.vlv['FV-207'].force = 0; S.ctl['XIC-106'].mode = 'MAN'; S.ctl['XIC-106'].op = 60; ['FIC-101', 'TIC-201', 'FIC-207'].forEach(c => { PL.hold(c, 'the front end is tripped, reset it on H-201', true); S.ctl[c].op = 0; }); PL.raise('REF.TRIP', 'Front-end trip: ' + why, 1, { unit: 'ref', trip: true }); PL.log('sys', 'Front-end trip: ' + why + '. Gas, fuel and process air are shut. Process steam stays on (XIC-106 in MAN) to sweep the tubes.'); };
 
   // ================= 1. FEED AND DESULPHURISATION =================
   const FDS = {
@@ -40,7 +41,7 @@
       V('FV-101', { desc: 'Natural gas feed control valve', char: 'eq', cv: 260, pos: 94.8 });
       V('FV-105', { desc: 'Process steam control valve', char: 'eq', cv: 900, pos: 81.9, stic: o.stic ?? 0 });
       C('FIC-101', { desc: 'Natural gas feed flow', pv: 'FI-101', out: 'FV-101', sp: o.feed ?? 28, hi: 40, kp: 0.6, ti: 8, op: 94.8 });
-      C('XIC-106', { desc: 'Steam-to-carbon ratio', pv: 'XI-106', out: 'FV-105', sp: o.sc ?? 3.3, lo: 0, hi: 5, kp: 0.5, ti: 12, op: 81.9 });
+      C('XIC-106', { desc: 'Steam-to-carbon ratio', pv: 'XI-106', out: 'FV-105', sp: o.sc ?? 3.3, lo: 0, hi: 5, kp: 0.5, ti: 12, op: 81.9, olo: 45 }); // minimum steam stop: the ratio loop can never starve the tubes
       F('fds-sample', { at: 'D-103', label: 'Sample gas after the zinc oxide beds', dur: 180, act: S => `Draeger tube after D-103B: ${g('AI-103').toFixed(0)} ppb H₂S. ${g('AI-103') > 100 ? 'That is breakthrough: the lead bed is spent. Swing to the fresh bed.' : 'Normal, well under 100 ppb.'}` });
       F('fds-stick', { at: 'FV-105', label: 'Stroke-check the process steam valve FV-105', dur: 240, act: S => { const v = S.vlv['FV-105']; if (v.stic > 0) { v.stic = 0; return 'FV-105 was sticking: packing too tight. Loosened and re-greased; it strokes smoothly now.'; } return 'FV-105 strokes smoothly, positioner calibrated.'; } });
       reg(S, FDS);
@@ -50,9 +51,9 @@
       st('PI-101', lag(g('PI-101'), 42 * u.sup - 0.08 * Math.max(0, g('FI-101') - 28), 6, dt));
       const dp = Math.max(0, g('PI-101') - 33);
       st('FI-101', lag(g('FI-101'), S.u.ref.trip ? 0 : 0.865 * 260 * vf('FV-101') * Math.sqrt(dp / 0.6) * 0.0395, 2, dt));
-      st('FI-105', lag(g('FI-105'), S.u.ref.trip ? 0 : clamp(g('PI-701') / 118, 0, 1.2) * 0.865 * 900 * vf('FV-105') * 0.27, 3, dt));
+      st('FI-105', lag(g('FI-105'), clamp(g('PI-701') / 118, 0, 1.2) * 0.865 * 900 * vf('FV-105') * 0.27, 3, dt));
       const nC = g('FI-101') * 1000 / 17.0 * 1.05, nW = g('FI-105') * 1000 / 18.02;
-      st('XI-106', nC > 5 ? clamp(nW / nC, 0, 5) : g('XI-106'));
+      st('XI-106', nC > 20 ? clamp(nW / nC, 0, 5) : nW > 20 ? 5 : 0); S.tags['XI-106'].mute = nC <= 20; // no gas: the ratio reads full scale and its alarms mean nothing
       if (!S.u.ref.trip && g('FI-101') > 5 && g('XI-106') < 2.5) frontTrip(S, 'steam-to-carbon ratio low-low');
       st('TI-102', lag(g('TI-102'), 300 + 80 * clamp(g('FI-204') / 10.5, 0, 1.3), 60, dt));
       u.zno = clamp(u.zno + g('FI-101') / 28 * 0.0000025 * dt, 0, 1.2); st('XI-104', u.zno * 100);
@@ -97,7 +98,7 @@
     init(S, o) {
       const { T, V, P, C, F } = mk('ref');
       S.u.ref = { trip: null, T1: o.T1 ?? 800, T2: o.T2 ?? 1000, act: 1, hot: 0, out1: null, out2: null, comp: null, ignite: 1 };
-      T('TI-201', { desc: 'Primary reformer outlet', eu: '°C', hi: 900, lo: 300, v: 800, alm: { h: 830, l: 770 } });
+      T('TI-201', { desc: 'Primary reformer outlet', eu: '°C', hi: 900, lo: 300, v: 800, alm: { h: 830, hh: 870, l: 770 } });
       T('TI-202', { desc: 'Hottest tube wall (pyrometer)', eu: '°C', hi: 1000, lo: 300, v: 900, alm: { h: 925, hh: 945 } });
       T('AI-203', { desc: 'Methane slip, primary outlet (dry)', eu: 'mol%', hi: 25, dec: 1, v: 10, alm: { h: 14 } });
       T('FI-204', { desc: 'Reformer fuel gas', eu: 't/h', hi: 16, dec: 2, v: 10.5 });
@@ -127,9 +128,15 @@
       st('FI-204', lag(g('FI-204'), 19 * firing, 2, dt));
       st('SI-210', fan * 100);
       const flue = g('FI-204') * 17 + 10; // t/h of flue gas the fire makes
-      st('PI-205', lag(g('PI-205'), clamp(4 + flue / 200 * 6 - fan * 14, -30, 10), 2, dt));
+      st('PI-205', lag(g('PI-205'), clamp(4 + flue / 200 * 6 - fan * 17, -30, 10), 2, dt));
+      if (!u.trip && u.T1 > 870) frontTrip(S, 'primary reformer outlet temperature high-high');
       if (!u.trip && g('PI-205') > 3) frontTrip(S, 'radiant box pressure high-high (ID fan)');
-      const airC = 1.12 + fan * 0.25 - 0.08; st('AI-206', lag(g('AI-206'), g('FI-204') > 0.5 ? clamp(21 * (airC - 1) / airC + (1 - fan) * -3, 0, 12) : 20.9, 5, dt));
+      const airC = 1.26 * (0.45 + 0.55 * fan / 0.89) / (0.5 + 0.5 * g('FI-204') / 11.64); st('AI-206', lag(g('AI-206'), g('FI-204') > 0.5 ? clamp(21 * (airC - 1) / airC, 0, 12) : 20.9, 5, dt));
+      // low oxygen: the firing controller is taken to MAN and the fuel is ramped down until the oxygen is back
+      if (!u.trip && !u.o2 && g('FI-204') > 1 && g('AI-206') < 1) { u.o2 = true; PL.hold('TIC-201', 'flue gas oxygen low: the fuel is being cut back', true); PL.raise('REF.O2', 'Flue gas oxygen below 1 %: reformer fuel cut back automatically', 1, { unit: 'ref' }); PL.log('sys', 'Low oxygen cutback: TIC-201 taken to MAN, fuel ramping down until AI-206 is above 2 %.'); }
+      if (u.o2 && !u.trip) { const c = S.ctl['TIC-201']; c.op = Math.max(20, c.op - 0.5 * dt); if (g('AI-206') > 2) { u.o2 = false; PL.hold('TIC-201', null); PL.log('sys', 'Oxygen is back above 2 %. TIC-201 stays in MAN at the reduced fuel.'); } }
+      if ((!u.o2 || u.trip) && S.alarms['REF.O2']) { u.o2 = false; PL.clearAlm('REF.O2'); }
+      if (u.trip) u.pg = S.pmp['K-206'].run && g('PI-205') < 0 ? Math.min(60, (u.pg || 0) + dt) : 0; // the box must be swept by the fan for a minute before it may be lit
       // feed composition (kmol/h)
       const nC = g('FI-101') * 1000 / 17.0 * 1.05, nW = g('FI-105') * 1000 / 18.02, nH = S.u.syn ? S.u.syn.h2rec || 0 : 0;
       const feed = { CH4: nC, H2O: nW, CO: 0, CO2: 0, H2: 20 + nH, N2: 0, Ar: 0 };
@@ -170,7 +177,7 @@
       PL.bal('ref', 'out', 'Steam raised (WHB + coils)', 0, u.whb + u.conv); PL.balAcc('ref', 0, 0);
     },
     eqActions: {
-      'H-201': [{ label: 'Reset front-end trip', fn: S => { const u = S.u.ref; if (!u.trip) return 'The front end is not tripped.'; if (g('LI-702') < 25) return 'Permissive: steam drum level must be above 25 %.'; if (!S.pmp['K-206'].run) return 'Permissive: the ID fan must be running.'; if (g('PI-205') > -2) return 'Permissive: draught must be negative.'; u.trip = null; ['FV-204', 'FV-101', 'FV-207'].forEach(v => S.vlv[v].force = null); PL.clearAlm('REF.TRIP'); PL.ack('REF.TRIP'); S.ctl['FIC-101'].mode = 'MAN'; S.ctl['FIC-101'].op = 0; S.ctl['FIC-207'].mode = 'MAN'; S.ctl['FIC-207'].op = 0; S.ctl['TIC-201'].mode = 'MAN'; S.ctl['TIC-201'].op = 25; return 'Trip reset. Feed, air and fuel are in MAN at minimum: bring fuel up first, then steam, then feed, then air.'; } }],
+      'H-201': [{ label: 'Reset front-end trip', fn: S => { const u = S.u.ref; if (!u.trip) return 'The front end is not tripped.'; if (g('LI-702') < 25) return 'Permissive: steam drum level must be above 25 %.'; if (!S.pmp['K-206'].run) return 'Permissive: the ID fan must be running.'; if (g('PI-205') > -2) return 'Permissive: draught must be negative.'; if ((u.pg || 0) < 60) return `Permissive: the fan sweeps the box for one minute first, ${Math.ceil(60 - (u.pg || 0))} s to go.`; if (g('FI-105') < 25) return 'Permissive: process steam must be flowing, FI-105 above 25 t/h. Open XIC-106 in MAN.'; u.trip = null; ['FIC-101', 'TIC-201', 'FIC-207'].forEach(c => PL.hold(c, null)); ['FV-204', 'FV-101', 'FV-207'].forEach(v => S.vlv[v].force = null); PL.clearAlm('REF.TRIP'); PL.ack('REF.TRIP'); S.ctl['FIC-101'].mode = 'MAN'; S.ctl['FIC-101'].op = 0; S.ctl['FIC-207'].mode = 'MAN'; S.ctl['FIC-207'].op = 0; S.ctl['TIC-201'].mode = 'MAN'; S.ctl['TIC-201'].op = 25; return 'Trip reset. Steam is flowing. TIC-201, FIC-101 and FIC-207 are in MAN at minimum: fuel first to warm the tubes, then gas, then air last.'; } }],
     },
     faults: [
       { id: 'ref-fan', label: 'ID fan trips', apply: S => { S.pmp['K-206'].fault = true; PL.tripPump('K-206', 'high bearing vibration'); } },
@@ -188,7 +195,7 @@
       ['L', '680,370 680,410 940,410 940,280', 'g', 'FI-101'], ['go', 940, 266, 'shf', 'To shift'], ['v', 740, 140, 'TI-208'], ['v', 740, 185, 'AI-209'],
     ],
     m: [
-      { id: 'H-201', t: 'furn', x: -40, z: -78, w: 46, d: 22, h: 22, glow: 'TI-202', gmax: 950, on: S => !S.u.ref.trip, label: 'Primary reformer H-201', tags: ['TI-201', 'TI-202', 'AI-203', 'FI-204'], sel: { k: 'ctl', id: 'TIC-201' } },
+      { id: 'H-201', t: 'furn', x: -40, z: -78, w: 46, d: 22, h: 22, glow: 'TI-202', gmax: 950, on: S => !S.u.ref.trip, label: 'Primary reformer H-201', st: S => S.u.ref.trip ? `TRIPPED: ${S.u.ref.trip}` : S.u.ref.o2 ? 'LOW OXYGEN CUTBACK' : '', tags: ['TI-201', 'TI-202', 'AI-203', 'FI-204'], sel: { k: 'ctl', id: 'TIC-201' } },
       { id: 'R-209', t: 'col', x: 22, z: -88, r: 4.2, h: 26, label: 'Secondary reformer R-209', tags: ['TI-208', 'AI-209', 'FI-207'], sel: { k: 'ctl', id: 'FIC-207' } },
       { id: 'K-206', t: 'comp', x: -40, z: -46, p: 'K-206', label: 'ID fan K-206', tags: ['PI-205', 'SI-210'], sel: { k: 'ctl', id: 'PIC-205' } },
       { id: 'K-208', t: 'comp', x: 30, z: -52, p: 'K-208', label: 'Process air compressor K-208', tags: ['FI-207'], sel: { k: 'pmp', id: 'K-208' } },
@@ -334,6 +341,7 @@
       C('PIC-403', { desc: 'Suction pressure (turbine speed)', pv: 'PI-403', out: 'SV-401', sp: 28.5, hi: 40, kp: 2.2, ti: 25, dir: -1, op: 64 });
       C('FIC-406', { desc: 'Anti-surge (surge margin)', pv: 'XI-405', out: 'FV-406', sp: 10, hi: 60, kp: 3, ti: 6, dir: 1, op: 0 });
       C('AIC-407', { desc: 'H₂/N₂ ratio (trims process air)', pv: 'AI-407', sp: 3.0, lo: 1, hi: 5, kp: 0.5, ti: 300, dir: -1, op: 50, mode: o.hnMan ? 'MAN' : 'AUTO' });
+      S.pmp['K-401'].permit = () => g('PI-409') < 1.8 ? 'Start permissive: lube oil header must be above 1.8 bar, start P-409B.' : g('PI-701') < 100 ? 'Start permissive: HP steam must be above 100 barg.' : null;
       F('sgc-walk', { at: 'K-401', label: 'Walk round the compressor and turbine', dur: 180, act: S => { const p = S.pmp['K-401']; return p.trip ? `K-401 tripped: ${p.tripWhy}. Turbine on turning gear, lube oil running.` : `Running at ${g('SI-401').toFixed(0)} rpm, bearings normal, no oil leaks. Governor ${S.vlv['SV-401'].stic ? 'is jerky: the linkage needs cleaning.' : 'moving smoothly.'}`; } });
       F('sgc-gov', { at: 'K-401', label: 'Clean and lubricate the governor linkage', dur: 360, act: S => { S.vlv['SV-401'].stic = 0; return 'Governor linkage cleaned and greased. It responds smoothly to small speed changes now.'; } });
       reg(S, SGC);
@@ -342,18 +350,19 @@
       const u = S.u.sgc, mk = S.u.shf.mk || { H2: 0, N2: 0, CH4: 0, Ar: 0 };
       const run = S.pmp['K-401'].run;
       // H/N ratio controller trims the process air flow setpoint
-      const hn = mk.N2 > 1 ? mk.H2 / mk.N2 : g('AI-407');
+      const hn = mk.N2 > 1 ? mk.H2 / mk.N2 : mk.H2 > 50 ? 5 : g('AI-407'); S.tags['AI-407'].mute = mk.H2 < 50; // no air: the ratio runs off scale
       st('AI-407', lag(g('AI-407'), clamp(hn, 1, 5), 90, dt)); // analyser lag
       const ac = S.ctl['AIC-407']; if (ac.mode !== 'MAN' && S.ctl['FIC-207'].mode === 'AUTO') S.ctl['FIC-207'].sp = clamp(68 * (0.85 + ac.op / 100 * 0.3), 30, 95);
       // lube oil
       const aux = S.pmp['P-409B'];
-      st('PI-409', lag(g('PI-409'), (run ? (u.lube ? 1.1 : 2.4) : 0.2) + (aux.run ? 1.2 : 0), 2, dt));
+      st('PI-409', lag(g('PI-409'), (run ? (u.lube ? 1.1 : 2.4) : 0.2) + (aux.run ? (run ? 1.2 : 2.0) : 0), 2, dt));
       if (g('PI-409') < 1.6 && !aux.run && aux.auto && !aux.trip) { PL.startPump('P-409B'); PL.log('sys', 'P-409B auxiliary lube oil pump auto-started on low header pressure.'); }
       if (run && g('PI-409') < 1.2) PL.tripPump('K-401', 'lube oil pressure low-low');
       // speed follows the governor and the steam
       const steamOk = clamp((g('PI-701') - 80) / 40, 0, 1.1);
       const spd = run ? 6000 + 6200 * pos(S, 'SV-401') * steamOk : Math.max(0, g('SI-401') - 300 * dt);
-      st('SI-401', lag(g('SI-401'), spd, 6, dt));
+      { const up = lag(g('SI-401'), spd, 6, dt); st('SI-401', run && g('SI-401') < 8500 ? Math.min(up, g('SI-401') + 110 * dt) : up); } // slow roll and run-up take over a minute
+      S.tags['XI-405'].mute = !run || g('SI-401') < 8000; S.tags['SI-401'].mute = !run; PL.hold('FIC-406', run ? null : 'K-401 is stopped, the recycle valve is held open for the next start');
       if (run && g('SI-401') > 11600) PL.tripPump('K-401', 'overspeed');
       const s = g('SI-401') / 10400;
       // flow pulled from the front end, suction pressure balance
@@ -368,7 +377,7 @@
       const head = loopP / Math.max(1, g('PI-403'));
       const qsurge = 5200 * s * s * (head / 5.3);
       st('XI-405', lag(g('XI-405'), run ? clamp(((draw + recyc) - qsurge) / Math.max(qsurge, 1) * 100, -20, 60) : 0, 1.5, dt));
-      if (run && g('XI-405') < 0) { u.surgeT = (u.surgeT || 0) + dt; if (u.surgeT > 3) { PL.raise('K-401.SURGE', 'K-401 in surge: violent flow reversals', 1, { unit: 'sgc' }); if (u.surgeT > 12) PL.tripPump('K-401', 'surge protection'); } } else u.surgeT = 0;
+      if (run && g('XI-405') < 0 && g('SI-401') > 8000) { u.surgeT = (u.surgeT || 0) + dt; if (u.surgeT > 3) { PL.raise('K-401.SURGE', 'K-401 in surge: violent flow reversals', 1, { live: true, unit: 'sgc' }); if (u.surgeT > 12) PL.tripPump('K-401', 'surge protection'); } } else u.surgeT = 0;
       const pw = run ? X.compPower((draw + recyc) * 8.6 / 3600, 40, head, 8.6, 1.4, 0.76) : 0;
       st('FI-408', lag(g('FI-408'), pw / (300 * 1000 / 3600) / 1000 * 3.6 * 1000 / 3.6 * 0.001 * 3.6 + (run ? 12 : 0), 4, dt));
       u.draw = Math.min(draw, mkFlow + 400); u.pw = pw;
@@ -376,7 +385,7 @@
       PL.bal('sgc', 'out', 'Make-up gas to loop', u.draw * 8.6, pw * 0.95); PL.balAcc('sgc', (mkFlow - u.draw) * 8.6, pw * 0.05);
     },
     eqActions: {
-      'K-401': [{ label: 'Restart compressor (slow roll)', fn: S => { const p = S.pmp['K-401']; if (p.run) return 'Already running.'; if (g('PI-409') < 1.8) return 'Permissive: lube oil header must be above 1.8 bar: start P-409B.'; if (g('PI-701') < 100) return 'Permissive: HP steam above 100 barg.'; p.trip = false; p.tripWhy = ''; PL.clearAlm('K-401.TRIP'); p.run = true; S.vlv['FV-406'].cmd = 100; S.ctl['FIC-406'].mode = 'MAN'; S.ctl['FIC-406'].op = 100; PL.log('op', 'K-401 restarted on full recycle.'); return 'K-401 rolling on full anti-surge recycle. Bring speed up, then close the recycle in steps (FIC-406 back to AUTO).'; } }],
+      'K-401': [{ label: 'Restart compressor (slow roll)', fn: S => { const p = S.pmp['K-401']; if (p.run) return 'Already running.'; if (g('PI-409') < 1.8) return 'Permissive: lube oil header must be above 1.8 bar, start P-409B.'; if (g('PI-701') < 100) return 'Permissive: HP steam above 100 barg.'; p.trip = false; p.tripWhy = ''; PL.clearAlm('K-401.TRIP'); p.run = true; S.vlv['FV-406'].cmd = 100; S.ctl['FIC-406'].mode = 'MAN'; S.ctl['FIC-406'].op = 100; PL.log('op', 'K-401 restarted on full recycle.'); return 'K-401 rolling on full anti-surge recycle. Bring speed up, then close the recycle in steps (FIC-406 back to AUTO).'; } }],
     },
     faults: [
       { id: 'sgc-lube', label: 'Main lube oil pump fails', apply: S => { S.u.sgc.lube = true; S.pmp['P-409B'].auto = false; } },
@@ -473,7 +482,7 @@
       const [y3, t3] = circ > 0 ? bed(t3in, y2, kAct(t3in) * 0.9) : [y2, t3in - 0.5];
       u.beds[2] = lag(u.beds[2] || t3, t3, 60, dt); st('TI-505', u.beds[2]);
       st('AI-506', lag(g('AI-506'), y3 * 100, 10, dt));
-      if (g('TI-503') > 545) PL.raise('R-501.HOT', 'Converter bed 1 outlet high-high: catalyst damage risk', 1, { unit: 'syn', crit: true });
+      if (g('TI-503') > 545) PL.raise('R-501.HOT', 'Converter bed 1 outlet high-high: catalyst damage risk', 1, { live: true, unit: 'syn', crit: true });
       if (circ > 0 && g('TI-503') < 400 && !u.dead) { u.dead = true; PL.raise('R-501.COLD', 'Converter reaction dying: bed 1 below ignition', 1, { unit: 'syn' }); }
       if (u.dead && g('TI-503') > 430) { u.dead = false; PL.clearAlm('R-501.COLD'); }
       // ammonia made and condensed
@@ -482,14 +491,14 @@
       // loop pressure: make-up in, consumption and purge out
       const dn = (inH2 + inN2 + inIn) - 2 * u.made - purge - vent;
       st('PI-501', clamp(P + dn / 3600 * dt * 0.012, 20, 200));
-      if (P > 168) PL.raise('SYN.PSV', 'Loop safety valve lifting to flare', 1, { unit: 'syn', crit: true });
+      if (P > 168) PL.raise('SYN.PSV', 'Loop safety valve lifting to flare', 1, { live: true, unit: 'syn', crit: true });
       st('FI-508', lag(g('FI-508'), 1400 * vf('FV-508') * clamp(P / 150, 0, 1.4), 3, dt));
       u.h2rec = g('FI-508') * (1 - u.inert) * 0.744 * 0.9; // hydrogen recovery unit returns most of the purged H2 to the feed
       // separator level and product
       const outF = 160 * pos(S, 'LV-510') * clamp(P / 150, 0.3, 1.3);
       st('LI-510', clamp(g('LI-510') + (prod - outF) / 30 * dt * 0.1, 0, 100));
       st('FI-511', lag(g('FI-511'), outF, 3, dt));
-      if (g('LI-510') > 88) PL.raise('LI-510.CARRY', 'Separator high-high: liquid ammonia carried to the compressor recycle', 1, { unit: 'syn', crit: true });
+      if (g('LI-510') > 88) PL.raise('LI-510.CARRY', 'Separator high-high: liquid ammonia carried to the compressor recycle', 1, { live: true, unit: 'syn', crit: true });
       PL.bal('syn', 'in', 'Make-up H₂ + N₂ + inerts', inH2 * 2.016 + inN2 * 28.01 + inIn * 20, 0);
       PL.bal('syn', 'out', 'Liquid ammonia FI-511', g('FI-511') * 1000, 0); PL.bal('syn', 'out', 'Purge gas FI-508', purge * (u.inert * 22 + (1 - u.inert) * 8.5), 0); PL.bal('syn', 'out', 'Vent to flare', vent * 9, 0);
       PL.balAcc('syn', (prod - g('FI-511')) * 1000 + (dn > 0 ? dn * 8.5 : dn * 8.5), 0);
@@ -565,7 +574,7 @@
       st('FI-603', lag(g('FI-603'), Math.min(bog, cap), 4, dt));
       const fl = 30 * pos(S, 'PV-608');
       st('PI-602', clamp(g('PI-602') + (bog - g('FI-603') - fl) * 2.5 * dt / 10, 0, 200));
-      if (g('PI-602') > 150) PL.raise('T-601.PSV', 'Ammonia tank relief valves lifting', 1, { unit: 'sto', crit: true });
+      if (g('PI-602') > 150) PL.raise('T-601.PSV', 'Ammonia tank relief valves lifting', 1, { live: true, unit: 'sto', crit: true });
       PL.bal('sto', 'in', 'Product from loop FI-511', inP * 1000, 0); PL.bal('sto', 'out', 'Ship loading FI-605', g('FI-605') * 1000, 0); PL.bal('sto', 'out', 'Boil-off reliquefied (returns)', 0, g('FI-603') * 1370 / 3.6);
       PL.balAcc('sto', (inP - flash - g('FI-605')) * 1000, 0);
     },
@@ -623,6 +632,7 @@
       const u = S.u.utl, r = S.u.ref;
       const whb = (r.whb + r.conv * 0.6) * 3600 / (X.hv(118, 510) - X.hl(105)); // t/h... (kW→kJ/h / kJ/kg = kg/h)
       st('FI-703', lag(g('FI-703'), whb / 1000, 8, dt));
+      PL.hold('PIC-701', S.vlv['FV-704'].force === 0 ? (u.auxP > 0 ? 'B-704 is purging, the fuel valve is shut' : 'B-704 is tripped, the fuel valve is shut') : null, true);
       const auxOn = vf('FV-704');
       if (u.auxP > 0) { u.auxP -= dt; if (u.auxP <= 0) { S.vlv['FV-704'].force = null; S.ctl['PIC-701'].mode = 'MAN'; S.ctl['PIC-701'].op = 15; PL.clearAlm('B-704.TRIP'); PL.log('sys', 'B-704 purge complete, burners lit at low fire. PIC-701 is in MAN: raise it.'); } }
       st('FI-704', lag(g('FI-704'), 160 * auxOn, 25, dt));

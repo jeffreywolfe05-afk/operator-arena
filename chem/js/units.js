@@ -119,6 +119,7 @@
       // fouling of the mixing nozzle by particles from the oxygen line
       u.foul = clamp(u.foul + u.foulRate * dt, 0, 0.85);
       const area = 1 - 0.75 * u.foul;
+      if (u.trip) S.vlv['XV-102'].cmd = 0; S.vlv['XV-102'].why = u.trip ? 'the reactor is tripped, reset it on R-201' : null; PL.hold('FIC-102', u.trip ? 'the reactor is tripped and oxygen is isolated' : null, true);
       const xo = pos(S, 'XV-102');
       const FO = 50 * vf('FV-102') * xo * Math.sqrt(Math.max(0, hdr - Pg - 1.2 * (g('FI-102') / 34) ** 2 / area ** 2 + 1.2) / 12);
       u.FO = lag(u.FO ?? 34, FO, 1.5, dt);
@@ -315,7 +316,7 @@
       const vent = 60 * pos(S, 'HV-219') * Math.sqrt(Math.max(0, Pd) / 30);
       u.Fs = Fs; u.vent = vent;
       let Pn = Pd + (gen - Fs - vent) / 2000 * dt;
-      if (Pn > 40) { PL.raise('D-206.PSV', 'Steam drum safety valves lifting', 1, { unit: 'rx', crit: true }); Pn = 40; }
+      if (Pn > 40) { PL.raise('D-206.PSV', 'Steam drum safety valves lifting', 1, { live: true, unit: 'rx', crit: true }); Pn = 40; }
       st('PI-205', clamp(Pn, 0, 45));
       st('FI-208', lag(g('FI-208'), gen, 5, dt));
       const nb = nrun(S, 'P-207A', 'P-207B');
@@ -365,7 +366,7 @@
       ['v', 456, 140, 'XI-211'], ['v', 456, 236, 'FI-213'], ['v', 456, 282, 'XI-217'], ['v', 456, 420, 'XI-216'], ['v', 170, 510, 'AI-215'], ['v', 20, 146, 'XI-214'],
     ],
     m: [
-      { id: 'R-201', t: 'col', x: -100, z: -72, r: 4.4, h: 15, label: 'Multitubular EO reactor R-201', tags: ['TI-201', 'TI-202', 'XI-211', 'FI-213', 'XI-217'], sel: { k: 'ctl', id: 'PIC-205' } },
+      { id: 'R-201', t: 'col', x: -100, z: -72, r: 4.4, h: 15, label: 'Multitubular EO reactor R-201', st: S => S.u.mix.trip ? `TRIPPED: ${S.u.mix.tripWhy || 'oxygen isolated'}` : '', tags: ['TI-201', 'TI-202', 'XI-211', 'FI-213', 'XI-217'], sel: { k: 'ctl', id: 'PIC-205' } },
       { id: 'D-206', t: 'drum', x: -66, z: -96, r: 2.2, len: 15, lvl: 'LI-206', label: 'Steam drum D-206', tags: ['PI-205', 'LI-206', 'FI-208', 'FI-207'], sel: { k: 'ctl', id: 'LIC-206' } },
       { id: 'P-207', t: 'pump', x: -58, z: -48, p: 'P-207A', p2: 'P-207B', label: 'Boiler feed water pumps P-207A/B', tags: ['FI-207'] },
       { id: 'E-202', t: 'drum', x: -122, z: -40, r: 1.8, len: 12, label: 'Feed/effluent exchanger E-202', tags: ['TI-204', 'TI-203'] },
@@ -432,15 +433,15 @@
       const y = G.y, P = G.P;
       // recycle compressor
       const K = S.pmp['K-301'];
-      u.spd = lag(u.spd, K.run ? clamp(1.05 * vf('SV-301'), 0.5, 1.05) : 0, K.run ? 6 : 12, dt);
+      u.spd = lag(u.spd, K.run ? clamp(1.05 * vf('SV-301'), 0.5, 1.05) : 0, K.run ? (u.spd < 0.5 ? 30 : 6) : 12, dt); // the steam turbine takes about a minute to run up
       st('SI-301', u.spd * 100);
       if (!S.pmp['K-301'].run) S.ctl['UIC-302'].op = 100; // recycle valve stands open while the machine is stopped
       const k = u.spd / 0.95, rec = vf('FV-302');
       const Ftot = D.FC * k * (1 + 0.3 * rec), Frec = 0.3 * D.FC * k * rec, Floop = Math.max(0, Ftot - Frec);
       u.Ftot = Ftot; G.FC = lag(G.FC, Floop, 2, dt);
       st('FI-301', G.FC * G.MW / 1000);
-      const sm = K.run && u.spd > 0.3 ? (Ftot / (0.8 * D.FC * k * (0.6 + 0.4 * (P / D.P))) - 1) * 100 : 25;
-      st('XI-302', sm);
+      const sm = K.run && u.spd > 0.3 ? (Ftot / (0.8 * D.FC * k * (0.6 + 0.4 * (P / D.P))) - 1) * 100 : 0;
+      st('XI-302', sm); S.tags['XI-302'].mute = !K.run || u.spd < 0.5; PL.hold('UIC-302', K.run ? null : 'K-301 is stopped, the recycle valve is held open for the next start');
       st('PDI-303', 2.6 * (G.FC / D.FC) ** 2);
       st('JI-304', K.run ? X.compPower(Ftot * G.MW / 3600, 40, (P + g('PDI-303')) / P, G.MW, 1.3, 0.8) / 1000 : 0);
       K.load = Ftot / D.FC;
@@ -474,7 +475,7 @@
       const out = { C: remC, E: lossE, M: lossM };
       // relief: loop safety valves to flare above 23.5 barg
       u.psv = P - 1.013 > 23.5 ? 1500 * (P - 1.013 - 23.5 + 0.2) : 0;
-      if (u.psv > 0) PL.raise('CYC.PSV', 'Cycle gas loop safety valves lifting to flare', 1, { unit: 'cyc', crit: true });
+      if (u.psv > 0) PL.raise('CYC.PSV', 'Cycle gas loop safety valves lifting to flare', 1, { live: true, unit: 'cyc', crit: true });
       let ntot = 0; const n = G.n;
       for (const kk of KEYS) { n[kk] = Math.max(0, n[kk] + (inN[kk] + (gen[kk] || 0) - (out[kk] || 0) - (nP + u.psv) * y[kk]) / 3600 * dt); ntot += n[kk]; }
       for (const kk of KEYS) y[kk] = n[kk] / Math.max(ntot, 1e-6);
@@ -591,7 +592,7 @@
       const absd = Math.max(0, EOin - EOin * (1 - eta));
       // absorber level (rich water)
       st('LI-407', clamp(g('LI-407') + (g('FI-401') - 2000 * vf('LV-407')) / 30 * 100 / 3600 * dt, 0, 100));
-      if (g('LI-407') > 95) PL.raise('C-401.LAHH', 'EO absorber level high-high: water carry-over toward the recycle compressor', 1, { unit: 'eor', crit: true });
+      if (g('LI-407') > 95) PL.raise('C-401.LAHH', 'EO absorber level high-high: water carry-over toward the recycle compressor', 1, { live: true, unit: 'eor', crit: true });
       // stripper holdup
       const strip = u.H1 / 240 * 3600;
       u.H1 = Math.max(0, u.H1 + (absd - strip) / 3600 * dt);
@@ -715,7 +716,7 @@
       const Pss = Math.min(40, 1 + 17 * (Ft / 275.4) ** 2 * (0.5 / Math.max(vf('PV-506'), 0.02)) ** 2);
       st('PI-506', lag(g('PI-506'), Pss, 5, dt));
       st('XI-508', g('PI-506') - (X.psat(u.Tout) - 1.013));
-      if (flashing && Ft > 40) { u.flash += dt; if (u.flash > 5) PL.raise('R-501.FLASH', 'Glycol reactor flashing: vapour in the pipe reactor, hammering and poor conversion', 1, { unit: 'gly', crit: true }); } else u.flash = 0;
+      if (flashing && Ft > 40) { u.flash += dt; if (u.flash > 5) PL.raise('R-501.FLASH', 'Glycol reactor flashing: vapour in the pipe reactor, hammering and poor conversion', 1, { live: true, unit: 'gly', crit: true }); } else u.flash = 0;
       st('AI-507', lag(g('AI-507'), w * (1 - u.X) * 1e6, 30, dt));
       // product distribution
       u.ratio = g('XI-503'); u.sp = glySplit(clamp(u.ratio, 1, 40), clamp(u.X, 0, 1));
@@ -930,6 +931,7 @@
       st('TI-711', lag(g('TI-711'), (u.cwT0 ?? 25) + 4 * Math.max(0, 1 - u.cwf), 300, dt));
       // package boiler
       if (u.boiler === 'purge') { u.purge -= dt; if (u.purge <= 0) { u.boiler = 'run'; PL.log('sys', 'B-701 purge complete, burners lit at low fire. PIC-701 is in MAN: ramp it up.'); S.ctl['PIC-701'].op = 15; } }
+      PL.hold('PIC-701', u.boiler === 'run' ? null : `B-701 is ${u.boiler === 'purge' ? 'purging' : 'tripped'}, the fuel valve is shut`, true);
       if (u.boiler !== 'run') { S.vlv['FV-701'].force = 0; S.ctl['PIC-701'].mode = 'MAN'; S.ctl['PIC-701'].op = 0; } else S.vlv['FV-701'].force = null;
       u.B = lag(u.B, u.boiler === 'run' ? 260 * vf('FV-701') : 0, u.boiler === 'run' ? 60 : 8, dt);
       st('FI-702', u.B); st('FI-705', u.B * 0.072);
@@ -939,7 +941,7 @@
       const dem = g('FI-313') + g('FI-404') + g('FI-414') + g('FI-513') + g('FI-601') + g('FI-606') + 14 * hf + 120 * vf('PV-703');
       st('FI-703', dem);
       let P = g('PI-701') + (rxs + u.B - dem) / 300 * dt;
-      if (P > 15) { PL.raise('UTL.PSV', 'MP steam header safety valves lifting', 1, { unit: 'utl', crit: true }); P = 15; }
+      if (P > 15) { PL.raise('UTL.PSV', 'MP steam header safety valves lifting', 1, { live: true, unit: 'utl', crit: true }); P = 15; }
       st('PI-701', clamp(P, 0, 16));
       // flare
       const G = S.u.gas, purgeFl = u.boiler !== 'run' ? g('FI-305') : 0, psv = S.u.cyc ? S.u.cyc.psv * G.MW / 1000 : 0;
@@ -965,8 +967,8 @@
       const Pt = u.pN2 + vp; st('PI-724', Pt - 1.013);
       st('FI-728', 4 * vf('PV-727'));
       st('XI-725', 100 * vp / Pt);
-      if (u.Tt > 30) PL.raise('T-720.RUNAWAY', 'EO storage temperature runaway: polymerisation heat exceeds cooling', 1, { unit: 'utl', crit: true });
-      if (g('PI-724') > 4.8) PL.raise('T-720.PSV', 'EO tank relief valve lifting to the scrubber', 1, { unit: 'utl', crit: true });
+      if (u.Tt > 30) PL.raise('T-720.RUNAWAY', 'EO storage temperature runaway: polymerisation heat exceeds cooling', 1, { live: true, unit: 'utl', crit: true });
+      if (g('PI-724') > 4.8) PL.raise('T-720.PSV', 'EO tank relief valve lifting to the scrubber', 1, { live: true, unit: 'utl', crit: true });
       // balance (steam header)
       PL.bal('utl', 'in', 'Reactor steam FI-704', rxs * 1000, 0); PL.bal('utl', 'in', 'Boiler steam FI-702', u.B * 1000, 0);
       PL.bal('utl', 'out', 'Steam users FI-703', (dem - 120 * vf('PV-703')) * 1000, 0); PL.bal('utl', 'out', 'Header vent PV-703', 120 * vf('PV-703') * 1000, 0);

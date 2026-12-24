@@ -29,5 +29,12 @@
     { n: 'Concept: pump cavitation', c: 'Concepts', s: 'cav', sum: 'Why a pump sounds like it is pumping gravel, and what it does to the impeller.', how: 'If the pressure at the impeller eye falls below the vapour pressure, bubbles form. They collapse violently as the pressure rises, pitting the metal. The margin is NPSH: available must exceed required.', watch: 'Noisy pumps, erratic discharge pressure and amps, and a low suction vessel level.', wrong: 'Throttling on the suction side, a blocked strainer, hot liquid near its boiling point, and running far beyond the design flow.' }
   );
 })();
+// A map brings its own trip table and procedures: they take the place of the ones written for the first map.
+if (window.MAP_REF) { const R = window.MAP_REF, L = window.CONTENT.LIB, own = R.sop.slice(); let swap = false;
+  L.forEach((l, i) => {
+    if (l.ce) { swap = true; L[i] = Object.assign({}, l, { sum: `Every automatic trip at ${R.name} in one table: what starts it, at what value, and what it does.`, watch: `Which trips share an effect: ${R.share}.`, ce: R.ce }); }
+    else if (/start a centrifugal pump/.test(l.n)) L[i] = Object.assign({}, l, { sum: `The safe start-up sequence for any centrifugal pump on the site, for example ${R.pump}.`, steps: l.steps.map(x => x.replace(' For an LNG pump, cool the casing down first.', '')) });
+    else if (swap && l.steps && own.length && !/changeover|bumpless/.test(l.n)) { const o = own.shift(); L[i] = Object.assign({ c: 'Procedures', s: l.s, at: [] }, o); }
+  }); }
 // Each map links the generic entries to its own equipment.
-if (window.MAP_LIB_AT) try { window.MAP_LIB_AT(window.CONTENT.LIB); } catch (e) { console.error(e); }
+if (window.MAP_LIB_AT) try { window.MAP_LIB_AT(window.CONTENT.LIB); for (const l of window.CONTENT.LIB) if (l.u) l.at = [[l.u, 'u', '']]; } catch (e) { console.error(e); }

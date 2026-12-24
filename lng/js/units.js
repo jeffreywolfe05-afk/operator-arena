@@ -54,7 +54,7 @@
       const Fin = 1450 * xv * pos(S, 'PV-104') * Math.sqrt(dp / 12);
       st('FI-101', lag(g('FI-101'), Fin, 2, dt));
       u.flare = 320 * pos(S, 'PV-105') * clamp(g('PI-104') / 62, 0, 1.3);
-      if (g('PI-104') > 76) { PL.raise('INL.PSV', 'Inlet header relief valves lifting to flare', 1, { unit: 'inl', crit: true }); u.flare += 200; }
+      if (g('PI-104') > 76) { PL.raise('INL.PSV', 'Inlet header relief valves lifting to flare', 1, { live: true, unit: 'inl', crit: true }); u.flare += 200; }
       const Fout = g('FI-301') + (S.u.utl ? S.u.utl.mk : 0) + u.flare;
       st('PI-104', clamp(g('PI-104') + (g('FI-101') - Fout) / 2000 * dt, 0, 95));
       st('PI-101', clamp(g('PI-101') + (supEff - g('FI-101')) / 12000 * dt, 0, 99));
@@ -66,7 +66,8 @@
       st('FI-103', lag(g('FI-103'), Lout, 3, dt));
       S.pmp['P-103A'].load = S.pmp['P-103B'].load = np ? Lout / (np * 120) : 0;
       st('LI-102', clamp(g('LI-102') + (Lin - g('FI-103')) / 1500 * 100 / 3600 * dt, 0, 100));
-      if (g('LI-102') >= 85 && S.vlv['XV-101'].cmd > 0) { S.vlv['XV-101'].cmd = 0; PL.raise('SC-102.LAHH', 'Slug catcher high-high level: pipeline inlet ESD closed', 1, { unit: 'inl', trip: true }); PL.log('sys', 'XV-101 closed on slug catcher high-high level to stop liquid carry-over into the plant.'); }
+      if (g('LI-102') < 78) { if (S.vlv['XV-101'].why) S.vlv['XV-101'].why = null; PL.clearAlm('SC-102.LAHH'); } else if (S.vlv['XV-101'].why) S.vlv['XV-101'].cmd = 0;
+      if (g('LI-102') >= 85 && S.vlv['XV-101'].cmd > 0) { S.vlv['XV-101'].why = 'slug catcher level high-high, bring it below 78 % first'; S.vlv['XV-101'].cmd = 0; PL.raise('SC-102.LAHH', 'Slug catcher high-high level: pipeline inlet ESD closed', 1, { unit: 'inl', trip: true }); PL.log('sys', 'XV-101 closed on slug catcher high-high level to stop liquid carry-over into the plant.'); }
       if (g('LI-102') <= 1.5 && np) ['P-103A', 'P-103B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'low suction level in the slug catcher'));
       st('LI-106', clamp(g('LI-106') + (g('FI-103') - (g('LI-106') > 3 ? 40 : 0)) / 6000 * 100 / 3600 * dt, 0, 100));
       st('TI-105', lag(g('TI-105'), 17 + 0.42 * g('TI-410'), 300, dt));
@@ -235,7 +236,8 @@
       V('LV-303', { desc: 'Scrub column level valve', pos: 32 });
       P('P-303A', { desc: 'Scrub column reflux pump A', rated: 45, run: true, partner: 'P-303B' });
       P('P-303B', { desc: 'Scrub column reflux pump B', rated: 45, partner: 'P-303A', auto: true });
-      C('FIC-301', { desc: 'Train feed rate', pv: 'FI-301', out: 'FV-301', sp: 795, hi: 1100, kp: 0.4, ti: 10, op: 56.8 });
+      C('FIC-301', { desc: 'Train feed rate', pv: 'FI-301', out: 'FV-301', sp: 795, hi: 1100, kp: 0.4, ti: 10, op: 56.8, from: 'TIC-306', cas: () => S.ctl['TIC-306'].op * 11 });
+      C('TIC-306', { desc: 'LNG temperature (sets the feed when FIC-301 is in CAS)', pv: 'TI-305', sp: -157, lo: -170, hi: -90, kp: 0.6, ti: 400, op: 72.3 });
       C('TIC-305', { desc: 'LNG temperature (MR JT valve)', pv: 'TI-305', out: 'FV-309', sp: -157, lo: -170, hi: -90, kp: 1.4, ti: 70, dir: -1, op: 69 });
       C('LIC-303', { desc: 'Scrub column level', pv: 'LI-303', out: 'LV-303', sp: 50, kp: 2, ti: 100, dir: -1, op: 32 });
       F('liq-cb', { at: 'E-305', label: 'Walk the cold box and look for cold spots', dur: 150, act: S => { const i = S.u.liq.ice; return i > 0.25 ? `Frost patches on the cold box shell around the middle bundle, and the dP gauge reads ${g('PDI-307').toFixed(2)} bar. Something is freezing inside: check CO₂, water and heavies upstream.` : i > 0.08 ? 'A faint frost line on one side of the shell. Worth watching.' : 'Cold box casing even, no cold spots, nitrogen purge flowing.'; } });
@@ -249,6 +251,7 @@
       const F = u.derime > 0 ? 0 : 1400 * pos(S, 'FV-301') * xv * Math.sqrt(Math.max(0, g('PI-104') - 50) / 12) / Math.sqrt(1 + 2.2 * u.ice);
       st('FI-301', lag(g('FI-301'), F, 2, dt));
       const Fd = g('FI-301');
+      if (S.ctl['FIC-301'].mode !== 'CAS') S.ctl['TIC-306'].op = clamp((S.ctl['FIC-301'].mode === 'MAN' ? Fd : S.ctl['FIC-301'].sp) / 11, 0, 100); // the master follows, so going to CAS is bumpless
       const cap = S.u.mrc ? S.u.mrc.mr : 2600;
       st('FI-309', lag(g('FI-309'), cap * pos(S, 'FV-309'), 3, dt));
       const c3 = S.u.mrc ? S.u.mrc.c3 : 1;
@@ -267,27 +270,28 @@
       st('TI-305', T);
       u.rate = lag(u.rate, (T - u.T0) / dt * 60, 20, dt); u.T0 = T;
       st('TI-308', Math.abs(u.rate));
-      if (!u.trip && Math.abs(u.rate) > 6) { u.stress += dt; if (u.stress > 60) PL.raise('E-305.STRESS', 'Cold box thermal stress: temperature changed too fast for too long', 1, { unit: 'liq', crit: true }); } else u.stress = Math.max(0, u.stress - dt * 0.5);
+      if (!u.trip && Math.abs(u.rate) > 6) { u.stress += dt; if (u.stress > 60) PL.raise('E-305.STRESS', 'Cold box thermal stress: temperature changed too fast for too long', 1, { live: true, unit: 'liq', crit: true }); } else u.stress = Math.max(0, u.stress - dt * 0.5);
       st('FI-306', lag(g('FI-306'), Fd * 0.7 * clamp(1 - Math.max(0, T + 157) / 40, 0.4, 1.02), 10, dt));
       // freezing contaminants build ice in the exchanger
       if (u.derime > 0) { u.derime -= dt; u.ice = Math.max(0, u.ice - dt / 500); if (u.derime <= 0) PL.log('sys', 'Cold box derime complete. Cool down again before feeding gas.'); }
       else u.ice = clamp(u.ice + dt * (Fd / 800) * (Math.max(0, g('AI-208') - 0.5) * 0.0009 + Math.max(0, g('AI-202') - 50) / 50 * 0.0009 + Math.max(0, g('AI-304') - 1) * 0.0007) - 0.00003 * dt, 0, 1.5);
       st('PDI-307', lag(g('PDI-307'), Fd > 10 ? 0.9 * (Fd / 800) ** 2 + 1.4 * u.ice : 0.05, 15, dt));
       // trips
+      if (u.trip) S.vlv['XV-301'].cmd = 0; S.vlv['XV-301'].why = u.trip ? 'the train is tripped, reset it on E-305' : null; PL.hold('FIC-301', u.trip ? 'the train is tripped and XV-301 is shut' : null, true);
       if (!u.trip) {
         let why = '';
         if (T > -146 && Fd > 50) why = 'warm LNG out of the cold box';
         else if (g('PDI-307') > 1.9) why = 'cold box pressure drop high-high (freezing)';
         else if (S.u.tnk && S.u.tnk.blocked > 8 && Fd > 50) why = 'LNG rundown blocked: no tank inlet open';
         if (why) {
-          u.trip = true; S.vlv['XV-301'].cmd = 0; const c = S.ctl['FIC-301']; c.mode = 'MAN'; c.op = 0;
+          u.trip = true; u.tripWhy = why; S.vlv['XV-301'].cmd = 0; const c = S.ctl['FIC-301']; c.mode = 'MAN'; c.op = 0;
           PL.raise('LIQ.TRIP', `Liquefaction train tripped: ${why}`, 1, { unit: 'liq', trip: true }); PL.log('sys', `Train trip: ${why}. Feed ESD XV-301 closed, FIC-301 to MAN at 0 %.`);
         }
       }
     },
     eqActions: {
       'E-305': [
-        { label: 'Reset train trip', fn: S => { const u = S.u.liq; if (!u.trip) return 'Train is not tripped.'; if (g('TI-305') > -150) return `Cold box still too warm (${g('TI-305').toFixed(0)} °C). Keep the refrigerant circulating until it is below −150 °C.`; if (g('PDI-307') > 1.4) return 'Cold box pressure drop still high: derime it first.'; if (S.ctl['FIC-301'].op > 1) return 'Put FIC-301 in MAN at 0 % before resetting, so the feed does not slam in.'; u.trip = false; S.vlv['XV-301'].cmd = 100; PL.clearAlm('LIQ.TRIP'); PL.ack('LIQ.TRIP'); return 'Trip reset, feed ESD opening. Ramp FIC-301 up slowly: about 50 kNm³/h per minute.'; } },
+        { label: 'Reset train trip', fn: S => { const u = S.u.liq; if (!u.trip) return 'Train is not tripped.'; if (g('TI-305') > -150) return `Cold box still too warm (${g('TI-305').toFixed(0)} °C). Keep the refrigerant circulating until it is below −150 °C.`; if (g('PDI-307') > 1.4) return 'Cold box pressure drop still high: derime it first.'; if (S.ctl['FIC-301'].op > 1) return 'Put FIC-301 in MAN at 0 % before resetting, so the feed does not slam in.'; u.trip = false; S.vlv['XV-301'].cmd = 100; S.vlv['XV-301'].why = null; PL.hold('FIC-301', null); PL.clearAlm('LIQ.TRIP'); PL.ack('LIQ.TRIP'); return 'Trip reset, feed ESD opening. Ramp FIC-301 up slowly: about 50 kNm³/h per minute.'; } },
         { label: 'Derime the cold box (10 min)', fn: S => { const u = S.u.liq; if (g('FI-301') > 20) return 'Feed must be stopped before you derime.'; if (u.ice < 0.05) return 'Nothing to derime: pressure drop is normal.'; u.derime = 600; return 'Deriming: warm dry gas is flowing through the cold box to sublime the ice. Ten minutes.'; } },
       ],
     },
@@ -297,7 +301,7 @@
       { id: 'liq-lean', label: 'Leaner feed gas arrives', apply: S => { S.u.liq.heavy = 0.7; PL.log('radio', 'Offshore: we have shut in the rich wells for testing. Expect much leaner gas.', 'Offshore'); } },
     ],
     g: [
-      ['go', 75, 40, 'agr', 'From dryers'], ['L', '75,54 75,130 227,130', 'g', 'FI-301'], ['xv', 98, 130, 'XV-301'], ['cv', 158, 130, 'FV-301', 'b'], ['c', 10, 172, 'FIC-301'], ['v', 10, 232, 'FI-301'],
+      ['go', 75, 40, 'agr', 'From dryers'], ['L', '75,54 75,130 227,130', 'g', 'FI-301'], ['xv', 98, 130, 'XV-301'], ['cv', 158, 130, 'FV-301', 'b'], ['c', 10, 172, 'FIC-301'], ['v', 10, 232, 'FI-301'], ['c', 380, 30, 'TIC-306'],
       ['hx', 246, 130, 'E-302'], ['t', 176, 182, 'Propane chillers', 11], ['L', '263,130 280,130 280,300 300,300', 'g', 'FI-301'], ['v', 148, 250, 'TI-302'], ['L', '246,113 246,80 260,80', 'r'], ['go', 320, 80, 'mrc', 'Propane loop'],
       ['col', 300, 200, 60, 260, 'C-303', 'LI-303'], ['t', 290, 192, 'Scrub column', 11], ['v', 160, 300, 'AI-304'],
       ['L', '330,460 330,520 450,520', 'p', 'LI-303'], ['cv', 390, 520, 'LV-303'], ['ar', 452, 520, 'r'], ['t', 380, 550, 'NGL to fractionation', 11], ['c', 160, 450, 'LIC-303'],
@@ -310,7 +314,7 @@
     m: [
       { id: 'C-303', t: 'col', x: -102, z: 42, r: 2.8, h: 40, label: 'Scrub column C-303', tags: ['AI-304'], sel: { k: 'ctl', id: 'LIC-303' } },
       { id: 'E-302', t: 'drum', x: -70, z: 84, r: 2.8, len: 15, label: 'Propane chillers E-302', tags: ['TI-302'] },
-      { id: 'E-305', t: 'mche', x: -28, z: 58, r: 4.8, h: 56, label: 'Main cryogenic heat exchanger E-305', tags: ['TI-305', 'PDI-307', 'TI-308', 'FI-309'], sel: { k: 'ctl', id: 'TIC-305' } },
+      { id: 'E-305', t: 'mche', x: -28, z: 58, r: 4.8, h: 56, label: 'Main cryogenic heat exchanger E-305', st: S => S.u.liq.trip ? `TRIPPED: ${S.u.liq.tripWhy || 'train trip'}` : S.u.liq.derime > 0 ? `Deriming, ${Math.ceil(S.u.liq.derime / 60)} min to go` : '', tags: ['TI-305', 'PDI-307', 'TI-308', 'FI-309'], sel: { k: 'ctl', id: 'TIC-305' } },
       { id: 'D-306', t: 'drum', x: 14, z: 86, r: 2.2, len: 9, label: 'LNG flash drum D-306', tags: ['FI-306'], sel: { k: 'ctl', id: 'FIC-301' } },
       { id: 'P-303', t: 'pump', x: -86, z: 26, p: 'P-303A', p2: 'P-303B', label: 'Reflux pumps P-303A/B', tags: ['LI-303'] },
     ],
@@ -337,6 +341,9 @@
       T('TI-410', { desc: 'Ambient air temperature', eu: '°C', lo: -10, hi: 50, v: o.amb ?? 22 });
       T('JI-411', { desc: 'GT-401 available power', eu: 'MW', hi: 110, v: 87 });
       T('FI-412', { desc: 'Fuel gas to the gas turbines', eu: 't/h', hi: 60, v: 30 });
+      T('PI-413', { desc: 'Propane compressor discharge pressure', eu: 'barg', hi: 25, v: 14.9, alm: { h: 18.5, hh: 20 } });
+      T('TI-414', { desc: 'Propane compressor discharge temperature', eu: '°C', hi: 200, v: 64, alm: { h: 130, hh: 175 } });
+      T('LI-415', { desc: 'Propane suction drum level', eu: '%', v: 6, alm: { h: 50, hh: 80 } });
       V('FV-404', { desc: 'K-401 anti-surge recycle valve', pos: 0, stroke: 2 });
       V('FV-408', { desc: 'K-402 hot gas bypass / anti-surge valve', pos: 0, stroke: 2 });
       P('K-401', { desc: 'MR compressor string (GT-401)', rated: 900, run: true, kind: 'comp' });
@@ -345,7 +352,7 @@
       C('FIC-404', { desc: 'K-401 anti-surge', pv: 'FI-404', out: 'FV-404', sp: 1500, hi: 3000, kp: 1.2, ti: 4, op: 0 });
       C('PIC-409', { desc: 'Propane suction pressure (hot gas bypass)', pv: 'PI-409', out: 'FV-408', sp: 0.2, lo: -0.5, hi: 3, kp: 1.2, ti: 8, op: 0 });
       S.pmp['K-401'].permit = () => g('PI-407') < 1.5 ? 'Start permissive: lube oil pressure must be above 1.5 bar (start the aux oil pump).' : S.u.utl && g('PI-704') < 20 ? 'Start permissive: fuel gas header must be above 20 barg.' : null;
-      S.pmp['K-402'].permit = () => S.u.utl && g('PI-704') < 20 ? 'Start permissive: fuel gas header must be above 20 barg.' : null;
+      S.pmp['K-402'].permit = () => g('LI-415') > 50 ? 'Start permissive: suction drum level must be below 50 %.' : S.u.utl && g('PI-704') < 20 ? 'Start permissive: fuel gas header must be above 20 barg.' : null;
       F('mrc-gtf', { at: 'K-401', label: 'Pulse-clean the GT-401 inlet air filters', dur: 240, act: S => { const u = S.u.mrc, was = u.gtf > 0.2; u.gtf = 0; u.gtfRate = 0; return was ? 'Ran the pulse-jet cleaning on the inlet filter house. Dust came off in clouds; filter dP is back near clean. GT-401 can breathe again.' : 'Pulse-cleaned the inlet filters. dP was already low.'; } });
       F('mrc-lube', { at: 'K-401', label: 'Switch the K-401 duplex lube oil filter', dur: 150, act: S => { const u = S.u.mrc, was = u.filt > 0.3; u.filt = 0; u.filtRate = 0; return was ? 'Switched to the clean filter. The dirty element is full of varnish. Oil pressure recovering.' : 'Switched filters; old element was fairly clean.'; } });
       F('mrc-walk', { at: 'K-401', label: 'Walk-around check on the K-401 string', dur: 90, act: S => `K-401 local panel: vibration ${g('VI-406').toFixed(1)} mm/s, oil ${g('PI-407').toFixed(2)} bar, exhaust ${g('TI-402').toFixed(0)} °C. ${S.u.mrc.gtf > 0.2 ? 'Inlet filter dP gauge is well into the yellow.' : 'Inlet filter dP normal.'} ${S.u.mrc.filt > 0.3 ? 'Lube filter dP gauge is in the red.' : ''}` });
@@ -371,21 +378,22 @@
       const Q = K.run ? g('FI-309') + 1100 * pos(S, 'FV-404') : 0;
       st('FI-404', lag(g('FI-404'), Q, 1.5, dt));
       const req = 0.04 * g('FI-404') + 6;
-      u.spd = lag(u.spd, K.run ? Math.min(1, Math.cbrt(avail / Math.max(req, 1))) : 0, K.run ? 8 : 20, dt);
+      { const up = lag(u.spd, K.run ? Math.min(1, Math.cbrt(avail / Math.max(req, 1))) : 0, K.run ? 8 : 20, dt); u.spd = u.spd < 0.9 ? Math.min(up, u.spd + dt / 75) : up; } // a gas turbine string needs over a minute to run up
       st('SI-401', 100 * u.spd);
       u.mr = K.run ? 2600 * u.spd : 0;
       st('JI-403', lag(g('JI-403'), K.run ? Math.min(req, avail) : 0, 3, dt));
       st('TI-402', lag(g('TI-402'), K.run ? 470 + 85 * Math.min(req / avail, 1.05) + 40 * u.gtf : 120, K.run ? 20 : 200, dt));
       if (K.run && g('TI-402') > 600) PL.tripPump('K-401', 'GT-401 exhaust temperature high-high');
-      const sm = K.run ? (g('FI-404') - 1350) / 1500 * 100 : 30;
-      st('XI-405', sm);
+      const sm = K.run ? (g('FI-404') - 1350) / 1500 * 100 : 0;
+      st('XI-405', sm); S.tags['XI-405'].mute = !K.run || u.spd < 0.85; // the margin means nothing on a stopped machine or during run-up
+      PL.hold('FIC-404', K.run ? null : 'K-401 is stopped, the recycle valve is held open for the next start'); PL.hold('PIC-409', K2.run ? null : 'K-402 is stopped, the bypass is held open for the next start');
       u.kOn = K.run ? (u.kOn || 0) + dt : 0; // the first seconds of a start run on recycle, below the surge line
-      if (K.run && u.kOn > 12 && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
+      if (K.run && u.kOn > 90 && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
         u.surge.push(S.t); u.surge = u.surge.filter(x => S.t - x < 120);
-        PL.raise('K-401.SURGE', 'K-401 surge cycle detected', 1, { unit: 'mrc' }); st('VI-406', 14);
+        PL.raise('K-401.SURGE', 'K-401 surge cycle detected', 1, { live: true, unit: 'mrc' }); st('VI-406', 14);
         if (u.surge.length >= 3) PL.tripPump('K-401', 'repeated surge');
       }
-      st('VI-406', lag(g('VI-406'), K.run ? 2.4 + (u.kOn > 12 ? Math.max(0, 8 - sm) * 0.35 : 0) : 0, 6, dt));
+      st('VI-406', lag(g('VI-406'), K.run ? 2.4 + (u.kOn > 90 ? Math.max(0, 8 - sm) * 0.35 : 0) : 0, 6, dt));
       if (K.run && g('VI-406') > 11) PL.tripPump('K-401', 'vibration high-high');
       K.load = g('FI-404') / 2000;
       // propane string
@@ -395,15 +403,24 @@
       const need = K2.run ? clamp((12 - (28 + 45 * (fr - 1))) / 70, 0, 1) * 100 : 0, v408 = S.vlv['FV-408'];
       if (!K2.run) { S.ctl['PIC-409'].op = 100; S.ctl['PIC-409'].e1 = null; } // hot gas bypass stands open for the next start
       v408.force = !K2.run ? 100 : need > S.ctl['PIC-409'].op + 1 ? need : null; if (need > S.ctl['PIC-409'].op + 1) v408.stroke = 3;
-      const sm2 = K2.run ? 28 + 45 * (fr - 1) + 70 * pos(S, 'FV-408') : 28;
-      st('XI-408', sm2);
+      const sm2 = K2.run ? 28 + 45 * (fr - 1) + 70 * pos(S, 'FV-408') : 0;
+      st('XI-408', sm2); S.tags['XI-408'].mute = !K2.run;
       if (K2.run && sm2 < 0 && !(u.surge2.length && S.t - u.surge2[u.surge2.length - 1] < 4)) {
         u.surge2.push(S.t); u.surge2 = u.surge2.filter(x => S.t - x < 120);
-        PL.raise('K-402.SURGE', 'K-402 surge cycle detected', 1, { unit: 'mrc' });
+        PL.raise('K-402.SURGE', 'K-402 surge cycle detected', 1, { live: true, unit: 'mrc' });
         if (u.surge2.length >= 3) PL.tripPump('K-402', 'repeated surge');
       }
-      if (K2.run && g('PI-409') < 0) { u.vac += dt; if (u.vac > 30) PL.raise('K-402.VAC', 'Propane suction below atmospheric: air can leak into the refrigerant', 1, { unit: 'mrc', crit: true }); } else u.vac = 0;
+      if (K2.run && g('PI-409') < 0) { u.vac += dt; if (u.vac > 30) PL.raise('K-402.VAC', 'Propane suction below atmospheric: air can leak into the refrigerant', 1, { live: true, unit: 'mrc', crit: true }); } else u.vac = 0;
       K2.load = 0.6 + 0.4 * fr;
+      // propane condenses against the ambient air, so a hot afternoon lifts the discharge pressure; hot gas bypass warms the discharge
+      const Tc = amb + 24 * K2.load * clamp(u.c3, 0, 1), psat = Math.pow(10, 3.98292 - 819.296 / (Tc + 273.15 - 24.417)) - 1.013;
+      st('PI-413', lag(g('PI-413'), K2.run ? psat : 5, K2.run ? 45 : 90, dt));
+      st('TI-414', lag(g('TI-414'), K2.run ? 64 + 2.2 * (g('PI-413') - 15) + 45 * pos(S, 'FV-408') : amb + 5, 60, dt));
+      u.fdp = u.fdp ?? g('FI-301'); u.sd = clamp((u.sd ?? 6) + Math.max(0, u.fdp - g('FI-301')) * 0.05 - 0.03 * dt, 5, 100); u.fdp = g('FI-301'); // chillers swell and throw liquid over when the load drops suddenly
+      st('LI-415', lag(g('LI-415'), u.sd, 5, dt));
+      if (K2.run && g('PI-413') > 20) PL.tripPump('K-402', 'discharge pressure high-high');
+      if (K2.run && g('TI-414') > 175) PL.tripPump('K-402', 'discharge temperature high-high');
+      if (K2.run && g('LI-415') > 80) PL.tripPump('K-402', 'suction drum level high-high');
       st('FI-412', lag(g('FI-412'), (K.run ? 0.25 * g('JI-403') : 0) + (K2.run ? 0.22 * 45 * (0.6 + 0.4 * fr) : 0), 5, dt));
     },
     faults: [
@@ -423,11 +440,11 @@
       ['go', 75, 520, 'liq', 'From chillers'], ['L', '75,506 75,385 250,385 250,411', 'r'], ['L', '284,430 420,430', 'r'],
       ['fan', 420, 410, 140, 'E-408'], ['L', '560,430 600,430 600,470', 'r'], ['drum', 560, 470, 110, 44, null, 'D-408'], ['L', '670,492 720,492 720,545 110,545', 'r'], ['ar', 108, 545, 'l'],
       ['L', '330,430 330,360 250,360 250,385', 'r'], ['cv', 290, 360, 'FV-408', 'l'], ['c', 360, 310, 'PIC-409'],
-      ['v', 760, 330, 'XI-408'], ['v', 760, 375, 'PI-409'], ['v', 760, 420, 'TI-410'], ['v', 760, 465, 'FI-412'],
+      ['v', 850, 330, 'PI-413'], ['v', 850, 374, 'TI-414'], ['v', 850, 418, 'LI-415'], ['v', 720, 330, 'XI-408'], ['v', 760, 375, 'PI-409'], ['v', 760, 420, 'TI-410'], ['v', 760, 465, 'FI-412'],
     ],
     m: [
       { id: 'K-401', t: 'gt', x: 112, z: 46, w: 40, d: 13, p: 'K-401', label: 'MR compressor string K-401 / GT-401', tags: ['JI-403', 'TI-402', 'XI-405', 'VI-406', 'PI-407'], sel: { k: 'pmp', id: 'K-401' } },
-      { id: 'K-402', t: 'gt', x: 112, z: 92, w: 36, d: 12, p: 'K-402', label: 'Propane compressor string K-402 / GT-402', tags: ['XI-408', 'PI-409'], sel: { k: 'pmp', id: 'K-402' } },
+      { id: 'K-402', t: 'gt', x: 112, z: 92, w: 36, d: 12, p: 'K-402', label: 'Propane compressor string K-402 / GT-402', tags: ['XI-408', 'PI-409', 'PI-413', 'TI-414', 'LI-415'], sel: { k: 'pmp', id: 'K-402' } },
       { id: 'E-404', t: 'cooler', x: 148, z: 120, w: 30, d: 14, label: 'Refrigerant air coolers E-404/E-408', tags: ['TI-410'] },
       { id: 'D-408', t: 'drum', x: 84, z: 120, r: 3, len: 16, label: 'Propane accumulator D-408', tags: ['PI-409'], sel: { k: 'ctl', id: 'PIC-409' } },
     ],
@@ -472,7 +489,7 @@
       const rd = g('FI-306') / 0.45; // m³/h of LNG
       const o1 = pos(S, 'XV-501'), o2 = pos(S, 'XV-502'), ot = o1 + o2;
       if (ot < 0.05 && rd > 50) u.blocked += dt; else u.blocked = 0;
-      if (u.blocked > 3) PL.raise('TNK.BLOCK', 'LNG rundown has no tank inlet open', 1, { unit: 'tnk' });
+      if (u.blocked > 3) PL.raise('TNK.BLOCK', 'LNG rundown has no tank inlet open', 1, { live: true, unit: 'tnk' });
       const s1 = pos(S, 'XV-511'), s2 = pos(S, 'XV-512'), stot = s1 + s2;
       const so = g('FI-601');
       st('FI-508', so);
@@ -486,7 +503,7 @@
         PL.bal('tnk', 'out', 'Send-out to jetty FI-508', so * 450, 0); PL.bal('tnk', 'out', 'Boil-off to compressors FI-505', g('FI-505') * 1000, g('FI-505') * 1000 * 510 / 3600); PL.bal('tnk', 'out', 'Boil-off to flare FI-506', g('FI-506') * 1000, g('FI-506') * 1000 * 510 / 3600);
         PL.balAcc('tnk', u.accF, 2400 - (g('FI-505') + g('FI-506')) * 1000 * 510 / 3600);
       }
-      [[L1, 'XV-501', 'T-501'], [L2, 'XV-502', 'T-502']].forEach(([l, xv, t]) => { if (l >= 95 && S.vlv[xv].cmd > 0) { S.vlv[xv].cmd = 0; PL.raise(t + '.LAHH', `${t} independent high-high level: rundown inlet closed`, 1, { unit: 'tnk', trip: true }); } if (l >= 99.5) PL.raise(t + '.OVF', `${t} overfilled into the outer tank`, 1, { unit: 'tnk', crit: true }); });
+      [[L1, 'XV-501', 'T-501'], [L2, 'XV-502', 'T-502']].forEach(([l, xv, t]) => { S.vlv[xv].why = l >= 95 ? `${t} level is high-high` : null; if (l < 93) PL.clearAlm(t + '.LAHH'); if (l >= 95 && S.vlv[xv].cmd > 0) { S.vlv[xv].cmd = 0; PL.raise(t + '.LAHH', `${t} independent high-high level: rundown inlet closed`, 1, { unit: 'tnk', trip: true }); } if (l >= 99.5) PL.raise(t + '.OVF', `${t} overfilled into the outer tank`, 1, { live: true, unit: 'tnk', crit: true }); });
       const np = nrun(S, 'P-501A', 'P-501B');
       if (np && ((s1 > 0.5 && L1 < 4) || (s2 > 0.5 && L2 < 4))) ['P-501A', 'P-501B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'tank level low-low (pump suction)'));
       if (np && stot < 0.05) { u.dead += dt; if (u.dead > 20) ['P-501A', 'P-501B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'minimum flow: no send-out valve open')); } else u.dead = 0;
@@ -497,7 +514,7 @@
       if (fillT1 && ((u.dens > 0.5 && u.fill === 'bottom') || (u.dens < -0.5 && u.fill === 'top'))) u.strat += Math.abs(u.dens) * 0.0012 * k * dt;
       else u.strat = lag(u.strat, 0.3, fillT1 ? 500 : 2500, dt);
       if (u.strat > 5) { u.strat = 0.6; u.roll = 70; PL.raise('T-501.ROLL', 'Rollover in T-501: stratified layers mixed suddenly, massive boil-off', 1, { unit: 'tnk', crit: true }); PL.log('sys', 'T-501 rollover. Boil-off is many times normal.'); }
-      u.roll = lag(u.roll, 0, 300, dt);
+      u.roll = lag(u.roll, 0, 300, dt); if (u.roll < 5) PL.clearAlm('T-501.ROLL');
       st('XI-507', u.strat);
       // boil-off and tank pressure
       const amb = S.u.mrc ? g('TI-410') : 22;
@@ -510,8 +527,8 @@
       st('FI-506', lag(g('FI-506'), 70 * pos(S, 'PV-506'), 3, dt));
       const vs = (200 - L1 - L2) / 200;
       let P = g('PI-503') + (g('FI-504') - g('FI-505') - g('FI-506')) / (100 * (0.2 + vs)) * dt;
-      if (P > 290) { PL.raise('TNK.PSV', 'Tank relief valves lifting: boil-off venting to atmosphere', 1, { unit: 'tnk', crit: true }); P = 290; }
-      if (P < 15) { PL.raise('TNK.VAC', 'Tank vacuum breakers open: air entering the tank vapour space', 1, { unit: 'tnk', crit: true }); P = 15; }
+      if (P > 290) { PL.raise('TNK.PSV', 'Tank relief valves lifting: boil-off venting to atmosphere', 1, { live: true, unit: 'tnk', crit: true }); P = 290; }
+      if (P < 15) { PL.raise('TNK.VAC', 'Tank vacuum breakers open: air entering the tank vapour space', 1, { live: true, unit: 'tnk', crit: true }); P = 15; }
       st('PI-503', P);
     },
     eqActions: {
@@ -587,7 +604,7 @@
       st('FI-601', lag(g('FI-601'), F, 4, dt));
       const Fl = g('FI-601');
       st('TI-605', lag(g('TI-605'), Fl > 150 ? -160 : 15, Fl > 150 ? Math.max(30, 3e5 / Fl) : 7200, dt));
-      if (Fl > 2500 && g('TI-605') > -120) { PL.raise('JTY.COLD', 'Loading line not cooled down: flashing and thermal shock in the arms', 1, { unit: 'jty', crit: true }); u.flash = 3; } else u.flash = lag(u.flash, 0, 20, dt);
+      if (Fl > 2500 && g('TI-605') > -120) { PL.raise('JTY.COLD', 'Loading line not cooled down: flashing and thermal shock in the arms', 1, { live: true, unit: 'jty', crit: true }); u.flash = 3; } else u.flash = lag(u.flash, 0, 20, dt);
       const dx = (xv - (u.xv0 ?? xv)) / dt; u.xv0 = xv;
       u.surge = lag(u.surge, Math.max(0, -dx) * (Fl / 12000) * 160, 4, dt);
       st('PI-602', lag(g('PI-602'), 1 + 6 * (Fl / 12000) ** 2 + u.surge + u.flash, 2, dt));
@@ -599,7 +616,7 @@
       const ret = 30 * pos(S, 'FV-603') * pos(S, 'XV-604') * clamp((g('PI-603') - 40) / 70, 0, 1.6);
       st('FI-604', lag(g('FI-604'), ret, 3, dt));
       let P = g('PI-603') + (vd - g('FI-604')) / 40 * dt;
-      if (P > 230) { PL.raise('SHIP.VENT', 'Carrier cargo tank relief valves venting to the mast riser', 1, { unit: 'jty', crit: true }); P = 230; }
+      if (P > 230) { PL.raise('SHIP.VENT', 'Carrier cargo tank relief valves venting to the mast riser', 1, { live: true, unit: 'jty', crit: true }); P = 230; }
       st('PI-603', Math.max(20, P));
       // emergency shutdown and release
       const d = g('XI-606');
@@ -702,6 +719,7 @@
       if (u.heater === 'run' && g('PI-704') < 15) { u.heater = 'trip'; PL.raise('H-705.TRIP', 'Hot oil heater H-705 tripped: low fuel gas pressure', 1, { unit: 'utl', trip: true }); }
       if (u.heater === 'purge' && g('FI-706') < 450) { u.heater = 'trip'; PL.log('sys', 'H-705 purge stopped: hot oil flow lost. Start it again from zero.'); }
       if (u.heater === 'purge') { u.purge -= dt; if (u.purge <= 0) { u.heater = 'run'; PL.log('sys', 'H-705 purge complete, burners relit at low fire.'); S.ctl['TIC-705'].op = 15; } }
+      PL.hold('TIC-705', u.heater === 'run' ? null : `H-705 is ${u.heater === 'purge' ? 'purging' : 'tripped'}, the fuel valve is shut`, true);
       if (u.heater !== 'run') { S.vlv['FV-705'].force = 0; S.ctl['TIC-705'].mode = 'MAN'; S.ctl['TIC-705'].op = 0; } else S.vlv['FV-705'].force = null;
       const load = (g('FI-207') - 330) / 330 * 15;
       st('TI-705', lag(g('TI-705'), (g('FI-706') > 100 ? 120 : 60) + (u.heater === 'run' ? 200 * pos(S, 'FV-705') : 0) - load, 180, dt));
@@ -712,7 +730,7 @@
       if (ko.auto && !ko.run && !ko.trip && !ko.fault && g('LI-708') > 30) { PL.startPump('P-708'); u.koA = true; PL.log('sys', 'P-708 auto-started: flare KO drum level above 30 %.'); }
       if (ko.auto && ko.run && u.koA && g('LI-708') < 10) { PL.stopPump('P-708'); u.koA = false; PL.log('sys', 'P-708 stopped: flare KO drum pumped down.'); }
       st('LI-708', clamp(g('LI-708') + (g('FI-FLR') * 0.0015 - (S.pmp['P-708'].run && g('LI-708') > 2 ? 0.06 : 0)) * dt, 0, 100));
-      if (g('LI-708') > 80) PL.raise('D-708.CARRY', 'Liquid carry-over to the flare tip (burning rain)', 1, { unit: 'utl', crit: true });
+      if (g('LI-708') > 80) PL.raise('D-708.CARRY', 'Liquid carry-over to the flare tip (burning rain)', 1, { live: true, unit: 'utl', crit: true });
       S.pmp['P-708'].load = 0.8;
     },
     eqActions: {
@@ -738,7 +756,7 @@
     ],
     m: [
       { id: 'GTG-701', t: 'gt', x: -230, z: -52, w: 28, d: 10, p: 'GTG-701A', gen: true, label: 'Gas turbine generators GTG-701A/B/C', tags: ['JI-702', 'XI-709', 'JI-701'], sel: { k: 'pmp', id: 'GTG-701A' } },
-      { id: 'H-705', t: 'furn', x: -172, z: -52, w: 12, d: 9, h: 13, glow: 'TI-705', gmax: 240, label: 'Hot oil heater H-705', tags: ['TI-705', 'FI-706'], sel: { k: 'ctl', id: 'TIC-705' } },
+      { id: 'H-705', t: 'furn', x: -172, z: -52, w: 12, d: 9, h: 13, glow: 'TI-705', gmax: 240, label: 'Hot oil heater H-705', st: S => S.u.utl.heater === 'trip' ? 'TRIPPED' : S.u.utl.heater === 'purge' ? 'PURGE running' : '', tags: ['TI-705', 'FI-706'], sel: { k: 'ctl', id: 'TIC-705' } },
       { id: 'P-706', t: 'pump', x: -176, z: -86, p: 'P-706A', p2: 'P-706B', label: 'Hot oil pumps P-706A/B', tags: ['FI-706'] },
       { id: 'D-708', t: 'drum', x: -222, z: -98, r: 2.6, len: 11, lvl: 'LI-708', label: 'Flare KO drum D-708', tags: ['LI-708', 'FI-FLR'] },
       { id: 'FLARE', t: 'flare', x: -215, z: -235, h: 110, label: 'Flare stack', tags: ['FI-FLR'] },

@@ -302,7 +302,7 @@
     } else if (s.k === 'vlv') {
       const v = S().vlv[s.id]; $('fpTitle').innerHTML = `<span class="fpid">${v.id}</span> <span class="fpds">${esc(v.desc)}</span>`;
       h = `<div class="big"><span data-live="vpos">${v.pos.toFixed(0)}</span><small>% open</small></div><div class="bar"><i data-live="vbar" style="width:${v.pos}%"></i></div><div class="note">Full stroke takes ${v.stroke} s.${v.cv ? ` Cv ${v.cv}.` : ''}${v.stic ? ` Sticks: needs a ${v.stic} % change before it moves.` : ''}</div>${v.kind === 'cv' || /^[FLPT]V-/.test(v.id) ? `<details class="tune"><summary>Valve trim and characteristic <span class="note">${{ lin: 'linear', eq: 'equal percentage', qo: 'quick opening' }[v.char]}</span></summary>${vcurve(v)}<div class="row">${[['lin', 'Linear'], ['eq', 'Equal %'], ['qo', 'Quick opening']].map(([k, n]) => `<button data-act="vchar" data-c="${k}" class="${v.char === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="note">Flow now <b data-live="vfl">${(PL.vchar(v, v.pos) * 100).toFixed(0)}</b> % of capacity. Equal-percentage trim gives about the same loop gain across the range when the valve takes most of the pressure drop; linear suits a valve that takes only a little of it. Changing trim changes the loop gain: retune after.</div></details>` : ''}
-      <div class="row"><button data-act="open">Open</button><button data-act="close">Close</button></div>${handSet(v) ? `<div class="row">${[-10, -5, -1, 1, 5, 10].map(d => `<button data-act="vset" data-d="${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</div>` : ''}<div class="note">Commanded: <b data-live="vcmd">${vcmdText(v)}</b></div>`;
+      <div class="row"><button data-act="open">Open</button><button data-act="close">Close</button></div>${handSet(v) ? `<div class="row">${[-10, -5, -1, 1, 5, 10].map(d => `<button data-act="vset" data-d="${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</div>` : ''}<div class="note">Commanded: <b data-live="vcmd">${vcmdText(v)}</b></div>${v.why ? `<div class="note"><span class="warn">Held shut by the interlock: ${esc(v.why)}</span></div>` : ''}`;
     } else if (s.k === 'eq') {
       const q = S().eq[s.id]; $('fpTitle').textContent = 'Equipment';
       const u = PL.U[q.unit]; 
@@ -323,7 +323,7 @@
     if (s.k === 'ctl') { const c = X.ctl[s.id]; return [s.id, c.mode, c.sp, c.why, slavesOf(c.id).map(k => k.mode), almState(c.pv)].join(); }
     if (s.k === 'tag') return s.id;
     if (s.k === 'pmp') { const p = X.pmp[s.id]; return [s.id, p.run, p.trip, p.auto].join(); }
-    if (s.k === 'vlv') { const v = X.vlv[s.id]; return [s.id, v.cmd, Math.round(v.pos)].join(); }
+    if (s.k === 'vlv') { const v = X.vlv[s.id]; return [s.id, v.cmd, v.why, Math.round(v.pos)].join(); }
     if (s.k === 'eq') return [s.id, X.eq[s.id].st ? X.eq[s.id].st(X) : '', X.u.cdu?.bms, X.u.utl?.boiler, X.jobs.map(j => j.f.id + Math.ceil(j.left)).join(), (X.eq[s.id].tags || []).map(almState).join()].join();
     return '';
   }
@@ -350,7 +350,7 @@
     if (!s) return;
     if (s.k === 'ctl') {
       const c = S().ctl[s.id], t = S().tags[c.pv];
-      if (a === 'mode') { if (c.why && b.dataset.m !== 'MAN') { toast(`${c.id} is held by the interlock: ${c.why}`); return; } PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
+      if (a === 'mode') { if (c.lock && b.dataset.m !== 'MAN') { toast(`${c.id} is held by the interlock: ${c.why}`); return; } PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
       if (a === 'sp') { const v = num('fpSp'); if (v != null) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); } }
       if (a === 'op') { const v = num('fpOp'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); } }
       if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && c.mode !== 'CAS') { c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (c.mode === 'MAN') c.sp = t.v; } if (b.dataset.w === 'op') c.op = PL.clamp(c.op + d, 0, 100); clearTimeout(UI.opT); const w = b.dataset.w, now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', w === 'op' ? `${c.id} output ${c.op.toFixed(0)} %` : `${c.id} setpoint ${c.sp.toFixed(t.dec)}`); }, 900); }
@@ -368,7 +368,7 @@
     }
     if (s.k === 'vlv' && a === 'vchar') { const v = S().vlv[s.id]; v.char = b.dataset.c; PL.log('op', `${v.id} trim changed to ${b.dataset.c}`); }
     if (s.k === 'vlv' && a === 'vset') { const v = S().vlv[s.id]; v.cmd = PL.clamp(Math.round(v.cmd) + +b.dataset.d, 0, 100); clearTimeout(UI.opT); const now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', `${v.id} set to ${v.cmd} %`); }, 900); }
-    if (s.k === 'vlv') { const v = S().vlv[s.id]; if (a === 'open') { v.cmd = 100; PL.log('op', `${v.id} open command`); } if (a === 'close') { v.cmd = 0; PL.log('op', `${v.id} close command`); } }
+    if (s.k === 'vlv') { const v = S().vlv[s.id]; if (a === 'open' && v.why) { toast(`${v.id} is held shut: ${v.why}`); return; } if (a === 'open') { v.cmd = 100; PL.log('op', `${v.id} open command`); } if (a === 'close') { v.cmd = 0; PL.log('op', `${v.id} close command`); } }
     if (a === 'eqa') { const q = S().eq[b.dataset.eq || s.id]; const x = PL.U[q.unit].eqActions[q.id][+b.dataset.i], n = S().log.length, r = x.fn(S()); if (S().log.length === n) PL.log('op', x.label); toast(r); }
     renderFP(true); updScreen();
   }

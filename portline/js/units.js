@@ -68,8 +68,9 @@
         const fout = ss > 0 ? g('FI-120') * sx[i] / ss : 0;
         u.L[i] = clamp(u.L[i] + (fin - fout) / 6000 * 100 / 3600 * dt, 0, 101);
         st('LI-11' + (i + 1), u.L[i]);
-        if (u.L[i] >= 95 && pos(S, 'XV-101') > 0) { S.vlv['XV-101'].cmd = 0; PL.raise('LSHH-11' + (i + 1), `T-10${i + 1} independent high-high level: jetty ESD closed`, 1, { unit: 'tt', trip: true, crit: true }); }
-        if (u.L[i] >= 100 && fin > 0) { u.spill += fin / 3600 * dt; PL.raise('T-10' + (i + 1) + '.SPILL', `T-10${i + 1} overfilled: crude in the bund`, 1, { unit: 'tt', crit: true }); }
+        if (u.L[i] >= 95 && pos(S, 'XV-101') > 0) { S.vlv['XV-101'].cmd = 0; if (S.pmp['SP-1'].run) { PL.stopPump('SP-1'); PL.log('radio', 'Ship: your ESD signal reached us, cargo pumps are stopped.', 'Ship'); } PL.raise('LSHH-11' + (i + 1), `T-10${i + 1} independent high-high level: jetty ESD closed`, 1, { unit: 'tt', trip: true, crit: true }); }
+        if (u.L[i] < 93) PL.clearAlm('LSHH-11' + (i + 1));
+        if (u.L[i] >= 100 && fin > 0) { u.spill += fin / 3600 * dt; PL.raise('T-10' + (i + 1) + '.SPILL', `T-10${i + 1} overfilled: crude in the bund`, 1, { live: true, unit: 'tt', crit: true }); }
         if (sx[i] > 0.5 && u.L[i] < 3 && pr) ['P-120A', 'P-120B'].forEach(p => S.pmp[p].run && PL.tripPump(p, `low suction level in T-10${i + 1}`));
       }
       if (pumping) st('TT-SHIP', Math.max(0, g('TT-SHIP') - g('FI-101') / 3600 * dt));
@@ -171,7 +172,8 @@
       const air = S.pmp['K-201'].run;
       if (u.bms === 'purge' && (!air || g('FI-201') < 120)) { u.bms = 'off'; PL.log('sys', `H-201 purge stopped: ${air ? 'coil flow lost' : 'combustion air fan stopped'}. Start it again from zero.`); }
       if ((u.bms === 'ready' || u.bms === 'pilot') && !air) { u.bms = 'off'; PL.log('sys', 'H-201 light-off cancelled: combustion air fan stopped. Purge again.'); }
-      if (u.bms === 'purge') { u.purge -= dt; if (u.purge <= 0) { u.bms = 'ready'; PL.log('sys', 'H-201 purge complete. Request the field task to light the pilots.'); } }
+      if (u.bms === 'purge') { u.purge -= dt; if (u.purge <= 0) { u.bms = 'ready'; PL.log('sys', 'H-201 purge complete. The pilots can be lit now.'); } }
+      PL.hold('TIC-201', u.bms === 'fire' ? null : `H-201 is not firing (BMS: ${u.bms.toUpperCase()}), the fuel valve is shut`, true);
       if (u.bms !== 'fire') { tic.mode = 'MAN'; tic.op = 0; S.vlv['FV-202'].force = 0; } else S.vlv['FV-202'].force = null;
       const fv = pos(S, 'FV-202');
       st('PI-203', lag(g('PI-203'), u.bms === 'fire' ? (0.25 + 2.6 * fv) * u.fuel : 0, 3, dt));
@@ -391,7 +393,7 @@
       u.filt = Math.min(1.6, u.filt + u.filtRate * dt);
       const aux = S.pmp['P-404B'];
       if (aux.auto && !aux.run && g('PI-404') < 1.6) { aux.run = true; PL.log('sys', 'P-404B auxiliary lube oil pump auto-started on low oil pressure.'); }
-      st('PI-404', lag(g('PI-404'), Math.max(0, (K.run ? 2.5 - u.filt : 0.1) + (aux.run ? 0.75 : 0)), 5, dt));
+      st('PI-404', lag(g('PI-404'), Math.max(0, (K.run ? 2.5 - u.filt : 0.1) + (aux.run ? (K.run ? 0.75 : 1.8) : 0)), 5, dt));
       st('TI-405', lag(g('TI-405'), K.run ? 72 + Math.max(0, 2.2 - g('PI-404')) * 28 : 30, 60, dt));
       if (K.run && g('PI-404') < 1.2) PL.tripPump('K-401', 'lube oil pressure low-low');
       if (K.run && g('LI-206') >= 95) PL.tripPump('K-401', 'overhead drum D-201 level high-high (liquid carry-over)');
@@ -400,11 +402,12 @@
       if (!K.run) { const c = S.ctl['FIC-402'], v = S.vlv['FV-402']; v.force = 100; c.op = 100; c.e1 = null; } else if (S.vlv['FV-402'].force === 100) S.vlv['FV-402'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
       const Q = K.run ? g('FI-401') + 20 * pos(S, 'FV-402') : 0;
       st('FI-402', lag(g('FI-402'), Q, 1.5, dt));
-      const sm = K.run ? (g('FI-402') - 12) / 12 * 100 : 33;
-      st('XI-402', sm);
+      const sm = K.run ? (g('FI-402') - 12) / 12 * 100 : 0;
+      st('XI-402', sm); S.tags['XI-402'].mute = !K.run; // no margin to show on a stopped machine
+      PL.hold('FIC-402', K.run ? null : 'K-401 is stopped, the recycle valve is held open for the next start');
       if (K.run && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
         u.surge.push(S.t); u.surge = u.surge.filter(x => S.t - x < 120);
-        PL.raise('K-401.SURGE', 'K-401 surge cycle detected', 1, { unit: 'agt' });
+        PL.raise('K-401.SURGE', 'K-401 surge cycle detected', 1, { live: true, unit: 'agt' });
         st('VI-403', 14);
         if (u.surge.length >= 3) PL.tripPump('K-401', 'repeated surge');
       }
@@ -469,13 +472,13 @@
   // ================= 5. STEAM AND POWER =================
   const UTL = {
     id: 'utl', name: 'Steam and power', short: 'UTL', hue: '#3aa17e',
-    blurb: 'A water-tube boiler makes 40 bar steam for the whole site and a back-pressure turbine turns some of it into electricity. Drum level is the classic trap: when steam demand jumps, the level swells up before it falls.',
+    blurb: 'A water-tube boiler makes 40 bar steam for the whole site and a condensing turbine turns some of it into electricity. Drum level is the classic trap: when steam demand jumps, the level swells up before it falls.',
     kpis: ['PI-502', 'FI-505', 'LI-503', 'FI-504', 'JI-508', 'JI-510'],
     pens: ['PI-502', 'LI-503', 'FI-505', 'FI-504', 'JI-508', 'LI-506'],
     init(S, o) {
       const { T, V, P, C, F } = mk('utl');
       S.u.utl = { inv: 50, sw: 0, P0: 40, G: 70, extra: 0, boiler: 'run', restart: 0 };
-      T('PI-502', { desc: 'Steam header pressure', eu: 'barg', hi: 60, v: 40, alm: { h: 46, hh: 50, l: 34, ll: 30 } });
+      T('PI-502', { desc: 'Steam header pressure', eu: 'barg', hi: 60, v: 40, alm: { h: 46, hh: 48.5, l: 34, ll: 30 } });
       T('LI-503', { desc: 'Boiler drum level', eu: '%', v: 50, alm: { h: 65, hh: 80, l: 35, ll: 10 } });
       T('FI-504', { desc: 'Feedwater flow', eu: 't/h', hi: 150, dec: 0, v: 70 });
       T('FI-505', { desc: 'Boiler steam flow', eu: 't/h', hi: 150, dec: 0, v: 70 });
@@ -505,6 +508,7 @@
       C('LIC-506', { desc: 'Deaerator level', pv: 'LI-506', out: 'FV-506', sp: 55, kp: 2, ti: 120, op: 44 });
       F('utl-glass', { at: 'B-501', label: 'Read the drum gauge glass', dur: 60, act: S => `Gauge glass on the drum shows ${S.u.utl.inv.toFixed(0)} % water, the level is ${Math.abs(S.u.utl.sw) > 3 ? 'boiling and bouncing a lot' : 'steady'}. Transmitter says ${g('LI-503').toFixed(0)} %.` });
       F('utl-blow', { at: 'B-501', label: 'Open the intermittent blowdown for 30 s', dur: 70, act: S => { S.u.utl.inv -= 7; return 'Blew down the drum bottom for 30 seconds. Level should drop a few percent.'; } });
+      F('utl-vane', { at: 'B-501', label: 'Free the forced draught fan vanes', dur: 240, act: S => { const u = S.u.utl, was = u.vane; u.vane = false; return was ? 'The inlet vanes on K-501 had seized. Freed and greased the ring: they follow the fuel again.' : 'K-501 inlet vanes move freely.'; } });
       F('utl-p504', { at: 'P-504', label: 'Check feedwater pumps P-504A/B', dur: 75, act: S => S.pmp['P-504A'].fault ? 'P-504A tripped on low lube oil, its oil reservoir is nearly empty. Topped it up. You can reset and restart it.' : 'Both feedwater pumps look and sound normal.' });
       reg(S, UTL);
     },
@@ -512,13 +516,14 @@
       const u = S.u.utl;
       const bTrip = why => { if (u.boiler === 'trip') return; u.boiler = 'trip'; PL.raise('B-501.TRIP', 'Boiler B-501 tripped: ' + why, 1, { unit: 'utl', trip: true }); };
       // furnace draught: the forced draught fan pushes air in proportion to the firing, the induced draught fan pulls it out
-      const fd = S.pmp['K-501'].run, idf = S.pmp['K-502'].run, air = 0.35 + 0.5 * pos(S, 'FV-502');
+      const fd = S.pmp['K-501'].run, idf = S.pmp['K-502'].run, want = 0.35 + 0.5 * pos(S, 'FV-502'), air = u.air = u.vane ? Math.min(u.air ?? want, want + 0.1) : want; // stuck vanes no longer follow the fuel
       st('PI-512', lag(g('PI-512'), clamp(12 * (fd ? air : 0.02) - 12 * (idf ? 1.09 * pos(S, 'FV-512') : 0), -10, 10), 3, dt));
       if (u.boiler !== 'trip') {
         if (!fd) bTrip('forced draught fan stopped'); else if (!idf) bTrip('induced draught fan stopped');
         u.dr = Math.abs(g('PI-512')) > 5 ? (u.dr || 0) + dt : 0;
         if (u.dr > 30) bTrip(`furnace draught ${g('PI-512') > 0 ? 'high' : 'low'} for 30 s`);
       }
+      PL.hold('PIC-502', u.boiler === 'trip' ? 'boiler B-501 tripped, the fuel valve is shut' : u.boiler === 'restart' ? 'boiler B-501 is purging, the fuel valve is shut' : u.o2 ? 'flue gas oxygen low: the fuel is being cut back' : null, true);
       if (u.boiler === 'trip') { S.vlv['FV-502'].force = 0; S.ctl['PIC-502'].mode = 'MAN'; S.ctl['PIC-502'].op = 0; }
       else if (u.boiler === 'restart') { u.restart -= dt; S.vlv['FV-502'].force = 0; if (u.restart <= 0) { u.boiler = 'run'; S.vlv['FV-502'].force = null; PL.log('sys', 'Boiler B-501 relit. PIC-502 in MAN at low fire.'); S.ctl['PIC-502'].op = 15; } }
       else S.vlv['FV-502'].force = null;
@@ -533,7 +538,11 @@
       const dPdt = (P - P0) / dt;
       if (P > 50) st('PI-502', 49.5); // safety valves lift
       st('FI-505', lag(g('FI-505'), u.G, 3, dt));
-      st('AI-511', lag(g('AI-511'), u.boiler === 'run' ? 2.8 + 1.5 * clamp(0.55 - pos(S, 'FV-502'), 0, 1) : 21, 30, dt));
+      const lam = (1.154 + 0.09 * clamp(0.55 - pos(S, 'FV-502'), 0, 1)) * air / want;
+      st('AI-511', lag(g('AI-511'), u.boiler === 'run' ? clamp(21 * (lam - 1) / lam, 0, 21) : 21, 30, dt));
+      // low oxygen: the firing controller is taken to MAN and the fuel is ramped down until the oxygen is back
+      if (u.boiler === 'run' && g('AI-511') < 1 && !u.o2) { u.o2 = true; PL.raise('B-501.O2', 'Flue gas oxygen below 1 %: boiler fuel cut back automatically', 1, { unit: 'utl' }); PL.log('sys', 'B-501 low oxygen cutback: PIC-502 taken to MAN, fuel ramping down until AI-511 is above 2 %.'); }
+      if (u.o2) { const c = S.ctl['PIC-502']; c.op = Math.max(20, c.op - 0.5 * dt); if (g('AI-511') > 2 || u.boiler !== 'run') { u.o2 = false; PL.clearAlm('B-501.O2'); PL.log('sys', 'B-501 oxygen is back above 2 %. PIC-502 stays in MAN at the reduced fuel.'); } }
       const fw = run(S, 'P-504A', 'P-504B') && g('LI-506') > 1 ? 150 * pos(S, 'FV-503') : 0;
       S.pmp['P-504A'].load = S.pmp['P-504B'].load = fw / 150;
       st('FI-504', lag(g('FI-504'), fw, 2, dt));
@@ -553,6 +562,7 @@
       'B-501': [{ label: 'Restart boiler (purge and relight)', fn: S => { const u = S.u.utl; if (u.boiler !== 'trip') return 'Boiler is not tripped.'; if (!S.pmp['K-501'].run || !S.pmp['K-502'].run) return 'Relight permissive: both draught fans must be running for the purge.'; if (g('LI-503') < 35) return 'Relight permissive: drum level must be above 35 %.'; u.boiler = 'restart'; u.restart = 150; PL.clearAlm('B-501.TRIP'); PL.ack('B-501.TRIP'); return 'Purge and relight sequence started, about 2.5 minutes.'; } }],
     },
     faults: [
+      { id: 'utl-vane', label: 'Forced draught vanes seize while steam demand climbs', apply: S => { S.u.utl.vane = true; S.u.utl.extra = 18; } },
       { id: 'utl-step', label: 'Big steam user comes online (+25 t/h)', apply: S => { S.u.utl.extra = 25; PL.log('radio', 'Heads up control, we are opening the steam to the new tank heaters now. It is a big draw.', 'Shift lead'); } },
       { id: 'utl-fan', label: 'Boiler induced draught fan trips', apply: S => PL.tripPump('K-502', 'high bearing vibration') },
       { id: 'utl-p504', label: 'Feedwater pump A trips', apply: S => { S.pmp['P-504A'].fault = true; PL.tripPump('P-504A', 'low lube oil level'); } },
@@ -711,6 +721,7 @@
         if (g('TI-703') > 360) { u.heat = false; PL.raise('H-703.TRIP', 'Heater H-703 tripped: outlet temperature high-high', 1, { unit: 'oru', trip: true }); }
       }
       if (u.pg > 0) { u.pg -= dt; if (g('FI-702') < 3) { u.pg = 0; PL.log('sys', 'H-703 purge stopped: feed flow lost.'); } else if (u.pg <= 0) { u.heat = true; u.low = 0; tic.op = 10; S.vlv['FV-703'].force = null; PL.log('sys', 'H-703 purged and relit at low fire. TIC-703 is in MAN.'); } }
+      PL.hold('TIC-703', u.heat ? null : 'H-703 is not firing, the fuel valve is shut', true);
       if (!u.heat) { tic.mode = 'MAN'; tic.op = 0; S.vlv['FV-703'].force = 0; } else S.vlv['FV-703'].force = null;
       const Fe = Math.max(g('FI-702'), 2);
       const fire = u.heat ? pos(S, 'FV-703') : 0;

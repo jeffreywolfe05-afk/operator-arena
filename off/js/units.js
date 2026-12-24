@@ -143,7 +143,7 @@
       const over = u.shaker * Math.max(0, ret - 2000) * 0.15;
       u.pit += (ret - u.q - over - w.qloss) / 60000 * dt;
       st('LI-206', clamp(u.pit, 0, 200)); st('XI-211', u.pit - u.pit0);
-      if (u.pit < 25) PL.raise('PITS.LOW', 'Active pits nearly empty: pump suction at risk', 1, { unit: 'mud', crit: true });
+      if (u.pit < 25) PL.raise('PITS.LOW', 'Active pits nearly empty: pump suction at risk', 1, { live: true, unit: 'mud', crit: true });
       // standpipe pressure: string and bit friction plus whatever the well holds at surface
       const fr = 165 * Math.pow(u.q / 3000, 1.86) * (w.mwWell / 1.55) * (1 - 0.35 * S.u.drl.wash);
       st('PI-202', lag(g('PI-202'), Math.max(0, w.bhp - GR * w.mwWell * w.tvd + fr), 1.5, dt));
@@ -247,7 +247,7 @@
       st('XI-309', GR * (FRAC - u.mwWell) * SHOE); st('XI-312', u.vg); st('XI-313', u.gp * 100);
       if (u.vg > 1.5 && !u.shut) PL.raise('WCT.KICK', 'Kick: the well is flowing (pit gain and flow out up)', 1, { unit: 'wct', crit: true });
       if (u.vg < 0.3) PL.clearAlm('WCT.KICK');
-      if (!u.shut && u.gp > 0.85 && u.vg > 3) PL.raise('WCT.FLOOR', 'Gas at the rig floor: well not shut in', 1, { unit: 'wct', crit: true });
+      if (!u.shut && u.gp > 0.85 && u.vg > 3) PL.raise('WCT.FLOOR', 'Gas at the rig floor: well not shut in', 1, { live: true, unit: 'wct', crit: true });
       if (!u.blow && !u.shut && u.vg > 25) { u.blow = true; PL.raise('WCT.BLOWOUT', 'Uncontrolled flow: the diverter is lined up, all personnel to muster', 1, { unit: 'wct', trip: true }); PL.log('sys', 'Well flowing uncontrolled. Diverter activated. General alarm.'); }
       PL.bal('wct', 'in', 'Mud pumped down the string', q * 0.06 * u.mwWell * 1000, 0); PL.bal('wct', 'in', 'Formation influx', u.qinf * 0.06 * 0.25 * 1000, 0);
       PL.bal('wct', 'out', 'Returns to surface', u.qret * 0.06 * u.mwWell * 1000, 0); PL.bal('wct', 'out', 'Losses to the formation', u.qloss * 0.06 * u.mwWell * 1000, 0);
@@ -384,7 +384,9 @@
     step(S, dt) {
       const u = S.u.gas, sp = S.u.sep;
       const run = S.pmp['K-501'].run; u.trip = !run;
-      st('SI-501', lag(g('SI-501'), run ? 6000 + 6000 * pos(S, 'SV-501') : 0, 5, dt));
+      { const up = lag(g('SI-501'), run ? 6000 + 6000 * pos(S, 'SV-501') : 0, 5, dt); st('SI-501', run && g('SI-501') < 6000 ? Math.min(up, g('SI-501') + 90 * dt) : up); } // the gas turbine runs up in about a minute
+      if (!run) { const c = S.ctl['PIC-401']; c.op = 15; c.e1 = null; } PL.hold('PIC-401', run ? null : 'K-501 is stopped, the speed demand waits at minimum');
+      S.tags['XI-503'].mute = !run || g('SI-501') < 6000; PL.hold('FIC-502', run ? null : 'K-501 is stopped, the recycle valve is held open for the next start');
       const s = g('SI-501') / 9300;
       const gin = sp.gas || 0; // MSm³/d
       const draw = run ? 0.75 * s * s * clamp(g('PI-401') / 45, 0.5, 1.5) : 0;
@@ -393,7 +395,7 @@
       st('PI-401', clamp(g('PI-401') + (gin - draw - flare) / 0.2 * dt / 60, 2, 90));
       const qs = 0.64 * s * s;
       st('XI-503', lag(g('XI-503'), run ? clamp(((draw + recyc) - qs) / Math.max(qs, 0.05) * 100, -20, 60) : 0, 1.5, dt));
-      if (run && g('XI-503') < 0) { u.sT = (u.sT || 0) + dt; if (u.sT > 3) PL.raise('K-501.SURGE', 'K-501 in surge', 1, { unit: 'gas' }); if (u.sT > 15) PL.tripPump('K-501', 'surge protection'); } else u.sT = 0;
+      if (run && g('XI-503') < 0 && g('SI-501') > 6000) { u.sT = (u.sT || 0) + dt; if (u.sT > 3) PL.raise('K-501.SURGE', 'K-501 in surge', 1, { live: true, unit: 'gas' }); if (u.sT > 15) PL.tripPump('K-501', 'surge protection'); } else u.sT = 0;
       const fuel = S.u.utl ? S.u.utl.fuel : 0.12;
       st('FI-505', lag(g('FI-505'), Math.max(0, draw - fuel), 4, dt));
       st('PI-504', lag(g('PI-504'), run ? 60 + 80 * clamp(draw / 0.75, 0, 1.5) * (S.u.exp ? S.u.exp.pipeF : 1) : 60, 20, dt));

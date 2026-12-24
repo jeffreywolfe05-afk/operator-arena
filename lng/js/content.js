@@ -1331,6 +1331,9 @@ window.CONTENT = (() => {
       "Deep surge",
       "Trip that compressor string"
      ],
+     ["MRC", "K-402 discharge pressure PI-413", "> 20 barg", "Trip propane compressor K-402"],
+     ["MRC", "K-402 discharge temperature TI-414", "> 175 °C", "Trip propane compressor K-402"],
+     ["MRC", "K-402 suction drum level LI-415", "> 80 %", "Trip propane compressor K-402 (liquid carry-over)"],
      [
       "UTL",
       "Fuel gas header PI-704",

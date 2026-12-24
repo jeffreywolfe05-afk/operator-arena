@@ -5,6 +5,7 @@
      calls  [{ at, need, q, o: ['right answer', ['wrong answer', 'why it is wrong'], ...], why, by }]   a decision the board operator has to make (need: only asked once this is true, for questions that follow a move)
      crew   [[fieldTaskId, t]]   the outside crew is already on this job and reports done at plant time t; the player runs the board meanwhile
      run    [[t, 'commands', 'what and why']]   a model run: shown in the debrief and replayed by the tests
+     In the text of a decision {TAG} is the live reading, {CTL.op} the output of a controller and {alarms} the number of standing alarms, all taken at the moment it is asked.
      hold   seconds the plant has to stay steady after the last goal (default 180)
      full   true = always play to the time limit
      man    [controller ids that may be left in MAN]
@@ -71,6 +72,8 @@ window.Board = (() => {
   PL.dispatch = function (a, b) { const id = b ?? a, w = R && !R.done && R.crew.find(x => x.id === id && !x.done); if (w) return `The outside crew is already on that job: about ${Math.max(1, Math.ceil((w.t - S().t) / 60))} min to go. Hold the plant from the board.`; return disp.apply(this, arguments); };
 
   const last = r => Math.max(0, ...(r.def.events || []).map(e => e[0]), ...r.crew.map(c => c.t));
+  const live = t => t.replace(/\{([\w-]+)(\.op)?\}/g, (m, k, op) => { const s = S(), n = Object.values(s.alarms).filter(a => a.active).length; if (k === 'alarms') return n === 1 ? 'one alarm is' : n + ' alarms are'; const c = s.ctl[k], x = s.tags[k]; return op && c ? String(Math.round(c.op)) : x ? x.v.toFixed(x.dec) : m; });
+  const fill = c => Object.assign({}, c, { q: live(c.q), o: c.o.map(o => Array.isArray(o) ? o.map(live) : live(o)), why: live(c.why) });
   function tick(r) { // once per plant second; returns true when the assignment is over
     const d = r.def, s = S(); R = r;
     (d.events || []).forEach((e, i) => { if (!r.ev[i] && s.t >= e[0]) { r.ev[i] = true; const a = s.stats.trips, b = s.stats.crit; e[1](s); r.free.trips += s.stats.trips - a; r.free.crit += s.stats.crit - b; r.grace = { trips: s.stats.trips, until: s.t + (d.grace || 6), crit: s.stats.crit }; r.evT.push(s.t); note(s.t, 'event', e[2] || faultName(e[1]) || 'Something changes in the plant'); } });
@@ -83,7 +86,7 @@ window.Board = (() => {
       else if (r.st[i] !== 'ok' && ok) { r.st[i] = 'ok'; note(s.t, 'good', `Goal reached: ${o.t}`); }
     });
     if (d.steps) while (r.step < d.steps.length && d.steps[r.step].d(s)) r.step++;
-    r.calls.forEach(c => { if (c.at == null && (!c.c.need || c.c.need(s)) && (typeof c.c.at === 'function' ? c.c.at(s) : s.t >= (c.c.at || 0))) { c.at = s.t; note(s.t, 'ask', `Decision: ${c.c.q}`); } });
+    r.calls.forEach(c => { if (c.at == null && (!c.c.need || c.c.need(s)) && (typeof c.c.at === 'function' ? c.c.at(s) : s.t >= (c.c.at || 0))) { c.at = s.t; c.c = fill(c.c); note(s.t, 'ask', `Decision: ${c.c.q}`); } });
     let p1 = false;
     for (const [k, a] of Object.entries(s.alarms)) {
       const id = k + '@' + Math.round(a.t); let w = r.alm.get(id);
@@ -122,6 +125,7 @@ window.Board = (() => {
     const w = d.obj.map((_, i) => i ? 1 : 2), W = w.reduce((a, b) => a + b, 0); let g = 0;
     d.obj.forEach((o, i) => { let f = r.st[i] === 'ok' ? 1 : 0; if (f && o.k !== 'reach') f = stay; else if (!f && !o.hard && o.k === 'keep' && !/trip|surge|blowout|rollover/i.test(o.t)) f = 0.4 * (1 - r.out[i] / Math.max(1, s.t - r.broke[i])); f = clamp(f, 0, 1); const p = 45 * w[i] / W; g += p * f; lose('goal', p * (1 - f), o.t + (r.st[i] === 'ok' ? ' (left before the end)' : f > 0.05 ? ' (broken, then brought back)' : '')); }); got.goal = g;
     // decisions
+    r.calls.forEach(c => { if (c.at == null) c.c = fill(c.c); });
     const asked = r.over && r.st.every(x => x === 'ok') ? r.calls.filter(c => c.at != null) : r.calls; // a question that never came up because the shift went better than planned costs nothing
     if (asked.length) { const p = 20 / asked.length; got.call = asked.reduce((a, c) => { const f = callPts(c); lose('call', p * (1 - f), c.at == null ? `Never got that far: ${c.c.q}` : c.t == null ? `Not decided: ${c.c.q}` : c.tries.length > 1 ? `${c.tries.length - 1} wrong answer${c.tries.length > 2 ? 's' : ''} first: ${c.c.q}` : `Decided late: ${c.c.q}`); return a + p * f; }, 0); } else got.call = 20;
     // response: first move after each event (the clock starts at the first alarm), then acknowledging

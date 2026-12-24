@@ -58,7 +58,7 @@
     init(S, o) {
       const { T, V, P, C, F } = mk('pwr');
       const w = o.wind ?? 9.5;
-      S.u.pwr = { hour0: o.hour ?? 11, windTgt: w, wind: w, gust: 0, wRamp: null, cloudTgt: o.cloud ?? 0.1, cloud: o.cloud ?? 0.1, cloudOsc: o.cloudOsc ?? 0, nT: 36, frArm: o.frArm ?? false, frOff: 0, fev: -1, fdip: 0, fnz: 0, statcom: true, caps: o.caps ?? 1, fan: true, bess: true, brk: true, brkT: 0, lim: 1, xtrip: false, imT: 0, pfT: 0, bop: 0.3, curt: 0, ren: 0 };
+      S.u.pwr = { hour0: o.hour ?? 11, windTgt: w, wind: w, gust: 0, wRamp: null, cloudTgt: o.cloud ?? 0.1, cloud: o.cloud ?? 0.1, cloudOsc: o.cloudOsc ?? 0, nT: 36, frArm: o.frArm ?? false, frOff: 0, fev: -1, fdip: 0, fnz: 0, statcom: true, caps: o.caps ?? 4, capT: 0, fan: true, bess: true, brk: true, brkT: 0, lim: 1, xtrip: false, imT: 0, pfT: 0, bop: 0.3, curt: 0, ren: 0 };
       T('XI-101', { desc: 'Wind speed at hub height', eu: 'm/s', hi: 35, v: w, alm: { h: 23 } });
       T('JI-101', { desc: 'Wind farm output', eu: 'MW', hi: 250, v: 90 });
       T('XI-102', { desc: 'Solar irradiance (plane of array)', eu: 'W/m²', hi: 1200, dec: 0, v: 850 });
@@ -137,6 +137,8 @@
       const qst = u.statcom ? pos(S, 'QV-113') * 60 : 0; st('QI-113', lag(g('QI-113'), qst, 1, dt));
       const qn = (elec > 1 ? elec * Math.tan(Math.acos(pfr)) : 0) + bop * 0.5 - 20 * (elec > 5 ? 1 : 0) - u.caps * 10 - g('QI-113');
       st('QI-114', qn);
+      // capacitor banks follow the STATCOM: when it nears its limit for half a minute, a bank is switched to give it room
+      { const c = S.ctl['QIC-114'], up = c.op > 92 && u.caps < 4, dn = c.op < 8 && u.caps > 0; u.capT = c.mode !== 'MAN' && u.statcom && (up || dn) ? u.capT + dt : 0; if (u.capT > 30) { u.capT = 0; u.caps += up ? 1 : -1; PL.log('sys', `Capacitor bank switched ${up ? 'in' : 'out'} automatically, ${u.caps} of 4 connected.`); } }
       st('XI-110', load > 2 ? load / Math.hypot(load, qn) : 1);
       if (g('XI-110') < 0.95 && load > 20) { u.pfT += dt; if (u.pfT > 600 && !S.alarms['GRID.PF']) PL.raise('GRID.PF', 'Power factor below 0.95 for 10 minutes: grid code breach reported', 2, { unit: 'pwr' }); } else { u.pfT = 0; PL.clearAlm('GRID.PF'); }
       // ---- rectifier transformers: copper losses ~ load², oil/winding time constant, fan cooling
@@ -284,7 +286,7 @@
       const Ph = (S.u.cmp ? g('PI-501') : 27) + 1.0;
       u.out = gasFlow(477, vf('PV-209'), g('PI-209'), Ph);
       let P = g('PI-209') + (h2 - u.out) / 3600 / 4.4 * dt;
-      if (P > 35) { P = 35; PL.raise('PEM.PSV', 'PEM cathode relief valve lifting to the vent stack', 1, { unit: 'pem', crit: true }); }
+      if (P > 35) { P = 35; PL.raise('PEM.PSV', 'PEM cathode relief valve lifting to the vent stack', 1, { live: true, unit: 'pem', crit: true }); }
       st('PI-209', Math.max(0, P));
       // water vapour carried with the gases (saturated at stack temperature)
       const yH = Math.min(0.5, X.psat(T) / Pc); u.h2w = u.out * yH / (1 - yH) * 18.015 / 2.016;
@@ -453,7 +455,7 @@
       const Pdn = (S.u.cmp ? g('PI-501') : 27) + 1.0;
       u.out = gasFlow(297, vf('PV-313'), g('PI-313'), Pdn);
       let P1 = g('PI-313') + (h2 - u.out) / 3600 / 3 * dt;
-      if (P1 > 35) { P1 = 35; PL.raise('AWE.PSV', 'Alkaline hydrogen separator relief valve lifting', 1, { unit: 'awe', crit: true }); }
+      if (P1 > 35) { P1 = 35; PL.raise('AWE.PSV', 'Alkaline hydrogen separator relief valve lifting', 1, { live: true, unit: 'awe', crit: true }); }
       st('PI-313', Math.max(0, P1));
       u.Po = u.Po ?? g('PI-313');
       u.o2out = gasFlow(758, vf('PV-314'), u.Po, 1.0);
@@ -749,7 +751,7 @@
       const let_ = S.u.sto ? S.u.sto.letdown : 0, pipe = g('FI-601');
       const vent = 4000 * pos(S, 'PV-504');
       st('FI-504', lag(g('FI-504'), vent, 2, dt));
-      if (g('PI-502') > 76) PL.raise('CMP.PSV', 'Export header relief valve lifting to the vent stack', 1, { unit: 'cmp', crit: true });
+      if (g('PI-502') > 76) PL.raise('CMP.PSV', 'Export header relief valve lifting to the vent stack', 1, { live: true, unit: 'cmp', crit: true });
       const dPmp = (g('FI-503') + let_ - pipe - g('FI-541') - g('FI-504') - (g('PI-502') > 76 ? 3000 : 0)) / 3600 / 16 * dt;
       st('PI-502', clamp(g('PI-502') + dPmp, 0, 90));
       const accS = ((S.u.gtu ? S.u.gtu.prod : 0) - g('FI-503'));
@@ -872,7 +874,7 @@
       st('TI-612', lag(g('TI-612'), fc.run ? 45 + 25 * g('JI-610') / 10 : 20, 120, dt));
       // ---- inventory
       const inB = g('FI-541'), psv = Pst > 315 ? 2000 : 0;
-      if (psv) PL.raise('STO.PSV', 'Storage relief valves lifting', 1, { unit: 'sto', crit: true });
+      if (psv) PL.raise('STO.PSV', 'Storage relief valves lifting', 1, { live: true, unit: 'sto', crit: true });
       const dm = (inB - g('FI-603') - g('FI-605') - h2fc - psv) / 3600 * dt;
       u.m = Math.max(50, u.m + dm);
       st('XI-602', u.m); st('PI-601', zP(u.m, STV, Tst));

@@ -50,8 +50,8 @@ window.PL = (() => {
   function raise(key, desc, prio, o = {}) {
     if (S.settling) return;
     let a = S.alarms[key];
-    if (a && a.active) return;
-    a = Object.assign({ key, desc, prio, t: S.t, active: true, acked: false }, o);
+    if (a && a.active) { a.seen = S.t; return; }
+    a = Object.assign({ key, desc, prio, t: S.t, seen: S.t, active: true, acked: false }, o);
     S.alarms[key] = a; S.stats.alarms++;
     if (o.trip) { S.stats.trips++; S.trips.push({ t: S.t, desc, unit: o.unit, key }); }
     if (o.crit) S.stats.crit++;
@@ -70,8 +70,11 @@ window.PL = (() => {
   function ackAll() { Object.keys(S.alarms).forEach(ack); }
   const LIM = { hh: ['HH', 1, true], h: ['H', 2], l: ['L', 2], ll: ['LL', 1, true] };
   function checkAlarms() {
+    // events raised by the unit code (live) clear by themselves once the cause has been gone for 10 seconds
+    for (const k in S.alarms) { const a = S.alarms[k]; if (a.live && a.active && S.t - a.seen > 10) clearAlm(k); }
     for (const t of Object.values(S.tags)) {
       if (!t.alm) continue;
+      if (t.mute) { for (const k in LIM) clearAlm(t.id + '.' + LIM[k][0]); continue; }
       const db = (t.hi - t.lo) * 0.01;
       for (const k in LIM) {
         const lim = t.alm[k]; if (lim == null) continue;
@@ -109,6 +112,8 @@ window.PL = (() => {
     if (p.fault) return 'Trip cannot reset: fault still present in the field';
     p.trip = false; p.tripWhy = ''; clearAlm(id + '.TRIP'); log('op', `${id} trip reset`); return null;
   }
+  // an interlock holds a controller: the faceplate says why, and with lock it cannot leave MAN
+  function hold(id, why, lock) { const c = S.ctl[id]; if (!c) return; c.why = why || null; c.lock = !!(why && lock); if (c.lock) { c.mode = 'MAN'; c.e1 = null; } }
   function setMode(id, m) {
     const c = S.ctl[id]; if (!c) return;
     if (m === 'CAS' && !c.cas) return;
@@ -223,5 +228,5 @@ window.PL = (() => {
   function fmt(id) { const t = S.tags[id]; if (!t) return '--'; return t.v.toFixed(t.dec); }
   function clock(t) { if (t < 0) return '−' + clock(-t); t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
 
-  return { UNITS, HN, clamp, lag, tag, set, get, valve, pump, ctl, eq, field, log, raise, clearAlm, ack, ackAll, tripPump, startPump, stopPump, resetPump, setMode, dispatch, jobOf, series, advance, reset, on, emit, fmt, clock, S: null };
+  return { UNITS, HN, clamp, lag, tag, set, get, valve, pump, ctl, eq, field, log, raise, clearAlm, ack, ackAll, tripPump, startPump, stopPump, resetPump, setMode, hold, dispatch, jobOf, series, advance, reset, on, emit, fmt, clock, S: null };
 })();

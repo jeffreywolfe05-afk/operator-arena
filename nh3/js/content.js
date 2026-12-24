@@ -141,6 +141,35 @@ window.CONTENT = (() => {
   ];
   return { SCN, LIB: (window.CONTENT && window.CONTENT.LIB || []).map(l => Object.assign({}, l, { at: [] })) };
 })();
+// The trips and procedures of this site, for the reference section of the library (engine/content2.js puts them in place of the generic ones).
+window.MAP_REF = {
+  name: "Northgate", pump: "boiler feedwater pump P-707B", share: "several different causes all end in one front-end trip",
+  ce: [
+    ["FDS", "Steam-to-carbon ratio XI-106 (with gas flowing)", "< 2.5", "Front-end trip: gas, fuel and process air shut, steam to 60 %"],
+    ["REF", "Primary reformer outlet TI-201", "> 870 °C", "Front-end trip"],
+    ["REF", "Radiant box pressure PI-205 (ID fan K-206 lost)", "> +3 mm", "Front-end trip"],
+    ["REF", "Secondary reformer outlet TI-208", "> 1,080 °C", "Front-end trip"],
+    ["REF", "Flue gas oxygen AI-206", "< 1 %", "TIC-201 to MAN and fuel ramped down until the oxygen recovers"],
+    ["UTL", "Steam drum level LI-702", "Low-low 15 %", "Front-end trip"],
+    ["SHF", "Methanator outlet TI-311", "> 400 °C", "Close XV-313, vent the front end through PIC-314"],
+    ["SGC", "K-401 lube oil header PI-409", "< 1.6 bar", "Auto-start P-409B"],
+    ["SGC", "K-401 lube oil header PI-409", "< 1.2 bar", "Trip K-401"],
+    ["SGC", "K-401 speed SI-401", "> 11,600 rpm", "Trip K-401 (overspeed)"],
+    ["SGC", "K-401 surge margin XI-405", "Below 0 for 12 s", "Trip K-401"],
+    ["SGC", "K-401 stopped", "Any cause", "Recycle valve FV-406 opens fully for the next start"],
+    ["STO", "Storage tank level LI-601", "Low-low 4 %", "Trip loading pumps P-606A/B"],
+    ["STO", "Ship cargo level LC-SHIP", "High-high 98.5 %", "Close jetty valve XV-606"],
+    ["STO", "Boil-off compressor K-604A", "Trip", "Auto-start K-604B"],
+    ["UTL", "Auxiliary boiler B-704 flame failure", "Flame lost", "Close fuel valve FV-704; one-minute purge before relight"],
+    ["UTL", "Feedwater pump P-707A", "Trip", "Auto-start P-707B"],
+  ],
+  sop: [
+    { n: "Procedure: restart the front end after a trip", u: "ref", sum: "Bringing the reformers back in the order that protects the tubes and the catalyst.", how: "Draught before fire, steam before gas, gas before air. The steam never stops: after a trip it sweeps the tubes and keeps carbon off the catalyst.", watch: "Tube wall TI-202, draught PI-205, steam flow FI-105.", wrong: "Firing empty tubes, or letting gas in without steam.", steps: ["Read the first alarm and fix that cause. Leave the steam on: XIC-106 waits in MAN at 60 %.", "Reset and start the ID fan K-206. It has to sweep the box for one minute.", "Check the steam drum LI-702 is above 25 % and steam FI-105 above 25 t/h.", "On H-201 press “Reset front-end trip”. TIC-201 to about 40 %.", "Bring the gas in on FIC-101 in steps, and raise the fuel with it.", "When the gas is steady, bring in the process air with FIC-207, slowly.", "Put the controllers back in AUTO and set the targets again: a controller in MAN lets its setpoint follow the measurement."] },
+    { n: "Procedure: start the synthesis gas compressor", u: "sgc", sum: "Rolling K-401 on full recycle and loading it without a surge.", how: "A steam turbine drives the machine. It starts unloaded, with the recycle wide open, and only takes gas once it is up to speed.", watch: "Lube oil PI-409, speed SI-401, surge margin XI-405.", wrong: "Closing the recycle too fast: the margin goes and the machine surges.", steps: ["Lube oil header PI-409 above 1.8 bar: start P-409B if it is not.", "HP steam PI-701 above 100 barg.", "On K-401 press “Restart compressor”. FIC-406 goes to MAN at 100 %: full recycle.", "Wait for the speed to come up.", "Close the recycle in steps with FIC-406 and keep XI-405 well above zero.", "Put FIC-406 back in AUTO, and set its target again."] },
+    { n: "Procedure: swing the zinc oxide beds", u: "fds", sum: "Putting the fresh sulphur guard bed in the lead position.", how: "Two beds stand in series. The lead bed takes the sulphur, the second one polishes. When the lead bed is spent they swap.", watch: "H₂S after the beds, AI-103.", wrong: "Waiting: a few parts per million of sulphur poison the reformer catalyst for months.", steps: ["Ask for a gas sample after the beds, so that you act on two readings.", "On D-103 press “Swing to the fresh zinc oxide bed”.", "Watch AI-103 fall back within a few minutes.", "Watch the reformer: a rising methane slip AI-203 means some sulphur got through."] },
+    { n: "Procedure: load an ammonia carrier", u: "sto", sum: "Cooling the line, loading at full rate and topping off.", how: "The tank stands at −33 °C and almost no pressure. Loading fast makes vapour, and the boil-off compressors have to keep up with it.", watch: "Tank pressure PI-602, ship level LC-SHIP.", wrong: "A full ship: the high-high level closes the jetty valve against a running pump.", steps: ["Check that the jetty valve XV-606 is open and a boil-off compressor is running.", "Start one loading pump at a low rate and let the line cool.", "Go to full rate in steps and watch the tank pressure PI-602.", "Slow down from about 95 % on LC-SHIP.", "Stop before the high-high level at 98.5 %. Pumps first, then XV-606."] },
+  ],
+};
 window.MAP_LIB_AT = LIB => {
   const AT = { 'Pressure safety valve': ['syn', 'sto'], 'Check valve': ['utl'], 'Knock-out drum': ['sgc'], 'Centrifugal compressor': ['sgc'], 'Anti-surge': ['sgc'], 'Lube oil': ['sgc'], 'Centrifugal pump': ['shf', 'utl'], 'Shell-and-tube heat exchanger': ['shf'], 'Fired heater': ['ref'], 'Burner management': ['ref'], 'Three-element': ['utl'], 'Shrink and swell': ['utl'], 'Steam turbine': ['sgc'], 'Amine absorber': ['shf'] };
   for (const l of LIB) { const k = Object.keys(AT).find(n => l.n && l.n.toLowerCase().includes(n.toLowerCase())); l.at = k ? AT[k].map(u => [u, 'u', '']) : []; }

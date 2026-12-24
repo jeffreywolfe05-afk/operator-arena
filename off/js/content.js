@@ -39,7 +39,7 @@ window.CONTENT = (() => {
       id: 'of-kick', unit: 'wct', level: 3, limit: 25 * 60, title: 'Emergency: the well kicks',
       brief: 'You are drilling ahead. The geologists expect a sand somewhere below 3,850 m and nobody knows its pressure. Watch the pits.',
       opts: { settle: 400 }, events: [[90, () => fault('drl', 'drl-sand')]],
-      hint: 'Kick signs: drilling break (ROP jumps), flow out higher than flow in, pit gain. Pick up off bottom and stop rotation (drill floor), stop the pumps, then hard shut-in from the BOP faceplate. Every minute you wait the kick grows.',
+      hint: 'Kick signs: drilling break (ROP jumps), flow out higher than flow in, pit gain. Pick up off bottom and stop rotation (drill floor), stop the pumps, then press "BOP controls" on the Well control screen and choose the hard shut-in. Every minute you wait the kick grows.',
       obj: [
         { k: 'keep', t: 'Pit gain kept under 5 m³', f: () => g('XI-211') < 5, why: 'Small kicks are easy to kill; large ones can break the shoe when the gas comes up.' },
         { k: 'reach', t: 'Well shut in', f: () => W().shut, why: 'The BOP is the barrier when the mud is not.' },
@@ -137,6 +137,30 @@ window.CONTENT = (() => {
   ];
   return { SCN, LIB: (window.CONTENT && window.CONTENT.LIB || []).map(l => Object.assign({}, l, { at: [] })) };
 })();
+// The trips and procedures of this site, for the reference section of the library (engine/content2.js puts them in place of the generic ones).
+window.MAP_REF = {
+  name: "Skerry Deep", pump: "export pump P-601B", share: "different causes end in the same trip of the compressor K-501",
+  ce: [
+    ["SEP", "Separator pressure PI-401", "> 62 barg", "Production shutdown: wells closed on HV-400"],
+    ["SEP", "Separator liquid level", "> 92 %", "Production shutdown: wells closed on HV-400"],
+    ["GAS", "K-501 surge margin XI-503", "Below 0 for 15 s", "Trip K-501"],
+    ["GAS", "K-501 discharge temperature TI-509", "> 175 °C", "Trip K-501"],
+    ["GAS", "Export gas pressure PI-504", "> 162 barg", "Trip K-501"],
+    ["GAS", "Suction scrubber level LI-508", "> 85 %", "Trip K-501"],
+    ["GAS", "K-501 stopped", "Any cause", "Recycle FV-502 opens fully, PIC-401 parked at minimum speed"],
+    ["EXP", "Oil surge drum level LI-601", "< 10 %", "Trip export pumps P-601A/B"],
+    ["EXP", "Export oil pressure PI-603", "> 135 barg", "Trip the running export pump"],
+    ["UTL", "Power demand JI-701 above the running generators", "Any time", "Shed the drilling package (top drive and mud pumps)"],
+    ["All", "Duty pump trips (standby in AUTO)", "Trip", "Standby pump auto-starts"],
+    ["WCT", "Well control", "No automatic trip", "Shutting in the well is the driller’s decision: BOP controls"],
+  ],
+  sop: [
+    { n: "Procedure: shut in a kick", u: "wct", sum: "From the first sign to a closed well in under two minutes.", how: "Formation fluid is flowing into the well. Every minute it flows the kick gets bigger and the casing pressure higher.", watch: "Flow out against flow in, pit gain XI-211, drilling rate.", wrong: "Waiting for proof. A false alarm costs ten minutes, a late one costs the well.", steps: ["Pick up off bottom and stop the rotation (drill floor DF).", "Stop the mud pumps: FIC-201 to 0 %.", "Press “BOP controls” and choose the hard shut-in.", "Wait for PI-202 and PI-307 to settle and write them down.", "PI-202 tells you how much heavier the mud must be."] },
+    { n: "Procedure: circulate a kick out", u: "wct", sum: "The driller’s method, first circulation.", how: "The gas is pumped out through the choke while the pressure at the bottom of the hole stays just above the formation. The drill pipe pressure is the gauge for that.", watch: "Drill pipe pressure PI-202 constant, casing pressure PI-307 rising as the gas expands.", wrong: "Opening the choke because the casing pressure climbs: more gas flows in.", steps: ["Bring the pump up slowly with FIC-201 and open the choke PIC-202 with it.", "At the slow kill rate put PIC-202 in AUTO at the shut-in pressure plus the pump friction.", "Set the kill mud weight on DIC-204.", "Hold the drill pipe pressure while the casing pressure climbs. That is normal.", "When the last gas leaves, open the choke ahead of the controller in steps.", "Only open the BOP when XI-312 is zero and the well is dead."] },
+    { n: "Procedure: restart the export compressor", u: "gas", sum: "Getting K-501 back without tripping it on high discharge pressure.", how: "While the machine is down the separator pressure climbs above its setpoint. A controller in AUTO would then drive the machine straight to high speed.", watch: "Export pressure PI-504, separator pressure PI-401.", wrong: "Pressing Start with PIC-401 in AUTO.", steps: ["Choke the wells back on HV-400 to limit the flaring.", "PIC-401 to MAN. The interlock holds it at minimum speed.", "Drain the scrubber LI-508 below 50 % and get the release from machinery.", "On K-501 press Restart. The turbine runs up in about a minute.", "PIC-401 to about 35 %, and wait for the pressure to fall.", "AUTO near 47 barg, setpoint back to 45. Then the wells, in steps."] },
+    { n: "Procedure: reopen the wells after a production shutdown", u: "sep", sum: "Bringing the wells back through one choke.", how: "The shutdown closes the wells on high pressure or high level. They come back one step at a time, or the slug closes them again.", watch: "Separator level LI-402 and pressure PI-401.", wrong: "Opening HV-400 fully at once.", steps: ["Find out what closed the wells and fix it.", "Separator level below 70 % and the compressor K-501 running.", "On V-401 press “Reset the production shutdown”.", "Open HV-400 to about 20 %, and wait until the level is steady.", "Open it in steps of 10 % back to the normal rate."] },
+  ],
+};
 window.MAP_LIB_AT = LIB => {
   const AT = { 'Pressure safety valve': ['sep', 'gas'], 'Check valve': ['exp'], 'Centrifugal compressor': ['gas'], 'Anti-surge': ['gas'], 'Three-phase separator': ['sep'], 'Centrifugal pump': ['exp', 'utl'], 'Gas turbine': ['utl', 'gas'], 'Knock-out drum': ['gas'], 'Flare': ['utl'], 'Gate valve': ['wct'], 'Pig launcher': ['exp'], 'Reciprocating': ['mud'] };
   for (const l of LIB) { const k = Object.keys(AT).find(n => l.n && l.n.toLowerCase().includes(n.toLowerCase())); l.at = k ? AT[k].map(u => [u, 'u', '']) : []; }

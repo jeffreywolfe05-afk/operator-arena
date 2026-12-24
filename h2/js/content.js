@@ -130,6 +130,36 @@ window.CONTENT = (() => {
   ];
   return { SCN, LIB: (window.CONTENT && window.CONTENT.LIB || []).map(l => Object.assign({}, l, { at: [] })) };
 })();
+// The trips and procedures of this site, for the reference section of the library (engine/content2.js puts them in place of the generic ones).
+window.MAP_REF = {
+  name: "Saltmarsh", pump: "lye circulation pump P-309B", share: "seven or eight different causes all end in the same block trip",
+  ce: [
+    ["PWR", "Grid import JI-106", "> 50 MW for 8 s", "Open the main breaker: both electrolysers lose supply"],
+    ["PWR", "Rectifier transformer winding temperature", "≥ 135 °C", "Trip transformer TR-111"],
+    ["PEM", "Hydrogen in oxygen AI-206", "≥ 2 %", "PEM trip: rectifiers blocked, IV-201 shut, JIC-201 to MAN 0 %"],
+    ["PEM", "Stack temperature TI-205", "≥ 80 °C", "PEM trip"],
+    ["PEM", "Cathode pressure PI-209", "≥ 34 barg", "PEM trip"],
+    ["PEM", "Anode water flow FI-208", "< 1,500 m³/h for 20 s", "PEM trip"],
+    ["PEM", "Oxygen separator level LI-210", "≤ 15 %", "PEM trip"],
+    ["PEM", "Anode water conductivity AI-212", "≥ 3 µS/cm", "PEM trip"],
+    ["AWE", "Hydrogen in oxygen AI-307 / oxygen in hydrogen AI-308", "≥ 2 % / ≥ 1 %", "Alkaline trip: IV-301 shut, JIC-301 to MAN 0 %"],
+    ["AWE", "Lye temperature TI-305", "≥ 95 °C", "Alkaline trip"],
+    ["AWE", "Separator level difference LDI-312", "≥ 25 %", "Alkaline trip"],
+    ["AWE", "Lye flow FI-309", "< 500 m³/h for 30 s", "Alkaline trip"],
+    ["CMP", "Suction pressure PI-501", "< 17 barg for 5 s", "Trip the running compressors"],
+    ["CMP", "Discharge temperature / rod load", "≥ 160 °C / ≥ 100 %", "Trip that compressor"],
+    ["STO", "Trailer gas temperature TI-606", "≥ 85 °C", "Close filling valve XV-605"],
+    ["STO", "Storage pressure PI-601", "< 25 barg", "Trip fuel cell FC-610"],
+    ["UTL", "Demin tank level LI-705", "< 10 %", "Trip demin pumps P-702A/B"],
+    ["UTL", "Hydrogen in oxygen AI-719", "≥ 1 %", "Trip oxygen compressor K-720"],
+  ],
+  sop: [
+    { n: "Procedure: bring the hub back after losing the grid", u: "pwr", sum: "Load down, breaker, then one block at a time.", how: "Both halls trip when the supply is lost. The breaker may only close on a small load, and each block has its own permissives.", watch: "Grid import JI-106, battery XI-105.", wrong: "Ramping both blocks at once: nobody can tell which one goes wrong.", steps: ["JIC-201 and JIC-301 in MAN at 0 %.", "On SUB-1 reclose the main breaker.", "Reset the PEM block first: it is ready soonest.", "Ramp it in three steps and look at JI-106 after each one.", "Wait for the alkaline separator levels to come within 10 % of each other, then reset that block.", "Give both back to the load master: JIC-201 and JIC-301 in CAS."] },
+    { n: "Procedure: start the PEM block", u: "pem", sum: "From standby to a clean hydrogen stream.", how: "At very low current hydrogen still leaks through the membrane while almost no oxygen is made. The gas on the oxygen side turns flammable, so the way up is quick at first.", watch: "Hydrogen in oxygen AI-206, stack temperature TI-205.", wrong: "Staying below 20 % load.", steps: ["Grid breaker closed and transformer healthy.", "An anode water pump running, FI-208 above 1,500 m³/h.", "Oxygen separator LI-210 above 25 %, stacks below 70 °C, conductivity AI-212 below 2 µS/cm.", "JIC-201 at 0 %, then “Reset PEM trip” on S-PEM.", "Straight to 20 % or more, then in steps.", "JIC-201 back in CAS."] },
+    { n: "Procedure: start the alkaline block", u: "awe", sum: "Balanced levels first, then straight to a third of the load.", how: "Hydrogen and oxygen share one lye circuit. If the two separator levels drift apart, gas can cross over.", watch: "Level difference LDI-312, gas purity AI-307 and AI-308.", wrong: "Running for long below 20 % load: the gas gets dirty.", steps: ["A lye pump running, FI-309 above 500 m³/h.", "LDI-312 within 10 %, both separator levels above 20 %, lye below 90 °C.", "JIC-301 at 0 %, then “Reset alkaline trip” on S-AWE.", "Go straight to about a third of the load.", "Raise it in steps and watch AI-307 fall.", "JIC-301 back in CAS."] },
+    { n: "Procedure: fill a tube trailer", u: "sto", sum: "Packing hydrogen into composite tubes without overheating them.", how: "Hydrogen warms up as it is packed in. A precooler and a moderate rate keep the tubes below their limit.", watch: "Trailer gas TI-606, fill XI-607.", wrong: "Speeding up when it gets warm.", steps: ["Connect the trailer and check that XV-605 is open.", "Start the precooler K-609.", "FIC-605 to AUTO at about 1,200 kg/h.", "Ease the rate off when TI-606 passes 70 °C. The valve XV-605 shuts at 85 °C.", "Stop at the ordered fill: FIC-605 to MAN at 0 %, then dispatch."] },
+  ],
+};
 window.MAP_LIB_AT = LIB => {
   const AT = { 'Pressure safety valve': ['cmp', 'sto'], 'Check valve': ['cmp'], 'Knock-out drum': ['gtu'], 'Reciprocating compressor': ['cmp'], 'Centrifugal pump': ['pem', 'awe'], 'Shell-and-tube heat exchanger': ['awe'], 'Cooling tower': ['utl'], 'Reverse osmosis': ['utl'], 'Transformer': ['pwr'] };
   for (const l of LIB) { const k = Object.keys(AT).find(n => l.n && l.n.toLowerCase().includes(n.toLowerCase())); l.at = k ? AT[k].map(u => [u, 'u', '']) : []; }
