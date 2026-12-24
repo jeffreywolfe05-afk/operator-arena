@@ -5,7 +5,9 @@
   const KEY = 'custom.' + MAP;
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const OBJT = { band: 'Keep a value within a band', reach: 'Reach a value', noalm: 'No alarm on a tag', notrip: 'No equipment trip' };
-  const blank = () => ({ v: 1, m: MAP, ti: 'My assignment', b: 'Describe the situation the operator walks into and what you expect them to do.', h: '', u: (PL.UNITS[0] || {}).id || 'ov', l: 2, lim: 30, pre: '', cs: [], f: [], o: [['notrip']] });
+  // a new one starts as a small shift that can be played as it stands
+  const blank = () => { const u = PL.UNITS[0], c = Object.values(PL.S.ctl).find(q => q.unit === u.id && PL.S.tags[q.pv] && PL.S.tags[q.pv].alm) || {}, t = c.pv || (Object.values(PL.S.tags).find(q => q.unit === u.id && q.alm) || {}).id;
+    return { v: 1, m: MAP, ti: 'Trouble at the ' + u.name.toLowerCase().replace(/\b(lng|bop|pem|eo|meg|psa|h2)\b/g, x => x.toUpperCase()), b: 'The unit is lined out and quiet. Something goes wrong in the first minutes. Find it, keep the unit inside its limits and hand it over steady.', h: '', u: u.id, l: 2, lim: 30, pre: '', cs: [], f: u.faults.length ? [[4, u.id, u.faults[0].id]] : [], o: t ? [suggest(['band', t]), ['notrip']] : [['notrip']] }; };
   let E = null, shared = null, editingId = null;
 
   // ---------- compile a spec into an assignment definition the runner understands ----------
@@ -75,7 +77,7 @@
         <div class="ef3"><label class="ef"><span>Unit</span><select id="eU">${PL.UNITS.map(u => opt(u.id, u.name, E.u)).join('')}${opt('ov', 'Whole site', E.u)}</select></label>
           <label class="ef"><span>Difficulty</span><select id="eL">${[1, 2, 3].map(l => opt(l, ['', 'Easy', 'Medium', 'Hard'][l], E.l)).join('')}</select></label>
           <label class="ef"><span>Time limit (min)</span><input id="eLim" type="number" min="3" max="180" value="${E.lim}"></label></div>
-        <label class="ef"><span>Brief</span><textarea id="eB" rows="3" maxlength="600">${esc(E.b)}</textarea></label>
+        <label class="ef"><span>Brief</span><textarea id="eB" rows="4" maxlength="600">${esc(E.b)}</textarea></label>
         <label class="ef"><span>Hint (optional, costs 5 points to read)</span><input id="eH" maxlength="200" value="${esc(E.h || '')}"></label>
         <h4>Start state</h4>
         <label class="ef"><span>Preset</span><select id="ePre">${opt('', 'Normal: lined out and steady', E.pre)}${X.scns().map(s => opt(s.id, 'Same start as: ' + s.title, E.pre)).join('')}</select></label>
@@ -84,17 +86,28 @@
         <h4>Timed faults</h4>
         <div id="eF">${E.f.map((f, i) => `<div class="erow" data-i="${i}"><label class="enum"><span>at min</span><input type="number" min="0" step="0.5" class="e-ft" value="${f[0]}"></label><select class="e-f" aria-label="Fault">${allFaults().map(([u, id, l]) => opt(u + '|' + id, l, f[1] + '|' + f[2])).join('')}</select><button class="ex" data-ed="rm-f" aria-label="Remove">✕</button></div>`).join('') || '<p class="note">No faults: the shift runs on whatever the start state gives.</p>'}</div>
         <button type="button" class="eadd" data-ed="add-f">+ Fault</button>
-        <h4>Objectives</h4><p class="note">The first objective is the main job: miss it and the score is capped at 40.</p>
+        <h4>Objectives</h4><p class="note">The first objective is the main job: miss it and the score is capped at 45.</p>
         <div id="eO">${E.o.map(objRow).join('')}</div>
         <button type="button" class="eadd" data-ed="add-o">+ Objective</button>
         <p class="note xerr" id="eErr" role="alert"></p>
         <div class="ebtns"><button type="button" class="pri" data-ed="play">▶ Play now</button><button type="button" class="blue" data-ed="save">${editingId ? 'Save changes' : 'Save'}</button><button type="button" data-ed="share">Share link</button><button type="button" data-ed="new">New</button></div>
         <textarea id="eLink" rows="2" readonly hidden aria-label="Share link"></textarea>
       </form>
-      <section class="pcard elist"><h3>Your assignments <small>${saved.length}</small></h3>${saved.length ? `<ul>${saved.map(s => `<li><div><b>${esc(s.ti)}</b><small>${esc(X.unitName(s.u))} · ${s.lim} min · ${s.f.length} fault${s.f.length === 1 ? '' : 's'} · ${s.o.length} objective${s.o.length === 1 ? '' : 's'}</small></div><span><button class="pri" data-ed="lplay" data-id="${s.id}">▶</button><button data-ed="ledit" data-id="${s.id}">Edit</button><button data-ed="ldel" data-id="${s.id}" aria-label="Delete">✕</button></span></li>`).join('')}</ul>` : '<p class="note">Nothing saved yet. Build one on the left, or open a link someone shared with you.</p>'}
-        <h4>How it works</h4><p class="note">Custom assignments run through the same runner as the built-in ones: same scoring, debrief and replay. Each one gets its own leaderboard. A share link carries the whole assignment in the address, so it works on any copy of the site.</p></section>
+      <div class="eside"><section class="pcard epv" id="ePv" aria-label="Preview"></section><section class="pcard elist"><h3>Your assignments <small>${saved.length}</small></h3>${saved.length ? `<ul>${saved.map(s => `<li><div><b>${esc(s.ti)}</b><small>${esc(X.unitName(s.u))} · ${s.lim} min · ${s.f.length} fault${s.f.length === 1 ? '' : 's'} · ${s.o.length} objective${s.o.length === 1 ? '' : 's'}</small></div><span><button class="pri" data-ed="lplay" data-id="${s.id}">▶</button><button data-ed="ledit" data-id="${s.id}">Edit</button><button data-ed="ldel" data-id="${s.id}" aria-label="Delete">✕</button></span></li>`).join('')}</ul>` : '<p class="note">Nothing saved yet. Build one on the left, or open a link someone shared with you.</p>'}
+        <h4>How it works</h4><p class="note">Custom assignments run through the same runner as the built-in ones: same scoring, debrief and replay. Each one gets its own leaderboard. A share link carries the whole assignment in the address, so it works on any copy of the site.</p></section></div>
     </div>`;
+    preview();
   }
+  // what the shift will look like, drawn while the form is filled in
+  function preview() {
+    const el = $('ePv'); if (!el || !E) return; const lim = Math.max(3, +E.lim || 30), at = m => Math.max(0, Math.min(100, m / lim * 100)), u = PL.U[E.u], step = [5, 10, 15, 30, 60].find(s => lim / s <= 6) || 60, ticks = []; for (let m = 0; m <= lim; m += step) ticks.push(m);
+    const f = E.f.map(([m, q, id]) => [+m || 0, ((PL.U[q] || { faults: [] }).faults.find(x => x.id === id) || {}), PL.U[q]]).sort((a, b) => a[0] - b[0]), src = `../assets/units/${MAP.replace('arena-', '')}-${u ? u.id : 'site'}.jpg`, h = '<div class="epv-h"><img alt=""><div><small></small><b></b></div></div>';
+    if (!el.firstChild) el.innerHTML = h + '<div class="epv-b"></div>'; const im = el.querySelector('img'); if (im.getAttribute('src') !== src) im.src = src; im.onerror = () => { im.style.visibility = 'hidden'; }; im.onload = () => { im.style.visibility = ''; };
+    el.querySelector('.epv-h small').textContent = `${u ? u.name : 'Whole site'} · ${['', 'Easy', 'Medium', 'Hard'][E.l]} · ${lim} min`; el.querySelector('.epv-h b').textContent = E.ti || 'No title yet';
+    el.querySelector('.epv-b').innerHTML = `<div class="epv-t" role="img" aria-label="Timeline of ${lim} minutes with ${f.length} faults"><i class="ax"></i>${ticks.map(m => `<span style="left:${at(m)}%">${m}</span>`).join('')}${f.map(([m, q]) => `<em style="left:${at(m)}%" title="${esc(q.label || q.id || '')}"></em>`).join('')}</div>
+      <ul class="epv-l">${f.map(([m, q, x]) => `<li class="f"><b>${m} min</b>${esc(q.label || q.name || q.id || 'Pick a fault')}${x ? ` <small>${esc(x.short)}</small>` : ''}</li>`).join('') || '<li class="n">No faults: the start state is the challenge.</li>'}${E.o.map((o, i) => { let t = 'Pick a tag'; try { if (o[0] === 'notrip' || o[1]) t = objOf(o).t; } catch {} return `<li class="o"><b>${i ? 'Goal' : 'Main goal'}</b>${esc(t.replace(/NaN|undefined/g, '…'))}</li>`; }).join('')}</ul>`;
+  }
+  document.addEventListener('input', e => { if (e.target.closest('#eForm')) { collect(); preview(); } });
   function collect() {
     const f = $('eForm'); if (!f) return E;
     const sp = Object.assign({}, E, { ti: $('eTi').value.trim(), u: $('eU').value, l: +$('eL').value, lim: +$('eLim').value, b: $('eB').value.trim(), h: $('eH').value.trim(), pre: $('ePre').value });
@@ -112,7 +125,8 @@
     if (!e.target.closest('#eForm')) return;
     const row = e.target.closest('.erow');
     if (e.target.id === 'eU') { collect(); E.cs = []; E.o = E.o.map(o => o[0] === 'notrip' ? o : [o[0], '']); render(); return; }
-    if (e.target.classList.contains('e-ot') || e.target.classList.contains('e-tag')) { collect(); const i = +row.dataset.i, o = E.o[i]; if (e.target.classList.contains('e-ot')) { E.o[i] = o[0] === 'notrip' ? [o[0]] : [o[0], o[1] || '']; } suggest(E.o[i]); render(); }
+    if (e.target.classList.contains('e-ot') || e.target.classList.contains('e-tag')) { collect(); const i = +row.dataset.i, o = E.o[i]; if (e.target.classList.contains('e-ot')) { E.o[i] = o[0] === 'notrip' ? [o[0]] : [o[0], o[1] || '']; } suggest(E.o[i]); render(); return; }
+    collect(); preview();
   });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-ed]'); if (!b) return;

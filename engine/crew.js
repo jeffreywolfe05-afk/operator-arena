@@ -105,8 +105,9 @@ window.CREW = (() => {
     const root = $('crewRoot'); if (!root) return;
     const linked = !!C.peer, peerTxt = linked ? `${C.peer.role === 'instructor' ? 'Instructor' : 'Operator'} <b>${esc(C.peer.cs || '')}</b> connected` : 'Waiting for the other tab to join…';
     if (!C.role) {
-      root.innerHTML = `<div class="pgrid"><section class="pcard"><h3>How it works</h3><ol class="xsteps"><li>Open this page in a second tab on the same device (<a href="${location.href.split('#')[0]}#crew" target="_blank" rel="noopener">open a new tab</a>).</li><li>In one tab choose <b>Operator</b>: that tab runs the plant.</li><li>In the other choose <b>Instructor</b> with the same room code: watch the board, inject faults, send radio calls.</li></ol><p class="note">Link type: ${esc(C.Transport === BroadcastTransport ? 'two tabs on this device (BroadcastChannel)' : 'network')}. Nothing leaves this device.</p></section>
-        <section class="pcard"><h3>Join a crew room</h3><label class="ef"><span>Room code</span><input id="xRoom" maxlength="8" value="${esc(ss.get('room') || code())}" autocapitalize="characters"></label><div class="ebtns"><button class="pri" data-crew="operator">Join as operator</button><button class="blue" data-crew="instructor">Join as instructor</button></div><p class="note">Both tabs must use the same code.</p></section></div>`;
+      root.innerHTML = `<section class="pfirst crewh"><img src="../assets/units/${MAP.replace('arena-', '')}-site.jpg" alt=""><div><small>Two people, one plant</small><h3>One runs the board, the other makes trouble</h3><p>This window stays with the operator. A second one opens for the instructor, who watches the same board, sets off faults without a word and calls in on the radio. Both run on this device, so put the second window on another monitor.</p><button class="pri" data-crew="both">Open the instructor window</button><p class="note" id="xBoth"></p></div></section>
+      <div class="pgrid"><section class="pcard"><h3>What the instructor can do</h3><ul class="xsteps"><li>Set off any of the ${PL.UNITS.reduce((a, u) => a + u.faults.length, 0)} faults of this plant, at the worst moment.</li><li>Send radio calls and see how long the answer takes.</li><li>Pause the plant to talk it through, or speed it up.</li><li>Follow the alarms, the trips and the clock of the running assignment.</li></ul></section>
+        <section class="pcard"><h3>Join with a room code</h3><label class="ef"><span>Room code</span><input id="xRoom" maxlength="8" value="${esc(ss.get('room') || code())}" autocapitalize="characters"></label><div class="ebtns"><button class="pri" data-crew="operator">Join as operator</button><button class="blue" data-crew="instructor">Join as instructor</button></div><p class="note">For two browser tabs you opened yourself: use the same code in both. Nothing leaves this device.</p></section></div>`;
       return;
     }
     if (C.role === 'operator') {
@@ -124,6 +125,7 @@ window.CREW = (() => {
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-crew]'); if (!b) return; const a = b.dataset.crew;
     if (a === 'operator' || a === 'instructor') { ss.set('room', $('xRoom').value); return join(a, $('xRoom').value); }
+    if (a === 'both') { const rc = code(), w = window.open(location.pathname + '#crew/instructor-' + rc, '', matchMedia('(pointer:coarse)').matches ? '' : `popup,width=${Math.min(1280, screen.availWidth - 80)},height=${Math.min(820, screen.availHeight - 80)}`); if (!w) { $('xBoth').textContent = 'The browser did not open a second window. Allow pop-ups for this site, or open the page in a second tab yourself and use the room code.'; return; } return join('operator', rc); }
     if (a === 'leave') return leave();
     if (!C.peer && C.role === 'instructor' && a !== 'leave') { APP.toast('No operator connected yet'); }
     if (a === 'fault') { send({ type: 'fault', unit: b.dataset.u, id: b.dataset.f }); const f = PL.U[b.dataset.u].faults.find(q => q.id === b.dataset.f); C.sent.unshift({ kind: 'fault', text: 'Fault: ' + (f ? (f.label || f.name || f.id) : b.dataset.f) }); b.textContent = 'Sent'; setTimeout(() => { if (b.isConnected) b.textContent = 'Inject'; }, 1500); status(); }
@@ -140,6 +142,6 @@ window.CREW = (() => {
   }
   boot();
   addEventListener('pagehide', () => { if (C.tx) send({ type: 'bye' }); });
-  X.view('crew', 'Crew mode', 'Two tabs, one plant: an instructor injects faults and sends radio calls while the operator runs the board.', () => ui(), ['Crew mode', '⇄']);
+  X.view('crew', 'Crew mode', 'Two windows, one plant: an instructor injects faults and sends radio calls while the operator runs the board.', sub => { if (/^instructor-/.test(sub || '')) { history.replaceState(null, '', '#crew'); join('instructor', sub.slice(11)); } ui(); }, ['Crew mode', '⇄']);
   return C;
 })();

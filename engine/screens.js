@@ -20,13 +20,16 @@ window.Screens = {};
   const F = { show: 'all', unit: '' };
   X.view('alarms', 'Alarm summary', '', () => { drawAlarms(true); }, ['Alarm summary', '!']);
   const limitOf = a => { const t = a.tag && S().tags[a.tag], m = /\b(high-high|low-low|high|low)\b/i.exec(a.kind || ''), k = m && { 'high-high': 'hh', 'low-low': 'll', high: 'h', low: 'l' }[m[1].toLowerCase()]; const v = t && t.alm && (k ? t.alm[k] : t.alm[String(a.key).split('.').pop().toLowerCase()]); return v == null ? '' : v + ' ' + t.eu; };
-  let aSig = '', eSig = '';
+  const tabName = u => u.tab || u.name;
+  let aSig = '', eSig = '', nT = 0;
   function drawAlarms(force) {
     const root = $('alarmsRoot'); if (!root) return;
     if (!root.firstChild) {
-      root.innerHTML = `<div class="asum" id="asTop"></div><div class="asbar"><div class="seg" id="asShow">${[['all', 'All'], ['un', 'Not acknowledged'], ['act', 'Active']].map(([k, l]) => `<button data-as="${k}">${l}</button>`).join('')}</div><select id="asUnit" aria-label="Unit"><option value="">Every unit</option>${PL.UNITS.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select><button class="pri" id="asAck">Acknowledge all</button><span class="asgap"></span><button data-scr="pin" data-p="alm">${IC.pin}Pin</button><button data-scr="win" data-p="alarms" class="onlymain">${IC.two}Second screen</button></div><div class="asgrid"><div class="panel"><h4><span>Alarms</span></h4><div class="astab" id="asList"></div></div><div class="panel"><h4><span>Events</span><span class="note">newest first</span></h4><div class="asev" id="asEv"></div></div></div>`;
+      root.innerHTML = `<div class="asum" id="asTop"></div><div class="asbar"><div class="seg" id="asShow">${[['all', 'All'], ['un', 'Not acknowledged'], ['act', 'Active']].map(([k, l]) => `<button data-as="${k}">${l}</button>`).join('')}</div><select id="asUnit" aria-label="Unit"><option value="">Every unit</option>${PL.UNITS.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select><button class="pri" id="asAck">Acknowledge all</button><span class="asgap"></span><button data-scr="pin" data-p="alm">${IC.pin}Pin</button><button data-scr="win" data-p="alarms" class="onlymain">${IC.two}Second screen</button></div><div class="asun" id="asUn"></div><div class="asgrid"><div class="ascol"><div class="panel"><h4><span>Alarms</span></h4><div class="astab" id="asList"></div></div><div class="panel"><h4><span>Closest to an alarm</span><span class="note">room left before the next limit</span></h4><div class="asnr" id="asNr"></div></div></div><div class="panel"><h4><span>Events</span><span class="note">newest first</span></h4><div class="asev" id="asEv"></div></div></div>`;
       $('asShow').onclick = e => { const b = e.target.closest('[data-as]'); if (b) { F.show = b.dataset.as; drawAlarms(true); } };
       $('asUnit').onchange = e => { F.unit = e.target.value; drawAlarms(true); };
+      $('asUn').onclick = e => { const b = e.target.closest('[data-u]'); if (b) { F.unit = F.unit === b.dataset.u ? '' : b.dataset.u; $('asUnit').value = F.unit; drawAlarms(true); } };
+      $('asNr').onclick = e => { const b = e.target.closest('[data-t]'); if (b) goto({ unit: S().tags[b.dataset.t].unit, tag: b.dataset.t }); };
       $('asAck').onclick = () => { PL.ackAll(); APP.almDirty(); drawAlarms(true); };
       $('asList').onclick = e => { const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); APP.almDirty(); drawAlarms(true); return; } const r = e.target.closest('[data-key]'), a = r && S().alarms[r.dataset.key]; if (a) goto(a); };
     }
@@ -36,15 +39,19 @@ window.Screens = {};
       aSig = sig;
       $('asTop').innerHTML = [[n1, 'critical, active', n1 ? 'a1' : ''], [act.length - n1, 'warnings, active', act.length - n1 ? 'a2' : ''], [un, 'not acknowledged', un ? 'a2' : ''], [all.length - act.length, 'cleared', ''], [S().trips.length, 'trips this shift', S().trips.length ? 'a1' : '']].map(([n, l, c]) => `<div class="${c}"><b>${n}</b>${l}</div>`).join('');
       $('asShow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.as === F.show));
-      $('asList').innerHTML = A.length ? `<table><thead><tr><th>Time</th><th>Prio</th><th>Unit</th><th>Alarm</th><th>Now</th><th>Limit</th><th>State</th><th></th></tr></thead><tbody>${A.map(a => `<tr class="${a.acked ? '' : 'un'}${a.active ? '' : ' clr'}" data-key="${esc(a.key)}"><td><time>${PL.clock(a.t)}</time></td><td><span class="pr pr${a.prio}">${a.prio}</span></td><td>${esc(unitOf(a.unit))}</td><td class="asd">${esc(a.desc)}</td><td class="asv" data-asv="${a.tag || ''}">${a.tag ? APP.fmtv(a.tag) : ''}</td><td class="asl">${esc(limitOf(a))}</td><td>${a.active ? 'Active' : 'Cleared'}</td><td>${a.acked ? '' : `<button data-ack="${esc(a.key)}">Ack</button>`}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${all.length ? 'No alarm matches this filter.' : 'No alarms. A quiet board is a good board.'}</div>`;
+      $('asList').innerHTML = A.length ? `<table><thead><tr><th>Time</th><th>Prio</th><th>Unit</th><th>Alarm</th><th>Now</th><th>Limit</th><th>State</th><th></th></tr></thead><tbody>${A.map(a => `<tr class="${a.acked ? '' : 'un'}${a.active ? '' : ' clr'}" data-key="${esc(a.key)}"><td><time>${PL.clock(a.t)}</time></td><td><span class="pr pr${a.prio}">${a.prio}</span></td><td>${esc(unitOf(a.unit))}</td><td class="asd">${esc(a.desc)}</td><td class="asv" data-asv="${a.tag || ''}">${a.tag ? APP.fmtv(a.tag) : ''}</td><td class="asl">${esc(limitOf(a))}</td><td>${a.active ? 'Active' : 'Cleared'}</td><td>${a.acked ? '' : `<button data-ack="${esc(a.key)}">Ack</button>`}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${all.length ? 'No alarm matches this filter.' : '<b>No alarms</b>A quiet board is a good board.'}</div>`;
+      $('asUn').innerHTML = PL.UNITS.map(u => { const n = act.filter(a => a.unit === u.id), c = n.some(a => a.prio === 1) ? 'a1' : n.length ? 'a2' : ''; return `<button data-u="${u.id}" class="${c}" aria-pressed="${F.unit === u.id}" title="${esc(u.name)}"><i style="background:${u.hue}"></i><b>${esc(tabName(u))}</b><span>${n.length ? n.length + (n.length > 1 ? ' alarms' : ' alarm') : 'OK'}</span></button>`; }).join('');
     } else $('asList').querySelectorAll('[data-asv]').forEach(n => { if (n.dataset.asv) n.textContent = APP.fmtv(n.dataset.asv); });
+    if (force || performance.now() - nT > 1000) { nT = performance.now(); const N = [];
+      for (const t of Object.values(S().tags)) { if (!t.alm || APP.almState(t.id) || F.unit && t.unit !== F.unit) continue; let b = null; for (const k of ['h', 'l']) { const v = t.alm[k]; if (v == null) continue; const o = t.alm[k === 'h' ? 'l' : 'h'], m = k === 'h' ? v - t.v : t.v - v, span = o != null ? Math.abs(v - o) / 2 : Math.min((t.hi - t.lo) / 4, k === 'h' ? v - t.lo : t.hi - v); if (m >= 0 && span > 0 && m / span < .9 && (!b || m / span < b.r)) b = { r: m / span, v, k, m }; } if (b) N.push([t, b]); }
+      $('asNr').innerHTML = N.sort((a, b) => a[1].r - b[1].r).slice(0, 8).map(([t, b]) => `<button data-t="${t.id}"><code>${t.id}</code><span>${esc(t.desc)}</span><b>${APP.fmtv(t.id)}</b><small>${b.k === 'h' ? 'high' : 'low'} ${b.v}</small><i><em style="width:${Math.max(3, Math.min(100, (1 - Math.min(1, b.r)) * 100)).toFixed(0)}%" class="${b.r < .1 ? 'hot' : b.r < .25 ? 'warm' : ''}"></em></i></button>`).join(''); }
     const L = S().log, es = L.length + ':' + (L.length ? L[L.length - 1].t : 0) + S().trips.length;
     if (force || es !== eSig) { eSig = es; const ev = L.slice(-60).map(g => ({ t: g.t, k: g.kind, x: g.text })).concat(S().trips.map(t => ({ t: t.t, k: 'trip', x: 'Trip: ' + t.desc }))).sort((a, b) => b.t - a.t).slice(0, 60); $('asEv').innerHTML = ev.length ? ev.map(g => `<div class="ev-${g.k}"><time>${PL.clock(g.t)}</time><span>${esc(g.x)}</span></div>`).join('') : '<div class="empty">Nothing yet this shift.</div>'; }
   }
   function goto(a) { if (PL.U[a.unit]) APP.setUnit(a.unit); APP.setView('sch'); location.hash = 'control'; const s = a.tag ? { k: 'tag', id: a.tag } : a.pump ? { k: 'pmp', id: a.pump } : null; if (s) setTimeout(() => APP.select(s), 60); }
 
   // the rest waits for the plant page (app.js) to be ready
-  document.addEventListener('DOMContentLoaded', () => {
+  addEventListener('DOMContentLoaded', () => { // on window, after platform.js has built its menu there
   // ---------- pins ----------
   const D = Object.assign({ items: [], h: 0, min: false, win: 900 }, APP.store.get('dock', {})), MAX = 4, WINS = [[300, '5 min'], [900, '15 min'], [1800, '30 min'], [3600, '60 min']];
   D.items = D.items.filter(valid);
@@ -167,6 +174,11 @@ window.Screens = {};
     put($('trKV').parentNode.querySelector('h4'), btn('kv', 'pin', IC.pin + '<span>Pin</span>')); put($('talist').parentNode.querySelector('h4'), btn('alm', 'pin', IC.pin + '<span>Pin</span>')); put($('almPanel').querySelector('h4'), btn('alm', 'pin', IC.pin + '<span>Pin</span>') + btn('alarms', 'win', IC.two, 'ib onlymain'));
     document.querySelectorAll('.ib[data-p=alarms]').forEach(b => { b.title = 'Second screen'; b.setAttribute('aria-label', 'Alarms on a second screen'); });
     const xm = $('xmenu'); if (xm) { const a = document.createElement('a'); a.href = '#screens'; a.setAttribute('role', 'menuitem'); a.innerHTML = '<i aria-hidden="true">⧉</i>Second screen and pins'; xm.insertBefore(a, xm.querySelector('a[href="#alarms"]') ? xm.querySelector('a[href="#alarms"]').nextSibling : xm.firstChild); } }
+
+  if (!MIR && !APP.store.get('scrHint', 0) && !D.items.length) { // said once, on the page where it helps most
+    const g = document.querySelector('.tr-grid'), h = document.createElement('div'); h.className = 'scr-h'; h.innerHTML = `${IC.two}<p><b>Two monitors, or one small screen?</b> <span class="h1">Put any page in its own window with ${IC.two}, or pin a chart so that it stays at the bottom of every page.</span><span class="h2">Pin a chart and it stays in sight on every page.</span></p><button data-scr="ask">Show me</button><button class="ib" data-hx aria-label="Close this tip">${IC.x}</button>`;
+    g.before(h); const off = () => { h.remove(); APP.store.set('scrHint', 1); }; h.onclick = e => { if (e.target.closest('button')) off(); }; document.addEventListener('click', e => { if (e.target.closest('[data-scr=pin],[data-scr=win]')) off(); }, true);
+  }
 
   // ---------- the bar of a second window ----------
   let bar = null;

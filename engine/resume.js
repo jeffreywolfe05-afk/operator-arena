@@ -35,6 +35,17 @@
   // trend history: one point every eight seconds for the last half hour
   const pack = (a, hi) => { const n = Math.min(N, Math.floor(Math.min(hi, a.length) / EVERY)), f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = a[(((hi - 1 - (n - 1 - i) * EVERY) % a.length) + a.length) % a.length]; let s = ''; const b = new Uint8Array(f.buffer); for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); return btoa(s); };
   const unpack = (str, a, hi) => { const b = Uint8Array.from(atob(str), c => c.charCodeAt(0)), f = new Float32Array(b.buffer), n = f.length; a.fill(NaN); for (let k = 0; k < (n - 1) * EVERY + 1; k++) { const x = (n - 1) - k / EVERY, i = Math.floor(x), v = i + 1 < n ? f[i] + (f[i + 1] - f[i]) * (x - i) : f[i]; a[(((hi - 1 - k) % a.length) + a.length) % a.length] = v; } };
+  // free play goes on after a reload of the same tab: the same picture of the plant, without an assignment
+  const FREE = KEY + '.free', hist = S => { const h = {}; for (const t of Object.values(S.tags)) h['t' + t.id] = pack(t.h, S.hi); for (const c of Object.values(S.ctl)) { h['s' + c.id] = pack(c.sph, S.hi); h['o' + c.id] = pack(c.oph, S.hi); } return h; };
+  const unhist = (S, h) => { for (const t of Object.values(S.tags)) if (h['t' + t.id]) unpack(h['t' + t.id], t.h, S.hi); for (const c of Object.values(S.ctl)) if (h['s' + c.id]) { unpack(h['s' + c.id], c.sph, S.hi); unpack(h['o' + c.id], c.oph, S.hi); } };
+  function saveFree() {
+    const S = PL.S; if (!window.APP || S.settling) return; try { if (APP.run || S.t < 20) { sessionStorage.removeItem(FREE); return; } if (window.CREW && CREW.role === 'instructor') return;
+      sessionStorage.setItem(FREE, JSON.stringify({ v: 1, at: Date.now(), random: !!APP.random, root: enc({ S }, [], new Map()), h: hist(S) })); } catch { try { sessionStorage.removeItem(FREE); } catch {} }
+  }
+  function goOn() {
+    let k = null; try { k = JSON.parse(sessionStorage.getItem(FREE)); } catch {} if (!k || k.v !== 1 || Date.now() - k.at > 12 * 36e5) return;
+    try { const root = { S: PL.S }; dec(root, k.root); link(root, root); unhist(PL.S, k.h); APP.refresh(); if (k.random) APP.random = true; if (/^#(control|trends|alarms)/.test(location.hash)) { if (location.hash === '#trends') APP.renderTrends(); APP.toast('Free play goes on where you left it.'); } } catch (e) { console.error('free play', e); PL.reset({}); APP.refresh(); }
+  }
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, drop = () => { try { localStorage.removeItem(KEY); } catch {} };
   function save() {
     const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom && !r.src.spec || S.t < 5 || S.settling) return;
@@ -69,7 +80,8 @@
   // ---------- on load ----------
   const k = read(), live = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
   if (k && (k.v !== 1 || Date.now() - k.at > 7 * 864e5)) drop(); else if (k && (live && /^#(control|trends)/.test(location.hash) || location.hash === '#resume')) resume(k);
+  if (!APP.run) goOn();
   bar(); setInterval(bar, 1000); addEventListener('hashchange', () => setTimeout(bar, 0));
-  setInterval(() => { save(); try { APP.run && !APP.run.done ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch {} }, 5000);
-  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  setInterval(() => { save(); saveFree(); try { APP.run && !APP.run.done ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch {} }, 5000);
+  addEventListener('pagehide', () => { save(); saveFree(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); saveFree(); } });
 })();

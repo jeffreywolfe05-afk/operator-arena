@@ -10,7 +10,7 @@ window.CALLS = (() => {
   const on = {
     'nh-tour': {
       run: [[20, 'sp TIC-201 805']],
-      calls: [{ at: S => g('TI-201') > 800, q: 'TI-201 is rising and AI-203 is falling. What is the plant telling you?', o: ['Hotter reforming converts more methane', ['The analyser has failed', 'Two readings that move together, in the direction the chemistry says, are usually both right.'], ['The feed is dropping', 'FI-101 has not moved. Check it on the board.'], ['The tubes are leaking', 'A leak would show in pressure and flow, not as a clean fall in methane slip.']], why: 'Reforming takes heat. Every degree hotter pushes the balance towards hydrogen, until the tube wall says stop.' }],
+      calls: [{ at: S => g('TI-201') > 801.5, q: 'TI-201 is rising and AI-203 is falling. What is the plant telling you?', o: ['Hotter reforming converts more methane', ['The analyser has failed', 'Two readings that move together, in the direction the chemistry says, are usually both right.'], ['The feed is dropping', 'FI-101 has not moved. Check it on the board.'], ['The tubes are leaking', 'A leak would show in pressure and flow, not as a clean fall in methane slip.']], why: 'Reforming takes heat. Every degree hotter pushes the balance towards hydrogen, until the tube wall says stop.' }],
     },
     'nh-zno': {
       brief: 'The lead zinc oxide bed is near the end of its life. The reformer catalyst is poisoned by parts per billion of sulphur, so the swing has to be made in time, and not before the bed is used up.',
