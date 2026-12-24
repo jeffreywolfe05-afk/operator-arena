@@ -34,8 +34,8 @@ window.Board = (() => {
   const keyTags = d => { const out = []; for (const o of d.obj) for (const m of String(o.f).matchAll(/\bg\('([\w-]+)'\)/g)) if (S().tags[m[1]] && !out.includes(m[1])) out.push(m[1]);
     for (const id of (PL.U[d.unit] || {}).kpis || []) if (out.length < 4 && S().tags[id] && !out.includes(id)) out.push(id); return out; };
   const shuffle = (n, seed) => { const a = [...Array(n).keys()]; let x = seed; for (let i = n - 1; i > 0; i--) { x = (x * 1103515245 + 12345) & 0x7fffffff; const j = x % (i + 1);[a[i], a[j]] = [a[j], a[i]]; } return a; };
-  function start(def, vary) { // vary: the page moves the trouble a little earlier on some attempts and reshuffles the answers, so a replay is not a memory test
-    const ev0 = ((def.events || [])[0] || [])[0], early = vary && !def.track && !def.steps && ev0 >= 45 ? Math.floor(Math.random() * 26) : 0;
+  function start(def, vary, fixed) { // vary: the page moves the trouble a little earlier on some attempts and reshuffles the answers, so a replay is not a memory test
+    const ev0 = ((def.events || [])[0] || [])[0], early = fixed != null ? fixed : vary && !def.track && !def.steps && ev0 >= 45 ? Math.floor(Math.random() * 26) : 0;
     if (early) def = Object.assign({}, def, { events: def.events.map(e => [e[0] - early, e[1], e[2] || faultName(e[1])]), crew: (def.crew || []).map(c => [c[0], c[1] - early]), calls: (def.calls || []).map(c => typeof c.at === 'number' && c.at > ev0 ? Object.assign({}, c, { at: c.at - early }) : c) });
     const salt = vary ? Math.floor(Math.random() * 1e6) : 0;
     R = {
@@ -195,7 +195,8 @@ window.Board = (() => {
   }
   function briefHtml(d) {
     const s = S(), tags = keyTags(d).slice(0, 5);
-    return `<p class="note bc-k">${d.board ? 'Board scenario' : d.guided ? 'Guided shift' : 'Control room'} · ${Math.round(d.limit / 60)} min of plant time</p><h2 class="bb-t">${esc(d.title)}</h2><p>${esc(d.brief)}</p>
+    const m = (window.MAPKEY || 'portline').replace('arena-', ''), pic = d.custom ? '' : `<img src="../assets/asg/${m}-${d.id}.jpg" alt="" draggable="false">`;
+    return `<div class="bhero">${pic}<div><p class="note bc-k">${d.board ? 'Board scenario' : d.guided ? 'Guided shift' : 'Control room'} · ${Math.round(d.limit / 60)} min of plant time</p><h2 class="bb-t">${esc(d.title)}</h2></div></div><p>${esc(d.brief)}</p>
       <h3>Your goals</h3><ul class="deb bb-g">${d.obj.map((o, i) => `<li>${esc(o.t)}${i ? '' : ' <em>counts double</em>'}</li>`).join('')}</ul>
       ${tags.length ? `<h3>Keep an eye on</h3><div class="bb-w">${tags.map(id => { const t = s.tags[id]; return `<span><small>${id} · ${esc(t.desc)}</small><b>${fixd(t.v, t.dec)} ${esc(t.eu)}</b></span>`; }).join('')}</div>` : ''}
       <p class="note">${(d.crew || []).length ? 'The outside crew handles the repair on its own clock. Your job is the board. ' : ''}Scored on goals 45, decisions 20, response 15, stability 10 and board work 10.</p>

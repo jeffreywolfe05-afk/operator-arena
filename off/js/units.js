@@ -178,7 +178,7 @@
 
   // ================= 3. WELL CONTROL =================
   const WCT = {
-    id: 'wct', tab: 'Well control', name: 'BOP and choke manifold', short: 'WCT', hue: '#d9463a', pad: [90, -34, 60, 56],
+    id: 'wct', main: [150, 60, 260, 300], tab: 'Well control', name: 'BOP and choke manifold', short: 'WCT', hue: '#d9463a', pad: [90, -34, 60, 56],
     blurb: 'The blowout preventer on the sea bed is the last barrier. If formation pressure beats the mud, gas flows into the well: a kick. Shut in fast, read the shut-in pressures, then circulate the gas out through the choke while holding bottom-hole pressure just above the formation, and weight the mud up to kill the well.',
     kpis: ['PI-311', 'PI-307', 'PI-202', 'XI-309', 'FI-310', 'XI-211'],
     pens: ['PI-311', 'PI-307', 'PI-202', 'XI-211', 'FI-310', 'XI-312'],
@@ -582,7 +582,7 @@
     },
     ovsum: [['RI-105', 'Drilling rate'], ['XI-407', 'Oil production'], ['FI-505', 'Gas export'], ['XI-211', 'Pit gain']],
     ovpens: ['ZI-104', 'RI-105', 'XI-211', 'PI-311', 'PI-401', 'FI-505', 'JI-701'],
-    ovlabel: { 'XI-211': 'Pit gain', 'XI-407': 'Oil production' },
+    ovlabel: { 'XI-211': 'Pit gain', 'XI-407': 'Oil production', 'PI-202': 'Standpipe pressure', 'DI-204': 'Mud weight in pits', 'XI-203': 'Circulating density', 'PI-311': 'Bottom-hole pressure', 'XI-309': 'MAASP at the shoe', 'FI-400': 'Well fluids in', 'FI-505': 'Gas export', 'FI-602': 'Oil export', 'PI-603': 'Export pressure' },
     tdef: { charts: [['RI-105', 'WI-102', 'SI-101', 'TI-106'], ['FI-201', 'FI-207', 'XI-210', 'XI-211', 'PI-202'], ['PI-311', 'PI-307', 'XI-312', 'XI-313', 'FI-310'], ['FI-400', 'PI-401', 'LI-402', 'LI-403'], ['SI-501', 'XI-503', 'FI-505', 'FI-FLR'], ['JI-701', 'JI-702', 'XI-706', 'WI-707']], stars: ['XI-211', 'PI-311', 'RI-105'] },
   };
 })();

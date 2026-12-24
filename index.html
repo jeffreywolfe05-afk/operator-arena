@@ -24,7 +24,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .lead{color:#c3cfe2;font-size:clamp(16px,2vw,19px);max-width:44em;margin:0}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding-block:26px 54px}
 .map{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
-.map.shop{grid-column:1/-1;flex-direction:row;scroll-margin-top:80px}.map.shop .pic{flex:0 0 46%;aspect-ratio:auto;min-height:380px;border-bottom:0;border-right:1px solid var(--line);cursor:pointer}.map.shop .pic img{object-fit:cover}
+.map.shop{grid-column:1/-1;flex-direction:row}.map.shop .pic{flex:0 0 46%;aspect-ratio:auto;min-height:380px;border-bottom:0;border-right:1px solid var(--line);cursor:pointer}.map.shop .pic img{object-fit:cover}
 .map:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 18px 50px -20px var(--c)}
 .map .pic{position:relative;aspect-ratio:3/2;overflow:hidden;background:radial-gradient(75% 80% at 50% 42%,color-mix(in srgb,var(--c) 16%,#2b4160),#0b1322 100%) #14223a;border-bottom:1px solid var(--line);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .map .pic:active{cursor:grabbing}
@@ -41,7 +41,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .map .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:12px;flex:1}
 .map h2{margin:0;font-size:30px;line-height:1.05;font-stretch:85%;font-weight:850}
 .map h2 small{display:block;font:500 13px/1.4 var(--mono);color:var(--c);letter-spacing:.04em;margin-bottom:6px}
-.map p{margin:0;color:#c3cfe2}
+.map p{margin:0;color:#c3cfe2}.map .slim{display:none}
 .units{display:flex;flex-wrap:wrap;gap:6px}
 .units span{font:12px var(--mono);padding:4px 8px;border-radius:6px;background:#0b1424;border:1px solid var(--line);color:#c9d6ea}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:auto}
@@ -51,7 +51,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .go{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px}
 .go .btn{white-space:nowrap;font-weight:750;background:var(--c);color:#06101c;padding:12px 18px;border-radius:10px;font-size:16px}
 .go .lvl{font:12px var(--mono);color:var(--mute)}
-.band{padding:54px 0;border-top:1px solid var(--line)}
+.hero,#maps,.band,.map.shop{scroll-margin-top:62px}.band{padding:54px 0;border-top:1px solid var(--line)}
 .band.alt{background:var(--bg2)}
 .bar{height:8px;border-radius:9px;background:#0b1424;border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
 .bar i{display:block;height:100%;background:var(--c)}
@@ -63,7 +63,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .dots{display:inline-flex;width:28px;height:8px;margin-right:8px;background:radial-gradient(circle at 4px 4px,var(--c) 3.6px,transparent 4px) 0 0/10px 8px repeat-x;position:relative;vertical-align:middle}.dots.d1{width:28px;-webkit-mask:linear-gradient(90deg,#000 9px,#0004 9px);mask:linear-gradient(90deg,#000 9px,#0004 9px)}.dots.d2{-webkit-mask:linear-gradient(90deg,#000 19px,#0004 19px);mask:linear-gradient(90deg,#000 19px,#0004 19px)}
 .hero{position:relative;overflow:hidden;padding:0;isolation:isolate}
 .hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(52% 62% at 70% 46%,color-mix(in srgb,var(--c) 26%,#17304f) 0,transparent 72%),linear-gradient(180deg,#0a1220,#070c16);transition:background .6s}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"txt view" "sel view" "pick pick";column-gap:10px;position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"txt view" "sel view" "res res" "pick pick";column-gap:10px;position:relative}
 .htxt{grid-area:txt;align-self:end;padding:44px 0 26px;position:relative;z-index:2}.hero h1{margin:0 0 16px;max-width:none;white-space:nowrap;font-size:clamp(38px,5.1vw,66px)}
 .hero h1 em{display:block;background:linear-gradient(90deg,var(--org),#ffb36b 55%,#ffd9b0);-webkit-background-clip:text;background-clip:text}
 .hero .lead{max-width:31em;font-size:18px}
@@ -77,6 +77,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .hsel small{font:600 13px/1.4 var(--mono);color:var(--c)}.hsel h2{margin:2px 0 6px;font-size:32px;line-height:1.05;font-stretch:85%;font-weight:850}.hsel p{margin:0 0 16px;color:#c3cfe2;max-width:30em;min-height:3.1em}
 .hsel.in>*{animation:hin .45s both cubic-bezier(.2,.7,.2,1)}.hsel.in>:nth-child(2){animation-delay:.04s}.hsel.in>:nth-child(3){animation-delay:.08s}.hsel.in>:nth-child(4){animation-delay:.12s}@keyframes hin{from{opacity:0;transform:translateY(8px)}}
 .hgo{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.diff{font:600 13px var(--mono);color:#c9d6ea}
+.hres{grid-area:res;display:flex;align-items:center;gap:14px;text-decoration:none;background:#2a1a0e;border:1px solid var(--org);border-radius:12px;padding:10px 14px;margin:0 0 14px;position:relative;z-index:2}.hres[hidden]{display:none}.hres span{flex:1;min-width:0}.hres small{display:block;font:600 11.5px/1.3 var(--mono);color:#ffb36b}.hres b{display:block;line-height:1.2}.hres i{font-style:normal;font-weight:750;background:var(--org);color:#160900;border-radius:9px;padding:9px 16px}
 .hpick{grid-area:pick;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:0 0 28px;position:relative;z-index:2}
 .hpick button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;border:1px solid var(--line);background:rgba(13,21,38,.78);font-weight:700;font-size:15.5px;line-height:1.15;transition:border-color .2s,background .2s}
 .hpick img{width:66px;height:46px;object-fit:cover;border-radius:7px;flex:none;opacity:.72;transition:opacity .2s}.hpick button:hover{border-color:#4a5f88}.hpick button:hover img,.hpick [aria-selected=true] img{opacity:1}
@@ -92,7 +93,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .ctot{text-align:center;position:relative}.ctot svg{width:190px;height:190px;display:block;margin:2px auto 0;transform:rotate(-90deg)}.ctot circle{fill:none;stroke:#0b1424;stroke-width:9}.ctot #cRing{stroke:var(--org);stroke-linecap:round}.ctot #cRing[stroke-dasharray^="0 "]{display:none}.ctot .big{position:absolute;left:0;right:0;top:94px;font:600 32px/1 var(--mono);color:#fff}.ctot small{position:absolute;left:50%;top:132px;width:104px;margin-left:-52px;font-size:12px;line-height:1.25;color:var(--mute)}.ctot p{color:#c3cfe2;margin:14px 0 16px}
 .career .clist{padding:6px 0}.crow{display:grid;grid-template-columns:72px minmax(0,1.5fr) minmax(0,1fr) 44px;gap:16px;align-items:center;padding:9px 20px;text-decoration:none;border-top:1px solid #1b2843}.crow:first-child{border-top:0}.crow:hover{background:#ffffff08}.crow img{width:72px;height:48px;object-fit:cover;border-radius:7px}.crow b{display:block;font-size:16.5px;line-height:1.2}.crow small{color:var(--mute);font-size:13.5px}.crow .bar{margin:0;display:block}.crow .cs{font:600 20px var(--mono);text-align:right;color:#fff}
 @media (max-width:900px){
-.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"txt" "view" "pick" "sel"}.htxt{padding:14px 0 0}.hero h1{font-size:clamp(35px,10.2vw,58px);margin:0;max-width:none}.hero .lead{display:none}
+.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"txt" "res" "view" "pick" "sel"}.htxt{padding:14px 0 0}.hero h1{font-size:clamp(35px,10.2vw,58px);margin:0;max-width:none}.hero .lead{display:none}
 .hview{min-height:0;height:min(66vw,37vh);margin:0 -16px}.hview .pic{left:0;right:0}.hview .turn{right:14px;bottom:2px}
 .hpick{display:flex;overflow-x:auto;margin:4px -16px 0;padding:4px 16px 14px;scrollbar-width:none;scroll-snap-type:x proximity}.hpick::-webkit-scrollbar{display:none}.hpick button{flex:0 0 auto;padding:6px 12px 6px 6px;min-height:52px;font-size:14.5px;gap:9px;scroll-snap-align:center}.hpick img{width:52px;height:38px}
 .hsel{margin-bottom:26px;min-height:0;padding-left:14px}.hsel h2{font-size:27px}.hsel p{min-height:3.1em;margin-bottom:12px;font-size:15.5px}
@@ -100,7 +101,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 }
 @media (max-width:700px){
 .facts .wrap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 10px}.facts div div{flex-direction:column;gap:3px;font-size:13px}.facts b{font-size:21px}.facts div div:nth-child(5){display:none}.facts .wrap{grid-template-columns:repeat(4,1fr)}
-.mhead{padding-top:38px}.map .body{gap:10px}.map p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.map .units{display:none}.map .stats{display:flex;gap:0;border-block:1px solid var(--line);padding:8px 0}.map .stats div{all:unset;flex:1;display:flex;flex-direction:column;align-items:center}.map .stats div:nth-child(4){display:flex}.map .go .btn{flex:1;text-align:center}.map .go .lvl{display:none}
+.mhead{padding-top:38px}.map .body{gap:10px}.map .wide{display:none}.map .slim{display:block}.map .units{display:none}.map .stats{display:flex;gap:0;border-block:1px solid var(--line);padding:8px 0}.map .stats div{all:unset;flex:1;display:flex;flex-direction:column;align-items:center}.map .stats div:nth-child(4){display:flex}.map .go .btn{flex:1;text-align:center}.map .go .lvl{display:none}
 .band{padding:40px 0}.show{gap:14px;margin-top:18px}.stabs{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}.stabs button{flex:0 0 auto;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:999px}.stabs [aria-selected=true]{border-color:var(--org);border-left-color:var(--org)}.stabs b{font-size:15px;white-space:nowrap}.stabs span,.stabs [aria-selected=true] span{display:none}.sfigs figure{aspect-ratio:390/560}
 .crow{grid-template-columns:54px minmax(0,1fr) 40px;gap:12px;padding:9px 14px}.crow img{width:54px;height:38px}.crow .bar{display:none}
 }
@@ -126,6 +127,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <p id="hLine">Seven plants round one harbour. Upset one and you feel it in all the others.</p>
     <div class="hgo"><a class="btn" id="hGo" href="portline/index.html">Enter Portline</a><span class="diff" id="hDiff"></span></div>
   </div>
+  <a class="hres" id="hres" hidden></a>
   <div class="hpick" role="tablist" aria-label="Choose a plant"><button type="button" role="tab" data-pick="portline" style="--c:#ff8a3d" aria-selected="true"><img src="assets/portline.jpg" alt="" width="96" height="64" draggable="false"><span>Portline</span></button><button type="button" role="tab" data-pick="lng" style="--c:#5fc4ef" aria-selected="false"><img src="assets/lng.jpg" alt="" width="96" height="64" draggable="false"><span>Kestrel Bay</span></button><button type="button" role="tab" data-pick="nh3" style="--c:#e0763a" aria-selected="false"><img src="assets/nh3.jpg" alt="" width="96" height="64" draggable="false"><span>Northgate</span></button><button type="button" role="tab" data-pick="chem" style="--c:#d9a13a" aria-selected="false"><img src="assets/chem.jpg" alt="" width="96" height="64" draggable="false"><span>Halden</span></button><button type="button" role="tab" data-pick="h2" style="--c:#43c29a" aria-selected="false"><img src="assets/h2.jpg" alt="" width="96" height="64" draggable="false"><span>Saltmarsh</span></button><button type="button" role="tab" data-pick="off" style="--c:#4fa3d9" aria-selected="false"><img src="assets/off.jpg" alt="" width="96" height="64" draggable="false"><span>Skerry Deep</span></button></div>
 </div></section>
 <div class="facts"><div class="wrap"><div><b>6</b>plants</div><div><b>42</b>process units</div><div><b>121</b>scored assignments</div><div><b>160+</b>library entries</div><div><b>16</b>instrument jobs</div></div></div>
@@ -135,7 +137,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div class="pic"><img src="assets/portline.jpg" alt="" draggable="false"><span class="tag"><i class="dots d1"></i>Start here</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Oil, refining and utilities</small>Portline</h2>
-      <p>A busy harbour with seven connected plants. Crude comes off the tanker, is distilled, the sour water and off-gas are treated, the boiler makes steam and power for everyone, and every drop of water leaves through treatment.</p>
+      <p class="wide">A busy harbour with seven connected plants. Crude comes off the tanker, is distilled, the sour water and off-gas are treated, the boiler makes steam and power for everyone, and every drop of water leaves through treatment.</p>
+      <p class="slim">Crude comes off the tanker and seven connected plants turn it into fuel, steam and clean water.</p>
       <div class="units"><span>Tank terminal</span><span>Crude unit</span><span>Sour water</span><span>Gas treating</span><span>Steam &amp; power</span><span>Water treatment</span><span>Oil regeneration</span></div>
       <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="portline-scn">20</b><i>assignments</i></div><div><b>51</b><i>models</i></div><div><b data-n="portline-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Start here · guided shifts available</span><span class="btn">Enter Portline ›</span></div>
@@ -145,7 +148,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div class="pic"><img src="assets/lng.jpg" alt="" draggable="false"><span class="tag"><i class="dots d2"></i>Medium</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Liquefied natural gas export</small>Kestrel Bay LNG</h2>
-      <p>Pipeline gas in, LNG carriers out. Clean and dry the gas, cool it to -162 °C in the main cryogenic exchanger, keep the refrigerant compressors out of surge, manage boil-off in the tanks and load a 174 000 m³ carrier on time.</p>
+      <p class="wide">Pipeline gas in, LNG carriers out. Clean and dry the gas, cool it to -162 °C in the main cryogenic exchanger, keep the refrigerant compressors out of surge, manage boil-off in the tanks and load a 174 000 m³ carrier on time.</p>
+      <p class="slim">Clean the gas, chill it to −162 °C, keep the compressors out of surge and load the ship.</p>
       <div class="units"><span>Inlet &amp; slug catcher</span><span>Acid gas &amp; drying</span><span>Liquefaction</span><span>Refrigerant compressors</span><span>LNG storage</span><span>Jetty &amp; loading</span><span>Power &amp; utilities</span></div>
       <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="lng-scn">26</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="lng-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Harder · cryogenic, fast trips</span><span class="btn">Enter Kestrel Bay ›</span></div>
@@ -155,7 +159,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div class="pic"><img src="assets/nh3.jpg" alt="" draggable="false"><span class="tag"><i class="dots d2"></i>Medium</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Ammonia from natural gas</small>Northgate Ammonia</h2>
-      <p>Make 1,500 tonnes of ammonia a day. Reform methane with steam at 800 °C, add air for nitrogen, strip out the CO₂, compress to 150 bar and push the synthesis loop to equilibrium, then load a refrigerated gas carrier.</p>
+      <p class="wide">Make 1,500 tonnes of ammonia a day. Reform methane with steam at 800 °C, add air for nitrogen, strip out the CO₂, compress to 150 bar and push the synthesis loop to equilibrium, then load a refrigerated gas carrier.</p>
+      <p class="slim">Steam, air and natural gas in, 1,500 tonnes of cold ammonia a day out, and a gas carrier to load.</p>
       <div class="units"><span>Desulphurisation</span><span>Reformers</span><span>Shift &amp; CO₂ removal</span><span>Syngas compressor</span><span>Synthesis loop</span><span>Storage &amp; ship</span><span>Steam system</span></div>
       <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="nh3-scn">20</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="nh3-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Deep chemistry · equilibrium reactors</span><span class="btn">Enter Northgate ›</span></div>
@@ -165,7 +170,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div class="pic"><img src="assets/chem.jpg" alt="" draggable="false"><span class="tag"><i class="dots d3"></i>Hard</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Ethylene oxide and glycol</small>Halden Chemicals</h2>
-      <p>Mix pure oxygen into ethylene one step from the flammable limit, hold a boiling-water reactor away from runaway, remove CO₂, wash out the EO and turn it into polyester-grade glycol under vacuum.</p>
+      <p class="wide">Mix pure oxygen into ethylene one step from the flammable limit, hold a boiling-water reactor away from runaway, remove CO₂, wash out the EO and turn it into polyester-grade glycol under vacuum.</p>
+      <p class="slim">Oxygen into ethylene one step from the flammable limit, and a reactor that wants to run away.</p>
       <div class="units"><span>Oxygen mixing</span><span>EO reactor</span><span>Cycle gas &amp; CO₂</span><span>EO recovery</span><span>Glycol reactor</span><span>Evaporation &amp; MEG column</span><span>Utilities &amp; EO storage</span></div>
       <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="chem-scn">20</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="chem-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Hardest · flammability and runaway</span><span class="btn">Enter Halden ›</span></div>
@@ -175,7 +181,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div class="pic"><img src="assets/h2.jpg" alt="" draggable="false"><span class="tag"><i class="dots d2"></i>Medium</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Green hydrogen from wind and sun</small>Saltmarsh Hydrogen Hub</h2>
-      <p>Follow the wind and the sun with 200 MW of PEM and alkaline electrolysers, keep hydrogen out of the oxygen, purify, compress and store the gas, fill tube trailers and help the grid when frequency drops.</p>
+      <p class="wide">Follow the wind and the sun with 200 MW of PEM and alkaline electrolysers, keep hydrogen out of the oxygen, purify, compress and store the gas, fill tube trailers and help the grid when frequency drops.</p>
+      <p class="slim">200 MW of electrolysers that follow the wind and the sun, with trailers to fill and a grid to help.</p>
       <div class="units"><span>Renewables &amp; grid</span><span>PEM electrolyser</span><span>Alkaline electrolyser</span><span>Purification</span><span>Compression</span><span>Storage &amp; dispatch</span><span>Water &amp; cooling</span></div>
       <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="h2-scn">19</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="h2-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Modern energy · fast power swings</span><span class="btn">Enter Saltmarsh ›</span></div>
@@ -185,7 +192,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div class="pic"><img src="assets/off.jpg" alt="" draggable="false"><span class="tag"><i class="dots d3"></i>Hard</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Offshore drilling and production</small>Skerry Deep Alpha</h2>
-      <p>A platform in 140 m of water, 200 km from shore. Drill a new well with the top drive and mud pumps, catch a gas kick in the pits, shut in the blowout preventer and kill the well through the choke while six producing wells, the separator, the compressor and the export pumps keep running.</p>
+      <p class="wide">A platform in 140 m of water, 200 km from shore. Drill a new well with the top drive and mud pumps, catch a gas kick in the pits, shut in the blowout preventer and kill the well through the choke while six producing wells, the separator, the compressor and the export pumps keep running.</p>
+      <p class="slim">Drill, catch the kick in the pits, shut in and kill the well while six other wells keep producing.</p>
       <div class="units"><span>Drill floor &amp; derrick</span><span>Mud pumps &amp; pits</span><span>BOP &amp; choke</span><span>Wells &amp; separation</span><span>Gas compression</span><span>Oil export</span><span>Power &amp; weather</span></div>
       <div class="stats"><div><b>7</b><i>units</i></div><div><b data-n="off-scn">16</b><i>assignments</i></div><div><b>66</b><i>models</i></div><div><b data-n="off-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">Well control · kicks and kills</span><span class="btn">Enter Skerry Deep ›</span></div>
@@ -195,7 +203,8 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     <div class="pic" id="shopPic"><img src="assets/inst.jpg" alt="" draggable="false"><span class="tag">Instrument Shop</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Transmitters, calibration, loops and valves</small>The Instrument Shop</h2>
-      <p>The other half of the trade. Range a level transmitter, run a nine-point calibration on a 3D bench, stroke a control valve that hunts, and chase a dead 4-20 mA loop with a multimeter. Open any transmitter on any map and you can take it to the bench while the plant waits.</p>
+      <p class="wide">The other half of the trade. Range a level transmitter, run a nine-point calibration on a 3D bench, stroke a control valve that hunts, and chase a dead 4-20 mA loop with a multimeter. Open any transmitter on any map and you can take it to the bench while the plant waits.</p>
+      <p class="slim">Range a transmitter, calibrate it on a 3D bench, stroke a valve that hunts and chase a dead 4-20 mA loop.</p>
       <div class="units"><span>Transmitters</span><span>Calibration</span><span>Loop checks</span><span>Control valves</span><span>Troubleshooting</span></div>
       <div class="stats"><div><b>5</b><i>lessons</i></div><div><b>16</b><i>jobs</i></div><div><b>289</b><i>tags to check</i></div><div><b data-n="inst-done">0</b><i>completed</i></div></div>
       <div class="go"><span class="lvl">First job is guided</span><span class="btn">Enter the shop ›</span></div>
@@ -259,6 +268,9 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
   pick(PL[last] ? last : 'portline');
   $('heroPic').addEventListener('pointerdown', () => { clearInterval(timer); timer = 0; });
   if (!PL[last] && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => { if (document.hidden || scrollY > 300) return; const k = Object.keys(PL); pick(k[(k.indexOf(cur) + 1) % k.length]); }, 9000);
+  // ---------- a shift that was left open ----------
+  { const open = Object.keys(PL).map(id => [id, read((id === 'portline' ? '' : 'arena-') + id + '.run')]).filter(x => x[1].v === 1 && Date.now() - x[1].at < 7 * 864e5).sort((a, b) => b[1].at - a[1].at)[0];
+    if (open) { const [id, k] = open, a = $('hres'); a.href = id + '/index.html#resume'; a.innerHTML = `<span><small>Shift in progress · ${PL[id][0]} · ${Math.max(1, Math.round(k.left / 60))} min left</small><b></b></span><i>Resume</i>`; a.querySelector('b').textContent = k.title; a.hidden = false; } }
   // ---------- what is inside ----------
   const tabs = [...document.querySelectorAll('[data-show]')], show = b => { tabs.forEach(t => t.setAttribute('aria-selected', t === b)); document.querySelectorAll('[data-fig]').forEach(f => { f.hidden = f.dataset.fig !== b.dataset.show; }); };
   tabs.forEach(b => b.addEventListener('click', () => show(b)));

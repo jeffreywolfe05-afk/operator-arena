@@ -58,4 +58,16 @@
 @media(min-width:701px){.screen .zctl{left:8px;bottom:8px;flex-direction:column;display:flex;gap:5px}.screen .zctl button{width:36px;min-width:36px;height:34px;min-height:34px;padding:0;font-size:15px}.screen .zctl button[data-z=fit]{font-size:12px}.screen svg.sch:not(.mini){width:calc(100% - 52px)!important;margin-left:52px}}
 .site nav{align-items:center}
 /* the 3D plant on a phone ends above the section bar */
-@media(max-width:700px){body[data-view=control] .screen:not(.auto):not(.schm){height:var(--sch,420px)!important;min-height:0;aspect-ratio:auto!important}}
+@media(max-width:700px){body[data-view=control] #screen:not(.auto){height:var(--sch,420px)!important;min-height:0;aspect-ratio:auto!important}}
+/* a shift that was left open */
+.resbar{display:flex;align-items:center;gap:10px;padding:10px max(16px,calc((100vw - 1180px)/2));background:#2a1a0e;border-bottom:1px solid #ff6a13}.resbar div{flex:1;min-width:0}.resbar small{display:block;font:600 11.5px/1.3 var(--mono);color:#ffb36b}.resbar b{display:block;font-size:17px;line-height:1.2}.resbar span{font-size:13.5px;color:#d8c5b4}.resbar button:last-child{background:transparent;box-shadow:inset 0 0 0 1px #6b4a30;color:#f1dfd0}
+.mmap{display:none}
+@media(max-width:700px){.screen.schm .zctl{align-items:center;padding:5px 0 6px!important}.screen.schm .zctl .mmap{display:block;flex:none!important;width:112px!important;height:50px!important;min-height:0;border:1px solid #34476a;border-radius:7px;background:#0a111e;touch-action:none;margin-right:6px}.mmap polyline{fill:none;stroke:#3a4d70;stroke-width:9}.mmap .m{fill:#5d7299}.mmap .w{fill:#ff6a1333;stroke:#ff8a3d;stroke-width:3;vector-effect:non-scaling-stroke}}
+@media(max-width:700px){.bwr .bw{grid-template-columns:minmax(0,1fr) auto!important}.bwr .bw small:last-child{font-size:9.5px!important;letter-spacing:-.03em}}
+/* assignment brief opens on a picture of the job */
+.bhero{position:relative;margin:0 0 14px;border-radius:14px;overflow:hidden;background:#0d1524;min-height:190px;display:flex;align-items:flex-end}
+.bhero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bhero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,13,24,.1) 15%,rgba(8,13,24,.72) 50%,rgba(8,13,24,.94))}
+.bhero>div{position:relative;z-index:1;padding:14px 16px;text-shadow:0 1px 8px #000}.bhero .bc-k{color:#ffb36b!important}.bhero .bb-t{margin:0!important}
+.bhero:not(:has(img)){min-height:0}
+@media(max-width:700px){.bhero{min-height:150px}}

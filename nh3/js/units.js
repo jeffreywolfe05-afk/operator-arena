@@ -693,7 +693,7 @@
     bms: S => S.u.ref.trip ? ['TRIPPED', false] : ['FIRING', true],
     ovsum: [['FI-511', 'Ammonia production'], ['PI-501', 'Loop pressure'], ['XI-106', 'Steam / carbon'], ['AI-507', 'Loop inerts']],
     ovpens: ['FI-101', 'TI-201', 'AI-209', 'TI-311', 'AI-407', 'PI-501', 'FI-511'],
-    ovlabel: { 'LC-SHIP': 'Gas carrier cargo' },
+    ovlabel: { 'LC-SHIP': 'Gas carrier cargo', 'FI-101': 'Natural gas feed', 'XI-106': 'Steam to carbon', 'FI-105': 'Process steam', 'TI-201': 'Primary outlet', 'AI-203': 'Methane slip, primary', 'TI-202': 'Hottest tube wall', 'AI-303': 'CO after HT shift', 'AI-305': 'CO after LT shift', 'TI-311': 'Methanator outlet', 'SI-401': 'String speed', 'FI-402': 'Make-up gas', 'AI-506': 'NH₃ at converter out', 'AI-507': 'Inerts in loop gas', 'LI-601': 'NH₃ tank T-601', 'FI-703': 'Waste heat steam' },
     cargo: { tag: 'LC-SHIP', flow: 'FI-605', cap: 38000, unit: 't' },
     tdef: { charts: [['TI-201', 'TI-202', 'AI-203', 'TI-208', 'AI-209'], ['AI-305', 'AI-308', 'TI-311', 'AI-312', 'AI-407'], ['PI-501', 'TI-503', 'TI-504', 'AI-506', 'AI-507'], ['PI-701', 'LI-702', 'FI-703', 'FI-708', 'FI-511']], stars: ['FI-511', 'PI-501', 'XI-106', 'TI-202', 'AI-209', 'TI-311', 'AI-407', 'AI-507', 'LI-702', 'PI-701', 'LI-601', 'XI-405'] },
   };

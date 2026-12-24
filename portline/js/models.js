@@ -354,17 +354,18 @@ window.Models = (() => {
     p.add(cyl('y', 0.5, 0.5, 6, m(C.yellow), 0, 3, 0)); p.add(box(2.5, 0.4, 2.5, m(C.dark), 0, 0.2, 0));
     const arm = new T.Group(); arm.position.y = 6;
     p = part('Inboard arm and counterweight', 'The inboard arm pivots on a swivel at the top of the riser. The counterweight balances the arms so they move easily and put no load on the ship manifold.', [0, 3, 0]);
-    const ib = new T.Group(); ib.add(cyl('x', 0.4, 0.4, 7, m(C.yellow), 3, 0, 0)); ib.add(box(1.6, 1.6, 1.6, m(C.dark), -1.4, 0, 0)); ib.add(sph(0.65, m(C.grey), 0, 0, 0)); p.add(ib); p.position.y = 6;
+    const ib = new T.Group(); ib.add(cyl('x', 0.4, 0.4, 7, m(C.yellow), 3, 0, 0)); ib.add(box(1.6, 1.6, 1.6, m(C.dark), -1.4, 0, 0)); ib.add(sph(0.65, m(C.grey), 0, 0, 0)); p.add(ib); ib.position.y = 6;
     p = part('Outboard arm', 'Hangs from the inboard arm and reaches down to the ship. It follows the ship as it rises with the tide and moves with the swell.', [4, 2, 0]);
-    const ob = new T.Group(); ob.add(cyl('y', 0.38, 0.38, 6, m(C.yellow), 0, -3, 0)); ob.add(sph(0.6, m(C.grey), 0, 0, 0)); p.add(ob); p.position.y = 6;
+    const ob = new T.Group(); ob.add(cyl('y', 0.38, 0.38, 6, m(C.yellow), 0, -3, 0)); ob.add(sph(0.6, m(C.grey), 0, 0, 0)); p.add(ob);
     p = part('Swivel joints', 'Three swivels at the arm end give the coupler full freedom to line up with the ship flange.', [5, 0, 2]);
     const sw = new T.Group(); sw.add(sph(0.55, m(C.grey), 0, 0, 0)); sw.add(cyl('x', 0.35, 0.35, 1.2, m(C.yellow), 0.6, 0, 0)); p.add(sw);
     p = part('Emergency release coupling', 'A pair of ball valves with a breakaway collar. If the ship drifts beyond the safe envelope, both valves close and the coupling separates with only a cupful of spill.', [6, -1, 3]);
     const erc = new T.Group(); erc.add(cyl('x', 0.5, 0.5, 0.5, m(C.red), 1.4, 0, 0)); erc.add(cyl('x', 0.5, 0.5, 0.5, m(C.red), 1.95, 0, 0)); erc.add(flange('x', 0.8, m(C.grey), 2.35, 0, 0)); p.add(erc);
     p = part('Ship manifold', 'The tanker’s cargo connection. Hydraulic quick-connect couplers clamp the arm onto it in under a minute.', [8, 0, 0]);
-    p.add(cyl('x', 0.45, 0.45, 2, m(C.red), 0, 0, 0)); p.add(box(4, 0.5, 4, m(0x7b1f1f), 0, -1.2, 0)); const mf = p;
-    k.anims.push(t => { const bob = Math.sin(t * 0.6) * 0.5, a = 0.25 + 0.05 * Math.sin(t * 0.6); ib.rotation.z = a; const ex = Math.cos(a) * 6, ey = Math.sin(a) * 6; ob.position.set(ex, ey, 0); const ox = ex, oy = ey - 6 + bob; sw.position.set(ox, oy + 6, 0); erc.position.set(ox, oy + 6, 0); mf.position.set(ox + 3.4, oy + 6, 0); ob.children[0].scale.y = (ey + 6 - (oy + 6) + 0.01) / 6; ob.children[0].position.y = -(ey - oy) / 2; });
-    k.flow([[11, 0.5, 0], [6, 0.5, 0], [6, 7.5, 0], [0, 6, 0], [0, 0, 0]], C.oil, 26, 0.18);
+    const mf = new T.Group(); mf.add(cyl('x', 0.45, 0.45, 2, m(C.red), 0, 0, 0)); mf.add(box(4, 0.5, 4, m(0x7b1f1f), 0, -1.2, 0)); p.add(mf);
+    // the arm turns on the riser, the outer arm hangs from its tip, and the coupler, release and manifold ride with the ship
+    k.anims.push(t => { const bob = Math.sin(t * 0.6) * 0.22, a = 0.25 + 0.03 * Math.sin(t * 0.6), ex = Math.cos(a) * 6, ey = Math.sin(a) * 6, len = 6 - bob; ib.rotation.z = a; ob.position.set(ex, 6 + ey, 0); ob.children[0].scale.y = len / 6; ob.children[0].position.y = -len / 2; const y = ey + bob; sw.position.set(ex, y, 0); erc.position.set(ex, y, 0); mf.position.set(ex + 3.4, y, 0); });
+    k.flow([[10, 1.5, 0], [5.82, 1.5, 0], [5.82, 7.5, 0], [0, 6, 0], [0, 0.4, 0]], C.oil, 26, 0.18);
     return k;
   };
   // ===== API separator =====

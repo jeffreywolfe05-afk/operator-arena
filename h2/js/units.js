@@ -1093,7 +1093,7 @@
     },
     ovsum: [['FI-H2', 'Hydrogen production'], ['XI-SEC', 'Specific energy'], ['XI-EFF', 'Efficiency (LHV)'], ['XI-112', 'Renewable share']],
     ovpens: ['JI-103', 'JI-108', 'JI-106', 'FI-H2', 'XI-SEC', 'AI-206', 'PI-501'],
-    ovlabel: { 'JI-103': 'Renewable power available', 'FI-204': 'PEM hydrogen', 'FI-304': 'Alkaline hydrogen', 'FI-411': 'Dry product', 'FI-503': 'Compressor throughput', 'FI-601': 'Pipeline injection', 'LI-705': 'Demin tank' },
+    ovlabel: { 'JI-103': 'Renewable power', 'FI-204': 'PEM hydrogen', 'FI-304': 'Alkaline hydrogen', 'FI-411': 'Dry product', 'FI-503': 'Compressed H₂', 'FI-601': 'Pipeline injection', 'LI-705': 'Demin tank', 'AI-206': 'H₂ in oxygen', 'AI-307': 'H₂ in oxygen', 'PI-501': 'Suction header', 'PI-502': '70 barg header', 'JI-505': 'Compression power', 'AI-704': 'EDI conductivity', 'TI-708': 'Cooling water supply', 'JI-711': 'Heat to cooling water', 'TI-512': 'K-501A stage 2 outlet' },
     tdef: { charts: [['JI-101', 'JI-102', 'JI-104', 'JI-106', 'JI-108'], ['II-201', 'EI-202', 'AI-206', 'TI-205', 'XI-214'], ['AI-307', 'LDI-312', 'PDI-314', 'AI-402', 'TI-404'], ['PI-501', 'PI-502', 'FI-601', 'PI-601', 'TI-606']], stars: ['FI-H2', 'XI-SEC', 'XI-EFF', 'XI-112', 'JI-106', 'XI-105', 'AI-206', 'AI-307', 'LDI-312', 'AI-407', 'PI-501', 'PI-601'] },
   };
 })();

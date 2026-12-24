@@ -775,7 +775,7 @@
     id: 'lng', name: 'Kestrel Bay LNG', allUnit: 'utl',
     ovsum: [['FI-306', 'LNG production'], ['PI-503', 'Tank pressure'], ['FI-601', 'Loading rate'], ['FI-FLR', 'Flare flow']],
     ovpens: ['FI-101', 'AI-202', 'TI-305', 'XI-405', 'PI-503', 'FI-601', 'JI-702'],
-    ovlabel: { 'LC-SHIP': 'Carrier cargo loaded' },
+    ovlabel: { 'LC-SHIP': 'Carrier cargo loaded', 'FI-101': 'Feed gas in', 'PI-104': 'Plant inlet pressure', 'FI-201': 'Gas to treating', 'AI-208': 'Water after dryers', 'XI-209': 'Dryer bed loading', 'FI-306': 'LNG to storage', 'TI-305': 'LNG out of cold box', 'TI-302': 'Feed after precooling', 'PI-603': 'Cargo tank pressure', 'PI-409': 'C3 suction pressure', 'XI-507': 'T-501 stratification' },
     cargo: { tag: 'LC-SHIP', flow: 'FI-601', cap: 174000 },
     tdef: { charts: [['FI-301', 'TI-305', 'FI-309', 'TI-302', 'PDI-307'], ['PI-503', 'FI-504', 'FI-505', 'LI-501', 'LI-502'], ['AI-202', 'AI-208', 'XI-209', 'AI-304', 'AI-107'], ['FI-601', 'PI-602', 'PI-603', 'TI-605', 'XI-607']], stars: ['FI-306', 'TI-305', 'PI-503', 'AI-202', 'AI-208', 'XI-405', 'TI-402', 'FI-601', 'PI-603', 'JI-702', 'PI-704', 'FI-FLR'] },
   };
