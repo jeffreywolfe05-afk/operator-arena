@@ -79,7 +79,7 @@ window.CONTENT = (() => {
       obj: [{ k: 'keep', t: 'Stick-slip below 85 %', f: () => g('XI-108') < 85, why: 'Severe stick-slip twists off drill pipe.' }, { k: 'reach', t: 'Stick-slip brought under 40 %', f: () => PL.S.t > 120 && g('XI-108') < 40, why: 'Smooth drilling is fast drilling.' }, { k: 'keep', t: 'Still drilling (ROP above 5 m/h)', f: () => PL.S.t < 400 || g('RI-105') > 5, why: 'Stopping is easy; drilling smoothly is the skill.' }],
     },
     {
-      id: 'of-gen', unit: 'utl', level: 3, limit: 25 * 60, title: 'Emergency: generator trip while drilling',
+      id: 'of-gen', unit: 'utl', look: 'GTG-701B', level: 3, limit: 25 * 60, title: 'Emergency: generator trip while drilling',
       brief: 'One of the two running generators has a fuel filter alarm. The standby is not set to auto-start. If the platform loses power, the drilling package is shed first.',
       opts: { settle: 400 }, events: [[60, () => fault('utl', 'utl-gtg')]],
       hint: 'Start GTG-701C. Once it synchronises the drilling package comes back: restart circulation. A well without circulation is a well you cannot see.',

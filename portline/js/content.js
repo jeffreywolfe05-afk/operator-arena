@@ -130,7 +130,7 @@ window.CONTENT = (() => {
       ],
     },
     {
-      id: 'surge', unit: 'agt', level: 3, limit: 20 * 60, title: 'Compressor near surge',
+      id: 'surge', unit: 'agt', look: 'K-401', level: 3, limit: 20 * 60, title: 'Compressor near surge',
       brief: 'The anti-surge controller FIC-402 was left in MAN at 0 % after a calibration. The crude unit is about to cut its off-gas.',
       setup: S => { const c = S.ctl['FIC-402']; c.mode = 'MAN'; c.op = 0; },
       events: [[120, S => { S.u.agt.cut = 6.5; PL.log('radio', 'Control, we are cutting the off-gas to the amine unit for a while.', 'Crude unit'); }]],
