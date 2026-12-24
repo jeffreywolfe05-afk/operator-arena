@@ -21,7 +21,7 @@
   const tagUnit = id => S().tags[id]?.unit;
 
   // ---------- routing ----------
-  const VIEWS = ['home', 'control', 'trends', 'assignments', 'library', 'profile'];
+  const VIEWS = ['home', 'control', 'trends', 'assignments', 'library', 'profile', ...Object.keys((window.ArenaX && ArenaX.views) || {}).filter(k => $('v-' + k))];
   Scene3D.setNight(!!store.get('night', false));
   if (matchMedia('(pointer:coarse)').matches) { const c = document.querySelector('#heroGl .cap'); if (c) c.textContent = 'Drag to orbit · tap a plant'; }
   if (store.get('night', false)) document.querySelectorAll('[data-night]').forEach(b => b.innerHTML = '☀<span> Day</span>');
@@ -38,6 +38,7 @@
     if (v === 'trends') renderTrends();
     if (v === 'assignments') renderAssign();
     if (v === 'profile') { scrollTo(0, 0); Profile.render(); }
+    if (window.ArenaX && ArenaX.views[v]) { try { ArenaX.views[v](sub); } catch (e) { console.error(e); } }
     if (v === 'library') { renderLib(); if (sub != null && LIB[+sub] && Models.has(LIB[+sub])) setTimeout(() => openMV(+sub), 0); }
     window.scrollTo(0, 0);
   }
@@ -176,7 +177,7 @@
       const ph = innerWidth <= 700; Z.s = 1; Z.cx = 500; Z.cy = 280;
       sc.innerHTML = `<div class="zctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button></div>${ph && !store.get('panHint') && !UI.hintShown && (UI.hintShown = true) ? '<div class="panhint">Drag to pan · pinch or Fit to see the whole unit</div>' : ''}<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${PL.U[UI.unit].name} schematic">${linesFirst(PL.U[UI.unit].g.concat(autoLd(PL.U[UI.unit].g), autoSig(PL.U[UI.unit].g))).map(el).join('')}</svg>`;
     }
-    updScreen(); markSel(); if ($('screen').querySelector('svg.sch')) { const pz = () => { const sv = $('screen').querySelector('svg.sch'); if (!sv) return true; const bb = sv.getBoundingClientRect(); if (!bb.width) return false; const ar = bb.height / bb.width; const s0 = PL.clamp(1000 * ar / 560, 1, 1.8); Z.cy = 280; { let pick = null; for (let s = s0; s >= 1.35; s -= 0.05) { const r = bestCx(sv, s); if (r.n === 0) { pick = { s, cx: r.cx }; break; } } if (!pick) { const ss = Math.min(s0, 1.5); pick = { s: ss, cx: bestCx(sv, ss).cx }; } Z.s = pick.s; Z.cx = pick.cx; } applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); return true; }; if (innerWidth <= 700) { if (!pz()) { let n = 0; const rt = () => { if (!pz() && n++ < 20) setTimeout(rt, 100); }; setTimeout(rt, 50); } } else { applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); } }
+    updScreen(); markSel(); if ($('screen').querySelector('svg.sch')) { const pz = () => { const sv = $('screen').querySelector('svg.sch'); if (!sv) return true; const bb = sv.getBoundingClientRect(); if (!bb.width) return false; const ar = bb.height / bb.width; const s0 = PL.clamp(1000 * ar / 560, 1, 1.8); Z.cy = 280; { let pick = null; for (let s = s0; s >= 1.35; s -= 0.05) { const r = bestCx(sv, s); if (r.n === 0) { pick = { s, cx: r.cx }; break; } } if (!pick) { const ss = Math.min(s0, 1.5); pick = { s: ss, cx: bestCx(sv, ss).cx }; } Z.s = pick.s; Z.cx = pick.cx; } applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); else if (UI.run && !UI.run.done && UI.run.def.unit === UI.unit) focusTag(UI.run.def.look || UI.run.tags.filter(k => S().tags[k].unit === UI.unit).join(' '), true); return true; }; if (innerWidth <= 700) { if (!pz()) { let n = 0; const rt = () => { if (!pz() && n++ < 20) setTimeout(rt, 100); }; setTimeout(rt, 50); } } else { applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); } }
   }
   $('screen').addEventListener('click', e => {
     const go = e.target.closest('[data-go]'); if (go) { setUnit(go.dataset.go); return; }
@@ -449,6 +450,7 @@
     const cats = [['all', 'All'], ['board', 'Board scenarios'], ...PL.UNITS.map(u => [u.id, u.name]), ['ov', 'Whole site']];
     $('afilter').innerHTML = `<div class="fpr"><button class="pri" data-free="0">▶ Free play</button><button class="blue" data-free="1">▶ <span class="dl">Free play with random faults</span><span class="pl">Random faults</span></button></div><span class="fsep" aria-hidden="true"></span><div class="fch">` + cats.map(([k, n]) => `<button data-f="${k}" aria-pressed="${afl === k}">${n}</button>`).join('') + '</div>';
     $('acards').innerHTML = SCN.filter(s => afl === 'all' || (afl === 'board' ? s.board : s.unit === afl)).map(s => { const u = PL.U[s.unit]; const b = best[s.id]; return `<article class="acard" style="--c:${u ? u.hue : '#1546c8'}"><div class="meta"><span>${u ? u.name : 'Whole site'}</span><span class="dots" aria-label="Difficulty ${s.level} of 3">${'●'.repeat(s.level)}${'○'.repeat(3 - s.level)}</span><span>${s.board ? '<b class="kbd">Board scenario</b>' : s.guided ? 'Guided' : 'Control room'}</span><span>${Math.round(s.limit / 60)} min</span></div><h3>${esc(s.title)}</h3><p>${esc(s.brief)}</p>${s.brief.length>120?'<button class="amore" data-amore>Read full brief</button>':''}<div class="row arow"><span class="meta">${b != null ? `<span class="best">Best score ${b}</span>${weak[s.id] ? `<span>Work on: ${weak[s.id].toLowerCase()}</span>` : ''}` : '<span>Not played yet</span>'}</span><button class="pri" data-start="${s.id}">Start</button></div></article>`; }).join('');
+    document.dispatchEvent(new CustomEvent('arena:assign', { detail: { filter: afl } }));
   }
   $('afilter').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { afl = b.dataset.f; renderAssign(); return; } const f = e.target.closest('[data-free]'); if (f) freePlay(f.dataset.free === '1'); });
   $('acards').addEventListener('click', e => { const b = e.target.closest('[data-start]'); if (b) startScn(SCN.find(s => s.id === b.dataset.start)); });
@@ -496,32 +498,41 @@
     const tr = s.trips.map(tp => { const x = (1 - (s.t - tp.t) / n) * W; return `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#ff5a52"/><text x="${x + 4}" y="${H - 6}" fill="#ff5a52" font-size="11">trip</text>`; }).join('');
     return `<h3>Replay of your shift</h3><div class="replay"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Trend replay of the assignment">${[1, 2, 3].map(i => `<line x1="0" x2="${W}" y1="${H * i / 4}" y2="${H * i / 4}" stroke="#1e2a40"/>`).join('')}${ev}${tr}${lines}</svg><div class="rx">${[0, 1, 2, 3, 4].map(i => `<span>${PL.clock(Math.max(0, s.t - n + n * i / 4))}</span>`).join('')}</div><div class="lg">${ids.map((id, k) => `<span><i style="background:${P[k]}"></i>${id}</span>`).join('')}<span style="color:#93a4c0">each pen on its own scale · dashed = scripted event</span></div></div>`;
   }
-  function focusTag(txt) {
+  function focusTag(txt, quiet) { // quiet: bring it into view without pointing at it
     const svg = $('screen').querySelector('svg.sch'); if (!svg) return; svg.querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt'));
     for (const id of txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || []) {
       const e = svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
-      if (e && e.getBBox) { const g = e.closest('[data-id],[data-k]') || e; g.classList.add('tgt'); if (innerWidth <= 700) { const sv = $('screen').querySelector('svg.sch'), b0 = g.getBBox(), tm = g.transform && g.transform.baseVal && g.transform.baseVal.consolidate(), bb = { x: b0.x + (tm ? tm.matrix.e : 0), y: b0.y + (tm ? tm.matrix.f : 0), width: b0.width, height: b0.height }; let pick = null; for (let s = 1.6; s >= 1.35; s -= 0.05) { const r = bestCx(sv, s, bb); if (r.n === 0) { pick = { s, cx: r.cx }; break; } } if (!pick) { const r = bestCx(sv, 1.45, bb); pick = { s: 1.45, cx: r.cx }; } Z.s = pick.s; Z.cx = pick.cx; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } else if (Z.s > 1.01) { const bb = g.getBBox(), w = 1000 / Z.s, tx = bb.x + bb.width / 2; Z.cx = Math.max(w / 2, Math.min(tx, tx - w * 0.3)); if (tx + 60 > Z.cx + w / 2) Z.cx = tx + 60 - w / 2; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } return; }
+      if (e && e.getBBox) { const g = e.closest('[data-id],[data-k]') || e; if (!quiet) g.classList.add('tgt'); if (innerWidth <= 700) { const sv = $('screen').querySelector('svg.sch'), b0 = g.getBBox(), tm = g.transform && g.transform.baseVal && g.transform.baseVal.consolidate(), bb = { x: b0.x + (tm ? tm.matrix.e : 0), y: b0.y + (tm ? tm.matrix.f : 0), width: b0.width, height: b0.height }; let pick = null; for (let s = 1.6; s >= 1.35; s -= 0.05) { const r = bestCx(sv, s, bb); if (r.n === 0) { pick = { s, cx: r.cx }; break; } } if (!pick) { const r = bestCx(sv, 1.45, bb); pick = { s: 1.45, cx: r.cx }; } Z.s = pick.s; Z.cx = pick.cx; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } else if (Z.s > 1.01) { const bb = g.getBBox(), w = 1000 / Z.s, tx = bb.x + bb.width / 2; Z.cx = Math.max(w / 2, Math.min(tx, tx - w * 0.3)); if (tx + 60 > Z.cx + w / 2) Z.cx = tx + 60 - w / 2; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } return; }
     }
   }
+  function fitScreen() { // phone: the unit screen takes all the height between the bars and the bottom menu
+    if (innerWidth > 700) return; const e = $('screen'), y = Math.round(e.getBoundingClientRect().top + scrollY); if (!e.offsetParent || y === UI.fitY && innerHeight === UI.fitH) return;
+    UI.fitY = y; UI.fitH = innerHeight; document.body.style.setProperty('--sch', Math.max(270, innerHeight - y - $('cbar').offsetHeight - 6) + 'px'); if (e.querySelector('svg.sch')) applyZ();
+  }
+  { const m = document.createElement('button'); m.id = 'hdrBtn'; m.textContent = '☰'; m.setAttribute('aria-label', 'Show or hide the site menu'); m.onclick = () => { document.body.classList.toggle('hdr'); fitScreen(); }; $('clock').before(m); addEventListener('resize', fitScreen); setInterval(fitScreen, 1000); addEventListener('hashchange', () => { document.body.classList.remove('hdr'); setTimeout(fitScreen, 60); }); }
   function renderScn() {
     const b = $('scnBar'), r = UI.run; document.body.classList.toggle('scnrun', !!r);
+    { const p = $('almPanel'), side = document.querySelector('#v-control .side'), up = r && innerWidth > 1000; if (up !== (p.parentNode === side)) up ? side.prepend(p) : document.querySelector('#v-control .bot').append(p); } // wide screen: the alarm list stands next to the board during an assignment
     if (!r) { b.classList.toggle('on', UI.random); b.innerHTML = UI.random ? '<h5>Free play with random faults</h5><span class="note">Faults strike every 15 to 30 simulated minutes.</span>' : ''; return; }
     const d = r.def;
     const step = d.steps && r.step < d.steps.length ? d.steps[r.step].t : null;
     b.classList.add('on'); b.classList.toggle('busy', !!Board.statusHtml(r) && !d.steps);
     if (Math.floor(S().t / 30) !== UI.crewT) { UI.crewT = Math.floor(S().t / 30); renderCrew(); }
-    const nBad = r.st.filter(x => x === 'bad').length, nOk = r.st.filter((x, i) => x === 'ok' || (d.obj[i].k === 'keep' && x !== 'bad')).length, stat = Board.statusHtml(r);
-    const html = `<div class="sco"><div class="sct"><h5>${esc(d.title)}</h5><button class="scx" data-sc="tog" aria-expanded="${b.classList.contains('open')}">${nBad ? `${nBad} goal${nBad > 1 ? 's' : ''} lost` : r.done ? `Goals ${nOk}/${d.obj.length}` : nOk === d.obj.length ? `${nOk} goals holding` : `${nOk} of ${d.obj.length} goals`}</button><span class="tm tmp">${PL.clock(Math.max(0, d.limit - S().t))}</span></div><ul>${d.obj.map((o, i) => `<li class="${r.st[i] === 'ok' ? 'ok' : r.st[i] === 'bad' ? 'bad' : ''}">${esc(o.t)}${o.k === 'end' ? ' (checked at the end)' : ''}</li>`).join('')}</ul></div>
+    const nBad = r.st.filter(x => x === 'bad').length, toGo = d.obj.filter((o, i) => o.k === 'reach' ? r.st[i] !== 'ok' : o.k === 'end' && !o.f(S())).length, stat = Board.statusHtml(r), al = UI.top;
+    b.classList.toggle('al', !!al); b.classList.toggle('gd', !!d.steps);
+    const left = PL.clock(Math.max(0, d.limit - S().t)).replace(/^00:/, '');
+    const html = `<div class="sco"><div class="sct"><h5>${esc(d.title)}</h5>${al ? `<button class="sca${al.un ? ' un' : ''}${al.prio === 1 ? '' : ' p2'}" data-sc="alm"><b>${al.n}</b><span>${esc(al.desc)}</span></button>` : ''}<button class="scx" data-sc="tog" aria-expanded="${b.classList.contains('open')}">${nBad ? `${nBad} goal${nBad > 1 ? 's' : ''} lost` : toGo ? `${toGo} goal${toGo > 1 ? 's' : ''} to go` : d.obj.some(o => o.k !== 'keep') ? 'On target' : 'Limits holding'}</button><span class="tm tmp" title="Time left">${left}</span></div><ul>${d.obj.map((o, i) => `<li class="${r.st[i] === 'ok' ? 'ok' : r.st[i] === 'bad' ? 'bad' : ''}">${esc(o.t)}${o.k === 'end' ? ' (at the end)' : ''}</li>`).join('')}</ul></div>
       <div class="hint">${step ? `<b>Step ${r.step + 1} of ${d.steps.length}:</b> ${esc(TOUCH ? step.replace(/\bclick/g, 'tap').replace(/\bClick/g, 'Tap') : step)}` : d.steps ? '<b>All steps done.</b>' : r.hint ? `<b>Hint:</b> ${esc(d.hint)}` : `<b>Brief:</b> ${esc(d.brief)}`}</div>
       ${stat ? `<div class="bst">${stat}</div>` : ''}<div class="bwr">${r.done ? '' : Board.watchHtml(r).replace(/(<span data-bw="[^"]+">)[^<]*/g, '$1')}</div>
-      <div class="scr"><span class="tm">${PL.clock(Math.max(0, d.limit - S().t))}</span><span class="note">time left</span><div style="display:flex;gap:6px">${!d.steps && d.hint && !r.hint ? '<button data-sc="hint">Hint (−5)</button>' : ''}<button data-sc="end" class="${r.done ? 'pri' : 'ghost'}">${r.done ? 'Show result' : 'Finish now'}</button></div></div>`;
-    const tm = PL.clock(Math.max(0, d.limit - S().t));
+      <div class="scr"><span class="tm">${left}</span><span class="note">time left</span><div style="display:flex;gap:6px">${!d.steps && d.hint && !r.hint ? '<button data-sc="hint">Hint (−5)</button>' : ''}<button data-sc="end" class="${r.done ? 'pri' : 'ghost'}">${r.done ? 'Show result' : 'Finish now'}</button></div></div>`;
+    const tm = left;
     const key = html.split(tm).join('');
     if ((step || null) !== (UI.scnFocus || null)) { const adv = UI.scnFocus != null; UI.scnFocus = step; if (adv && innerWidth <= 700) document.body.classList.remove('fpopen'); if (step) setTimeout(() => focusTag(step), 50); else $('screen').querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt')); }
     if (key !== UI.scnKey) { UI.scnKey = key; b.innerHTML = html; } else b.querySelectorAll('.tm').forEach(t => t.textContent = tm);
     b.querySelectorAll('[data-bw]').forEach(e => { const t = S().tags[e.dataset.bw]; if (t) e.textContent = t.v.toFixed(t.dec); });
+    fitScreen();
   }
-  $('scnBar').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; if (b.dataset.sc === 'call') { openDecision(+b.dataset.i); return; } if (b.dataset.sc === 'tag') { const t = S().tags[b.dataset.id], c = Object.values(S().ctl).find(q => q.pv === t.id); if (t.unit && t.unit !== UI.unit && PL.U[t.unit]) setUnit(t.unit); select(c ? { k: 'ctl', id: c.id } : { k: 'tag', id: t.id }); return; } if (b.dataset.sc === 'tog') { $('scnBar').classList.toggle('open'); UI.scnKey = null; renderScn(); return; } if (b.dataset.sc === 'hint') { UI.run.hint = true; renderScn(); } if (b.dataset.sc === 'end') { if (!UI.run.done && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Tap again to finish'; b.classList.add('arm'); setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Finish now'; b.classList.remove('arm'); } }, 3000); return; } if (UI.run.done) { UI.run.done = false; } finishScn(); } });
+  $('scnBar').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; if (b.dataset.sc === 'call') { openDecision(+b.dataset.i); return; } if (b.dataset.sc === 'tag') { const t = S().tags[b.dataset.id], c = Object.values(S().ctl).find(q => q.pv === t.id); if (t.unit && t.unit !== UI.unit && PL.U[t.unit]) setUnit(t.unit); select(c ? { k: 'ctl', id: c.id } : { k: 'tag', id: t.id }); return; } if (b.dataset.sc === 'alm') { $('abGo').click(); return; } if (b.dataset.sc === 'tog') { $('scnBar').classList.toggle('open'); UI.scnKey = null; renderScn(); return; } if (b.dataset.sc === 'hint') { UI.run.hint = true; renderScn(); } if (b.dataset.sc === 'end') { if (!UI.run.done && !b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Tap again to finish'; b.classList.add('arm'); setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Finish now'; b.classList.remove('arm'); } }, 3000); return; } if (UI.run.done) { UI.run.done = false; } finishScn(); } });
   function modal(html, kind) { UI.mk = kind || ''; $('modalBody').innerHTML = html; $('modal').classList.add('on'); const mb = $('modalBody'); mb.scrollTop = 0; mb.closest('.mbox, [role=dialog]')?.scrollTo?.(0, 0); if (!mb.hasAttribute('tabindex')) mb.setAttribute('tabindex', '-1'); mb.focus({ preventScroll: true }); }
   $('modal').addEventListener('click', e => {
     const b = e.target.closest('[data-m]'); if (!b && e.target !== $('modal')) return;
@@ -535,6 +546,7 @@
     if (m === 'ps-save') { saveLayout(); $('modal').classList.remove('on'); return; }
     if (m === 'cancel' || (!b && ($('pkl') || $('pedit') || $('psave')))) { $('modal').classList.remove('on'); return; }
     $('modal').classList.remove('on');
+    if (m && m.startsWith('x-') && window.ArenaX && ArenaX.modal) { ArenaX.modal(m, b); return; }
     if (m === 'retry') startScn(UI.run.src);
     else if (m === 'list') { UI.run = null; renderScn(); location.hash = 'assignments'; }
     else { UI.run = null; renderScn(); S().paused = false; updSpeed(); }
@@ -774,7 +786,7 @@
     const A = Object.values(S().alarms).filter(a => a.active || !a.acked), un = A.filter(a => !a.acked).length;
     const top = A.slice().sort((a, b) => a.prio - b.prio || (b.t || 0) - (a.t || 0))[0];
     const sig = A.length + ':' + un + ':' + (top ? top.key || top.desc : '') + location.hash;
-    if (sig === abSig) return; abSig = sig;
+    if (sig === abSig) return; abSig = sig; UI.top = top ? { n: A.length, un, prio: top.prio, desc: top.desc } : null; if (UI.run) renderScn();
     const ban = $('aban'); ban.hidden = !A.length || (location.hash === '#control' && innerWidth > 1000);
     if (top) { ban.className = 'aban' + (top.prio === 1 ? '' : ' p2') + (un ? ' un' : ''); $('abN').textContent = A.length + (A.length > 1 ? ' alarms' : ' alarm'); $('abTxt').textContent = innerWidth <= 700 ? top.desc : `${PL.U[top.unit]?.short || 'SITE'} · ${top.desc}`; }
     const nav = document.querySelector('.site nav a[href="#control"]'); let nb = nav.querySelector('.nb'); if (un) { if (!nb) { nb = document.createElement('span'); nb.className = 'nb'; nav.appendChild(nb); } nb.textContent = un; } else if (nb) nb.remove();
@@ -797,6 +809,9 @@
     updScreen(); renderFP(false); updCrew(); renderRadio(); updTabs(); drawTrend();
     if (almDirty) { renderAlarms(); almDirty = false; } else document.querySelectorAll('[data-avt]').forEach(n => n.textContent = fmtv(n.dataset.avt));
   }
+
+  // ---------- platform hooks (engine/net.js, platform.js, editor.js, crew.js, analytics.js) ----------
+  window.APP = { startScn, freePlay, store, toast, modal, esc, renderAssign, setUnit, beep, get run() { return UI.run; }, endRun() { UI.run = null; renderScn(); }, almDirty() { almDirty = true; }, closeModal() { $('modal').classList.remove('on'); } };
 
   // ---------- boot ----------
   renderHome(); renderTabs(); setUnit(UI.unit); renderFP(true); renderCrew(); renderAlarms(); renderScn();

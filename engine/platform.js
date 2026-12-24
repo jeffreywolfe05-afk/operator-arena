@@ -73,7 +73,7 @@ window.ArenaX = (() => {
     const res = await NET.submit(Object.assign({}, entry, { meta: undefined })).catch(e => (console.error(e), null));
     const mb = $('modalBody'); if (!res || !mb || !$('modal').classList.contains('on')) { emit('result', { entry, res }); return; }
     const box = document.createElement('div'); box.className = 'xres';
-    box.innerHTML = `<div><small>Safety</small><b>${entry.safety}</b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div><div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
+    box.innerHTML = `<div title="100 minus trips, critical alarms and alarm floods"><small>Trips &amp; alarms</small><b>${entry.safety}</b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div><div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
     const sc = mb.querySelector('.grade') || mb.querySelector('.score'); if (sc) sc.after(box); else mb.prepend(box);
     RT.lastBox = box.cloneNode(true);
     emit('result', { entry, res });
@@ -134,8 +134,8 @@ window.ArenaX = (() => {
     const cards = document.querySelectorAll('#acards [data-start]');
     for (const b of cards) {
       const id = b.dataset.start, s = scns().find(q => q.id === id); if (!s) continue;
-      const r = await NET.board({ map: MAP, scn: id, meta: s, limit: 1 }); const meta = b.closest('.arow')?.querySelector('.meta'); if (!meta || meta.querySelector('.xbrd')) continue;
-      const sp = document.createElement('a'); sp.className = 'xbrd'; sp.href = '#ranks/' + encodeURIComponent(id); sp.textContent = r.mine ? `Board #${r.mine.rank}/${r.total}` : `Top ${r.rows[0] ? r.rows[0].score : '--'}`; meta.appendChild(sp);
+      const r = await NET.board({ map: MAP, scn: id, meta: s, limit: 1 }); const meta = b.closest('.arow')?.querySelector('.meta'); if (!meta || !r.mine || meta.querySelector('.xbrd')) continue; // no score of your own yet: nothing to compare
+      const sp = document.createElement('a'); sp.className = 'xbrd'; sp.href = '#ranks/' + encodeURIComponent(id); sp.textContent = `Board #${r.mine.rank}/${r.total}`; meta.appendChild(sp);
     }
     emit('assign');
   });

@@ -183,13 +183,13 @@ window.Board = (() => {
   const col = p => p >= 0.8 ? '#3ecf6e' : p >= 0.5 ? '#f2c200' : '#ff6a5a';
   const lim = (o, id) => {
     const M = [...String(o.f).matchAll(new RegExp(`g\\('${id}'\\)\\s*([<>])=?\\s*([-\\d.]+)`, 'g'))], hi = M.find(m => m[1] === '<'), lo = M.find(m => m[1] === '>'); if (!hi && !lo) return '';
-    return (o.k === 'keep' ? '' : 'goal ') + (hi && lo ? `${lo[2]} to ${hi[2]}` : hi ? `max ${hi[2]}` : `min ${lo[2]}`);
+    return (o.k === 'keep' ? '' : '<i>goal </i>') + (hi && lo ? `${lo[2]}–${hi[2]}` : hi ? `≤ ${hi[2]}` : `≥ ${lo[2]}`).replace(/-/g, '−');
   };
   function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s); return `<button class="bw${bad ? ' bad' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${t.v.toFixed(t.dec)}</span> ${esc(t.eu)}</b><small>${(o && lim(o, id)) || '&nbsp;'}</small></button>`; }).join(''); }
   function statusHtml(r) {
     const i = openCall(r); if (i >= 0) return `<button class="bc-go" data-sc="call" data-i="${i}"><b>Decide</b><span>${esc(r.calls[i].c.q)}</span></button>`;
     const w = r.crew.find(c => !c.done && (r.evT.length || !(r.def.events || []).length)); if (w) return `<div class="bc-crew"><b>Outside crew on the job</b><span>${esc(S().field[w.id]?.label || 'Repair')}, about ${Math.max(1, Math.ceil((w.t - S().t) / 60))} min. You hold the plant.</span></div>`;
-    if (r.held > 0) return `<div class="bc-crew ok"><b>Goals met</b><span>Hold it steady for ${mmss(Math.ceil(((r.def.hold ?? 180) - r.held) / 15) * 15)}.</span></div>`;
+    if (r.held > 0) { const left = Math.ceil(((r.def.hold ?? 180) - r.held) / 15) * 15; return `<div class="bc-crew ok"><b>${r.st.includes('bad') ? 'Back under control' : 'Goals met'}</b><span>${left > 0 ? `Hold it steady for ${mmss(left)} and the shift is done.` : 'The shift is done.'}</span></div>`; }
     return '';
   }
   function briefHtml(d) {
@@ -210,7 +210,7 @@ window.Board = (() => {
     return `<p class="note">${esc(d.title)} · ${mmss(S().t)} of plant time</p><div class="score" style="color:${c}">${G.score}<small> / 100</small></div><p class="grade" style="color:${c}">${G.score >= 90 ? 'Clean shift' : G.score >= 75 ? 'Good shift' : G.score >= 65 ? 'Pass' : 'Not yet'}</p>
       <p>${G.mainFail ? `The main goal was missed: ${esc(d.obj[0].t)}. ${esc(d.obj[0].why)}` : top ? `Biggest gain next time: <b>${esc(top[0])}</b> (${top[1]} point${top[1] > 1 ? 's' : ''}).` : 'Nothing to improve. That is how it is done.'}</p>
       <div class="mbtns"><button class="pri" data-m="retry">Try again</button>${next ? `<button class="blue" data-m="bd-next" data-id="${esc(next.id)}">Next assignment</button>` : ''}</div><button class="mlink" data-m="stay">Keep running this plant</button>
-      <h3>Where the points went</h3><ul class="bd-c">${G.cats.map(k => `<li><div><b>${k.n}</b><span>${k.v} / ${k.m}</span></div><i><u style="width:${k.v / k.m * 100}%;background:${col(k.v / k.m)}"></u></i>${k.why.map(w => `<small>−${w[0]} ${esc(w[1])}</small>`).join('')}</li>`).join('')}</ul>${G.pen.map(p => `<p class="note">${esc(p[0])}: −${p[1]}</p>`).join('')}
+      <h3>Where the points went</h3><ul class="bd-c">${G.cats.map(k => `<li><div><b>${k.n}</b><span>${k.v} / ${k.m}</span></div><i><u style="width:${k.v / k.m * 100}%;background:${col(k.v / k.m)}"></u></i>${k.why.map(w => `<small><em>−${w[0]}</em>${esc(w[1])}</small>`).join('')}</li>`).join('')}</ul>${G.pen.map(p => `<p class="note">${esc(p[0])}: −${p[1]}</p>`).join('')}
       <h3>Goals</h3><ul class="deb">${d.obj.map((o, i) => `<li><b>${r.st[i] === 'ok' ? '✓' : '✗'} ${esc(o.t)}</b>${o.why ? `<br><span class="note">${esc(o.why)}</span>` : ''}</li>`).join('')}</ul>
       ${r.calls.length ? `<h3>Decisions</h3><ul class="deb">${r.calls.map(c => `<li><b>${c.t != null && c.tries.length === 1 ? '✓' : '✗'} ${esc(c.c.q)}</b><br>${esc(c.c.o[0])}. <span class="note">${esc(c.c.why)}</span></li>`).join('')}</ul>` : ''}
       ${d.run && !d.steps ? `<details class="bd-d" ${G.score < 90 ? 'open' : ''}><summary>How a good board operator runs it</summary><ol class="bd-r">${d.run.filter(x => x[2]).map(x => `<li><time>${mmss(x[0])}</time><span>${esc(x[2])}</span></li>`).join('')}</ol></details>` : ''}
