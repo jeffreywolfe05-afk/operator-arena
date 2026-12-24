@@ -73,7 +73,7 @@ window.ArenaX = (() => {
     const res = await NET.submit(Object.assign({}, entry, { meta: undefined })).catch(e => (console.error(e), null));
     const mb = $('modalBody'); if (!res || !mb || !$('modal').classList.contains('on')) { emit('result', { entry, res }); return; }
     const box = document.createElement('div'); box.className = 'xres';
-    box.innerHTML = `<div title="100 minus trips, critical alarms and alarm floods"><small>Trips &amp; alarms</small><b>${entry.safety}</b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div><div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
+    box.innerHTML = `<div title="100 minus trips, critical alarms and alarm floods"><small>${SHOP ? 'Safe work' : 'Safety score'}</small><b>${entry.safety}<em>/100</em></b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div><div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
     const sc = mb.querySelector('.grade') || mb.querySelector('.score'); if (sc) sc.after(box); else mb.prepend(box);
     RT.lastBox = box.cloneNode(true);
     emit('result', { entry, res });
@@ -119,7 +119,7 @@ window.ArenaX = (() => {
     $('xCsNew').onclick = () => { $('xCs').value = NET.newCallsign(); };
     $('xCsSave').onclick = async () => { try { await NET.setCallsign($('xCs').value); $('xCsErr').textContent = 'Saved.'; } catch (e) { $('xCsErr').textContent = e.message; } };
     $('xExp').onclick = async () => { const t = $('xCode'); t.hidden = false; t.value = 'Packing…'; t.value = await NET.exportCode(); t.select(); try { await navigator.clipboard.writeText(t.value); $('xExp').textContent = 'Copied to clipboard'; } catch { $('xExp').textContent = 'Select and copy the code'; } };
-    $('xImpGo').onclick = async () => { const m = $('xImpMsg'); try { const r = await NET.importCode($('xImp').value); m.textContent = `Welcome back, ${r.callsign}: ${r.scores} scores imported.`; setTimeout(() => renderRanks(), 1200); } catch (e) { m.textContent = e.message || 'Could not read that code'; } };
+    $('xImpGo').onclick = async () => { const m = $('xImpMsg'); try { const r = await NET.importCode($('xImp').value); const t = `Welcome back, ${r.callsign}. ${r.scores} score${r.scores === 1 ? '' : 's'} imported.`; await renderRanks(); if ($('xImpMsg')) { $('xImpMsg').textContent = t; $('xImpMsg').closest('details')?.setAttribute('open', ''); $('xImpMsg').scrollIntoView({ block: 'center' }); } } catch (e) { m.textContent = e.message || 'Could not read that code'; } };
   }
   view('ranks', 'Leaderboards', SHOP ? 'Best score, fastest pass and safest work for every job, a board for the whole shop, and a weekly board that starts fresh every Monday.' : 'Best score, fastest pass and safest shift for every assignment, a board for the whole map, and a weekly board that starts fresh every Monday.', renderRanks, ['Leaderboards', '♛']);
 

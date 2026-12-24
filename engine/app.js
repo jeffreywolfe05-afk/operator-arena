@@ -32,6 +32,7 @@
   document.querySelector('.site nav').addEventListener('click', () => { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); });
   function route() {
     const [h, sub] = location.hash.slice(1).split('/'); const v = VIEWS.includes(h) ? h : 'home';
+    if (route.last && route.last !== v) $('toast').classList.remove('on');
     if (route.last && route.last !== v && !(v === 'control' && UI.mk === 'brief')) { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); } route.last = v;
     if (v !== 'library' && !$('mv').hidden) { stopTour(); $('mv').hidden = true; document.body.style.overflow = ''; Models.close(); }
     VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.body.dataset.view = v;
@@ -39,7 +40,7 @@
     if (v === 'home') Scene3D.mount($('heroGl'), { spin: true, pitch: 0.4, tour: u => { const c = $('heroGl').querySelector('.cap'); if (c) c.innerHTML = u ? `<b style="color:${u.hue}">●</b> ${esc(u.name)}: ${esc(u.blurb.split('. ')[0])}` : 'The whole site: ' + PL.UNITS.length + ' units, ' + esc((PL.MAP && PL.MAP.name) || 'one plant') + '. Drag to take over the camera.'; }, onPick: id => { const q = S().eq[id]; setUnit(q.unit || 'ov'); select({ k: 'eq', id }); location.hash = 'control'; } });
     if (v === 'control') { renderScreen(); }
     if (v === 'trends') renderTrends();
-    if (v === 'assignments') renderAssign();
+    if (v === 'assignments') { renderAssign(); const q = sub && SCN.find(x => x.id === decodeURIComponent(sub)); if (q) setTimeout(() => { history.replaceState(null, '', '#assignments'); startScn(q); }, 0); }
     if (v === 'profile') { scrollTo(0, 0); Profile.render(); }
     if (window.ArenaX && ArenaX.views[v]) { try { ArenaX.views[v](sub); } catch (e) { console.error(e); } }
     if (v === 'library') { renderLib(); if (sub != null && LIB[+sub] && Models.has(LIB[+sub])) setTimeout(() => openMV(+sub), 0); }
@@ -232,7 +233,7 @@
   function markSel() { $('screen').querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); if (UI.sel) $('screen').querySelectorAll(`[data-k="${UI.sel.k}"][data-id="${UI.sel.id}"]`).forEach(n => n.classList.add('sel')); }
 
   // ---------- faceplates ----------
-  function select(sel) { UI.sel = sel; renderFP(true); markSel(); const ph = !!sel && matchMedia('(max-width:700px)').matches; document.body.classList.toggle('fpopen', ph); if (ph && $('v-control').classList.contains('on')) { const r = $('screen').getBoundingClientRect(), sb = $('scnBar'), off = sb.classList.contains('on') ? sb.offsetHeight : 0; if (r.top > off + 8) scrollBy({ top: r.top - off - 4, behavior: 'smooth' }); } }
+  function select(sel) { UI.sel = sel; renderFP(true); markSel(); const ph = !!sel && matchMedia('(max-width:700px)').matches; document.body.classList.toggle('fpopen', ph); if (ph && $('v-control').classList.contains('on')) { const r = $('screen').getBoundingClientRect(), sb = $('scnBar'), off = sb.classList.contains('on') ? sb.offsetHeight : 0; if (r.top > innerHeight * 0.42) scrollBy({ top: r.top - off - 4, behavior: 'smooth' }); } }
   $('fpClose').onclick = () => { UI.sel = null; document.body.classList.remove('fpopen'); renderFP(true); markSel(); if (innerWidth <= 700 && Z.s > 1.01) { const sv = $('screen').querySelector('svg.sch'); if (sv) { const r = bestCx(sv, Z.s); if (r.n > 0) { for (let s2 = Z.s; s2 >= 1.35; s2 -= 0.05) { const q = bestCx(sv, s2); if (q.n === 0) { Z.s = s2; Z.cx = q.cx; break; } } } else Z.cx = r.cx; Z.cy = 280; applyZ(); } } };
   // ---------- schematic zoom and pan ----------
   const Z = { s: 1, cx: 500, cy: 280 };
@@ -536,14 +537,7 @@
     modal(Board.debriefHtml(r, G, d.custom ? null : Board.nextOf(SCN, store.get('best', {}), d.id), replaySvg(d)), 'done');
     document.dispatchEvent(new CustomEvent('arena:result', { detail: { def: d, score, pen, st: r.st.slice(), t: s.t, stats: G.stats, hint: !!r.hint, prevBest, mainFail: G.mainFail, repeat: !!r.sent, cats: G.cats, calls: [G.first, G.nCalls] } })); r.sent = true;
   }
-  function replaySvg(d) {
-    if (S().t < 30) return '<h3>Replay of your shift</h3><p class="note">The shift was too short to replay: run it for at least 30 simulated seconds.</p>';
-    const s = S(), n = Math.max(30, Math.min(PL.HN - 10, Math.ceil(s.t))), ids = (d.unit && PL.U[d.unit] ? PL.U[d.unit].pens : OVPENS).filter(id => s.tags[id]).slice(0, 5), W = 600, H = 170, P = ['#5b9cff', '#ff8a3d', '#3ecf6e', '#d27cff', '#2fd0e0'];
-    const lines = ids.map((id, k) => { const t = s.tags[id], ys = PL.series(t.h, n); const v = ys.filter(q => !isNaN(q)); if (v.length < 2) return ''; let lo = Math.min(...v), hi = Math.max(...v); const ms = (t.hi - t.lo) * 0.06; if (hi - lo < ms) { const c = (hi + lo) / 2; lo = c - ms / 2; hi = c + ms / 2; } return `<polyline fill="none" stroke="${P[k]}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${ys.map((q, i) => isNaN(q) ? '' : `${(i / (n - 1) * W).toFixed(1)},${(H - 8 - (q - lo) / (hi - lo) * (H - 16)).toFixed(1)}`).filter(Boolean).join(' ')}"/>`; }).join('');
-    const ev = (d.events || []).filter(e => e[0] <= s.t).map(e => { const x = (1 - (s.t - e[0]) / n) * W; return `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#ffb020" stroke-dasharray="4 4"/><text x="${x + 4}" y="12" fill="#ffb020" font-size="11">event</text>`; }).join('');
-    const tr = s.trips.map(tp => { const x = (1 - (s.t - tp.t) / n) * W; return `<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#ff5a52"/><text x="${x + 4}" y="${H - 6}" fill="#ff5a52" font-size="11">trip</text>`; }).join('');
-    return `<h3>Replay of your shift</h3><div class="replay"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Trend replay of the assignment">${[1, 2, 3].map(i => `<line x1="0" x2="${W}" y1="${H * i / 4}" y2="${H * i / 4}" stroke="#1e2a40"/>`).join('')}${ev}${tr}${lines}</svg><div class="rx">${[0, 1, 2, 3, 4].map(i => `<span>${PL.clock(Math.max(0, s.t - n + n * i / 4))}</span>`).join('')}</div><div class="lg">${ids.map((id, k) => `<span><i style="background:${P[k]}"></i>${id}</span>`).join('')}<span style="color:#93a4c0">each pen on its own scale · dashed = scripted event</span></div></div>`;
-  }
+  const replaySvg = d => Board.replayHtml(d, d.unit && PL.U[d.unit] ? PL.U[d.unit].pens : OVPENS); // drawn in board.js
   function focusTag(txt, quiet) { // quiet: bring it into view without pointing at it
     const svg = $('screen').querySelector('svg.sch'); if (!svg) return; svg.querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt'));
     for (const id of txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || []) {
@@ -789,7 +783,7 @@
     $('mvCat').textContent = l.c; $('mvName').textContent = l.n; $('mvHow').textContent = l.how; $('mvWatch').textContent = l.watch; $('mvWrong').textContent = l.wrong;
     MV.parts = Models.open($('mvStage'), Models.keyFor(l), { onSelect: i => mvSelect(i) });
     $('mvCount').textContent = `(${MV.parts.length})`;
-    if (!MV.list.includes(li)) MV.list = LIB.map((x, j) => j).filter(j => isModel(LIB[j])); MV.cur = li; const pos = MV.list.indexOf(li); $('mvPos').textContent = `${pos + 1} / ${MV.list.length}`; $('mv').classList.toggle('concept', l.c === 'Concepts'); $('mvCut').hidden = !MV.parts.some(q => q.cut); MV.concept = l.c === 'Concepts'; $('mvCat').innerHTML = `${esc(l.c)}<span class="mvposm"> · ${pos + 1}/${MV.list.length}</span>`; $('mvStage').classList.remove('used');
+    if (!MV.list.includes(li)) MV.list = LIB.map((x, j) => j).filter(j => isModel(LIB[j])); MV.cur = li; const pos = MV.list.indexOf(li); $('mvPos').textContent = `${pos + 1} / ${MV.list.length}`; $('mv').classList.toggle('concept', l.c === 'Concepts'); $('mvCut').hidden = !MV.parts.some(q => q.cut); MV.concept = l.c === 'Concepts';  $('mvStage').classList.remove('used');
     $('mvWhere').innerHTML = onSite(l) ? `<h4 class="mvh">Find it on the site</h4><div class="mvwl">${l.at.map(([u, k, id]) => `<button data-lu="${u}" data-lk="${k}" data-li="${id}">${k === 'ov' ? 'Site overview' : k === 'u' ? (PL.U[u]?.short || u) + ' unit' : (PL.U[u]?.short || '') + ' ' + (S().eq[id]?.label || id)} ›</button>`).join('')}</div>` : `<p class="mvref">Not on this site's units. A reference model from the wider process industry.</p>`;
     $('mvParts').innerHTML = MV.parts.map((p, i) => `<button data-mp="${i}" aria-pressed="false">${esc(p.name)}</button>`).join('');
     $('mvEx').value = 0; $('mvCut').setAttribute('aria-pressed', String(Models.isCut())); $('mvAnim').setAttribute('aria-pressed', 'true'); $('mvAnim').textContent = 'Running'; stopTour(); mvSelect(-1);

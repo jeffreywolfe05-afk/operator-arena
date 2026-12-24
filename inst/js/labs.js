@@ -27,8 +27,8 @@ window.LABS = (() => {
     const lv = L => y0 + (y100 - y0) * L / 100;
     return {
       stage(el) {
-        el.innerHTML = `<svg viewBox="0 0 400 440" class="rsvg" role="img" aria-label="Tank with a level transmitter"><defs><linearGradient id="lq" x1="0" x2="1"><stop offset="0" stop-color="#2b6cb0"/><stop offset=".5" stop-color="#4c95dc"/><stop offset="1" stop-color="#245a94"/></linearGradient><clipPath id="tk"><rect x="${tankL}" y="${top}" width="${tankR - tankL}" height="${336 - top}" rx="${c.kind === 'open' ? 4 : 26}"/></clipPath></defs>
-        <g clip-path="url(#tk)"><rect x="${tankL}" y="${top}" width="120" height="270" fill="#101a2c"/><g id="rl"><rect x="${tankL}" y="0" width="120" height="360" fill="url(#lq)"/><path id="rw" d="" fill="#7fb9f0" opacity=".6"/></g></g>
+        el.innerHTML = `<svg viewBox="0 0 400 440" class="rsvg" role="img" aria-label="Tank with a level transmitter"><defs><linearGradient id="lqg" x1="0" x2="1"><stop offset="0" stop-color="#2b6cb0"/><stop offset=".5" stop-color="#4c95dc"/><stop offset="1" stop-color="#245a94"/></linearGradient><clipPath id="tk"><rect x="${tankL}" y="${top}" width="${tankR - tankL}" height="${336 - top}" rx="${c.kind === 'open' ? 4 : 26}"/></clipPath></defs>
+        <g clip-path="url(#tk)"><rect x="${tankL}" y="${top}" width="120" height="270" fill="#101a2c"/><g id="rl"><rect x="${tankL}" y="0" width="120" height="360" fill="url(#lqg)"/><path id="rw" d="" fill="#7fb9f0" opacity=".6"/></g></g>
         <rect x="${tankL}" y="${top}" width="120" height="${336 - top}" rx="${c.kind === 'open' ? 4 : 26}" class="tank"/>${c.kind === 'open' ? `<path d="M${tankL - 2} ${top}h124" stroke="#0b1424" stroke-width="5"/><text x="150" y="58" text-anchor="middle" class="cap">Open to air</text>` : `<text x="150" y="58" text-anchor="middle" class="cap">Closed, gas above</text>`}
         <rect x="62" y="${y100 - 8}" width="12" height="${y0 - y100 + 16}" rx="5" class="glass"/><rect id="rg" x="64" width="8" fill="#5aa9f0"/><path d="M74 ${y100}h16M74 ${y0}h16" class="ln"/><text x="58" y="${y100 + 4}" text-anchor="end" class="cap">100%</text><text x="58" y="${y0 + 4}" text-anchor="end" class="cap">0%</text>
         <path d="M210 ${tapB}H${276}${yT > tapB ? `V${yT}` : ''}H286" class="imp hp"/>${c.kind === 'wet' ? `<path d="M210 ${spanTop - 22}H346V${yT}H334" class="imp wl"/><text x="352" y="200" class="cap wlt" transform="rotate(90 352 200)" text-anchor="middle">Wet leg, SG ${sgf.toFixed(2)}</text>` : c.kind === 'below' ? `<path d="M210 ${spanTop - 22}H346V${yT}H334" class="imp lp"/><text x="352" y="220" class="cap" transform="rotate(90 352 220)" text-anchor="middle">Dry leg, gas only</text>` : `<path d="M334 ${yT}h14v-16" class="imp lp"/><text x="352" y="${yT - 22}" text-anchor="middle" class="cap">Vent</text>`}
@@ -56,7 +56,7 @@ window.LABS = (() => {
       act(a, v) {
         if (a === 'man') { s.man = !s.man; J.time(1); J.say(s.man ? `Control room: ${W.ctl} is in MAN, we will watch the glass.` : `Control room: ${W.ctl} back in AUTO.`); }
         if (a === 'send') { const l = parseFloat(String(s.inL).replace('−', '-').replace(',', '.')), u = parseFloat(String(s.inU).replace('−', '-').replace(',', '.')); if (!isFinite(l) || !isFinite(u) || u <= l) return J.say('The communicator needs two numbers, with URV above LRV.', 1); if (!s.man) J.ding('auto', `${W.ctl} was still in AUTO when you changed the range`, 15, 'The reading jumped and the controller moved the valve to chase it. Always get the loop in MAN first.'); s.lrv = l; s.urv = u; s.sent = true; s.tries = (s.tries || 0) + 1; J.time(3); J.say(`Range sent: ${f1(l)} to ${f1(u)} mbar.`); }
-        if (a === 'lvl') { s.tgt = +v; s.want = +v; J.time(4); }
+        if (a === 'lvl') { s.tgt = +v; s.want = +v; J.time(4); if (!s.sent) J.say(`The tank is going to ${v}%, but the reading counts only after you have sent a range.`, 1); }
         if (a === 'done') J.finish();
         J.redraw();
       },

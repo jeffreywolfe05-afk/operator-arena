@@ -58,7 +58,7 @@
   async function renderCert() {
     const root = $('certRoot'); if (!root) return; await NET.ready;
     const L = ladder(), hist = await getHist(), ex = await getExam(), pb = await NET.personalBests(MAP);
-    root.innerHTML = `${ex ? `<div class="xnote">Exam in progress: <b>${esc((L.find(q => q.level === ex.level) || {}).name)}</b>, ${ex.idx} of ${ex.ids.length} done. <button class="pri" data-cx="resume">Continue exam</button> <button data-cx="abandon">Abandon</button></div>` : ''}
+    root.innerHTML = `${ex ? `<div class="xnote xexam"><p>Exam in progress: <b>${esc((L.find(q => q.level === ex.level) || {}).name)}</b>, ${ex.idx} of ${ex.ids.length} done.</p><div><button class="pri" data-cx="resume">Continue exam</button><button data-cx="abandon">Abandon</button></div></div>` : ''}
     <div class="xladder">${L.map(c => {
       const got = passedLevel(hist, c.level), open = c.level === 1 || passedLevel(hist, c.level - 1), att = hist.filter(h => h.level === c.level);
       return `<section class="pcard xlv ${got ? 'got' : open ? 'open' : 'lock'}"><div class="xlvh"><span class="xseal">${ROMAN[c.level]}</span><div><h3>${esc(c.name)}</h3><p class="note">${esc(c.blurb || '')}</p></div></div>

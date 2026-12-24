@@ -207,6 +207,44 @@ window.Board = (() => {
     for (const x of L) { const p = out[out.length - 1]; if (p && p.k === x.k && (x.k === 'move' || x.k === 'alarm') && x.t - p.t0 < 90) { p.n++; if (p.n <= 3) p.text += '; ' + x.text; p.t0 = x.t; } else out.push({ ...x, t0: x.t, n: 1 }); }
     return `<details class="bd-d"><summary>Shift log, minute by minute</summary><ol class="bd-tl">${out.slice(0, 40).map(x => `<li class="${x.k}"><time>${mmss(x.t)}</time><i aria-hidden="true">${ic[x.k]}</i><span>${esc(x.text)}${x.n > 3 ? ` and ${x.n - 3} more` : ''}</span></li>`).join('')}</ol></details>`;
   }
+  // ---------- replay: one lane per pen, the goal limits, and everything that happened on the same time line ----------
+  let RP = null;
+  function replayHtml(d, pens) {
+    const s = S(), r = R && R.def === d ? R : null, T = Math.ceil(s.t);
+    if (T < 30) return '<h3>Replay of your shift</h3><p class="note">The shift was too short to replay: run it for at least 30 simulated seconds.</p>';
+    const n = Math.max(30, Math.min(PL.HN - 10, T)), t0 = Math.max(0, s.t - n), P = ['#5b9cff', '#ff8a3d', '#3ecf6e', '#d27cff', '#2fd0e0'], X = t => Math.max(0, Math.min(100, (t - t0) / n * 100));
+    const ids = [...new Set([...(r ? r.tags : []), ...pens])].filter(id => s.tags[id]).slice(0, 5), W = 600, H = 60;
+    const lanes = ids.map((id, k) => {
+      const t = s.tags[id], all = PL.series(t.h, n), st = Math.max(1, Math.ceil(all.length / 400)), ys = all.filter((_, i) => i % st === 0 || i === all.length - 1), v = ys.filter(q => !isNaN(q)); if (v.length < 2) return '';
+      let lo = Math.min(...v), hi = Math.max(...v); const ms = (t.hi - t.lo) * 0.04; if (hi - lo < ms) { const c = (hi + lo) / 2; lo = c - ms / 2; hi = c + ms / 2; } const v0 = lo, v1 = hi, sp = hi - lo;
+      const o = d.obj.find(q => String(q.f).includes(`'${id}'`)), M = o ? [...String(o.f).matchAll(new RegExp(`g\\('${id}'\\)\\s*([<>])=?\\s*([-\\d.]+)`, 'g'))] : [], gh = M.find(m => m[1] === '<'), gl = M.find(m => m[1] === '>'); let a = gl ? +gl[2] : null, b = gh ? +gh[2] : null;
+      if (a != null && (a < lo - sp * 1.2 || a > hi + sp * 1.2)) a = null; if (b != null && (b < lo - sp * 1.2 || b > hi + sp * 1.2)) b = null; if (a != null) { lo = Math.min(lo, a); hi = Math.max(hi, a); } if (b != null) { lo = Math.min(lo, b); hi = Math.max(hi, b); } const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+      const y = q => H - (q - lo) / (hi - lo) * H, line = q => q == null ? '' : `<line x1="0" x2="${W}" y1="${y(q).toFixed(1)}" y2="${y(q).toFixed(1)}" class="gl"/>`, top = b != null ? y(b) : 0, bot = a != null ? y(a) : H;
+      return `<div class="rp-l" style="--c:${P[k]}"><div class="rp-h"><b>${id}</b><span>${esc(t.desc)}</span><em><u data-rp="${k}"></u> ${esc(t.eu)}</em></div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${a != null || b != null ? `<rect x="0" width="${W}" y="${top.toFixed(1)}" height="${Math.max(0, bot - top).toFixed(1)}" class="gz"/>` : ''}${line(a)}${line(b)}<polyline points="${ys.map((q, i) => isNaN(q) ? '' : `${(i / (ys.length - 1) * W).toFixed(1)},${y(q).toFixed(1)}`).filter(Boolean).join(' ')}"/></svg></div>`;
+    });
+    const ev = [], put = (t, k, text) => { const p = ev[ev.length - 1]; if (k === 'move' && p && p.k === 'move' && t - p.t < n * 0.025) { p.text += '; ' + text; return; } ev.push({ t, k, text }); };
+    const L = [...(r ? r.log.filter(x => /^(event|move|good|bad)$/.test(x.k)) : []), ...s.trips.map(q => ({ t: q.t, k: 'trip', text: 'Trip: ' + q.desc }))].filter(x => x.t >= t0).sort((a, b) => a.t - b.t); for (const x of L) put(x.t, x.k, x.text);
+    const g = { event: '!', trip: '✕', good: '✓', bad: '✗', move: '' }, nm = ev.filter(e => e.k === 'move').length, has = k => ev.some(e => e.k === k);
+    RP = { n, t0, ids, ev, ser: ids.map(id => PL.series(s.tags[id].h, n)), dec: ids.map(id => s.tags[id].dec), at: -1, raf: 0 };
+    if (typeof document !== 'undefined') setTimeout(() => { const e = ev.find(q => q.k === 'event') || ev[0]; rpSet(e ? (e.t - t0) / n : 0); }, 30);
+    return `<h3>Replay of your shift</h3><p class="note">Your moves and the trouble on one time line. Drag across it, or play it back.</p><div class="rp" id="rp" tabindex="0" role="slider" aria-label="Replay time line" aria-valuemin="0" aria-valuemax="${Math.round(n)}" aria-valuenow="0"><div class="rp-m">${ev.map(e => `<i class="${e.k}" style="left:${X(e.t).toFixed(2)}%">${g[e.k]}</i>`).join('')}</div><div class="rp-b"><div class="rp-v" aria-hidden="true">${ev.filter(e => e.k !== 'move').map(e => `<s class="${e.k}" style="left:${X(e.t).toFixed(2)}%"></s>`).join('')}<b id="rpC" style="left:0"></b></div>${lanes.join('')}</div><div class="rp-x">${[0, 1, 2, 3, 4].map(i => `<span>${mmss(t0 + n * i / 4)}</span>`).join('')}</div></div>
+      <div class="rp-r"><button type="button" class="blue" id="rpP">Play</button><p id="rpT" aria-live="polite"></p></div>
+      <p class="rp-k"><span class="move">your move (${nm})</span>${has('event') ? '<span class="event">trouble</span>' : ''}${has('good') || has('bad') ? '<span class="good">decision</span>' : ''}${has('trip') ? '<span class="trip">trip</span>' : ''}<span class="gz">inside the goal</span></p>`;
+  }
+  function rpSet(f) { // f: 0 to 1 along the time line
+    const c = document.getElementById('rpC'); if (!RP || !c) return; f = Math.max(0, Math.min(1, f)); RP.at = f; c.style.left = f * 100 + '%'; const t = RP.t0 + f * RP.n, i = Math.min(RP.ser[0] ? RP.ser[0].length - 1 : 0, Math.round(f * (RP.n - 1)));
+    RP.ser.forEach((q, k) => { const u = document.querySelector(`[data-rp="${k}"]`); if (u) u.textContent = isNaN(q[i]) ? '–' : fixd(q[i], RP.dec[k]); });
+    let near = null; for (const e of RP.ev) if (e.t <= t + RP.n * 0.012) near = e; const p = document.getElementById('rpT'), w = near ? { event: 'Trouble', trip: 'Trip', good: 'Right decision', bad: 'Wrong decision', move: 'You' }[near.k] : '';
+    p.innerHTML = `<time>${mmss(t)}</time>${near ? `<span class="${near.k}"><b>${w}, ${mmss(near.t)}</b> ${esc(near.text.replace(/^Trip: /, ''))}</span>` : '<span>The plant is steady.</span>'}`;
+    const h = document.getElementById('rp'); h.setAttribute('aria-valuenow', Math.round(f * RP.n)); h.setAttribute('aria-valuetext', `${mmss(t)}. ${near ? near.text : 'The plant is steady.'}`);
+  }
+  function rpPlay(on) { const b = document.getElementById('rpP'); if (!RP || !b) return; cancelAnimationFrame(RP.raf); RP.raf = 0; b.textContent = on ? 'Pause' : 'Play'; if (!on) return; if (RP.at >= 0.999) RP.at = 0; let last = performance.now(); const step = q => { if (!document.getElementById('rpC')) return; const f = Math.max(0, RP.at) + (q - last) / 14000; last = q; rpSet(f); if (f >= 1) rpPlay(false); else RP.raf = requestAnimationFrame(step); }; RP.raf = requestAnimationFrame(step); }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    const at = e => { const b = document.querySelector('#rp .rp-b').getBoundingClientRect(); rpSet((e.clientX - b.left) / b.width); }; let drag = false;
+    document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#rp')) { drag = true; rpPlay(false); at(e); } }); document.addEventListener('pointermove', e => { if (drag && document.getElementById('rp')) at(e); }); for (const q of ['pointerup', 'pointercancel']) document.addEventListener(q, () => { drag = false; });
+    document.addEventListener('click', e => { if (e.target.id === 'rpP') rpPlay(!RP.raf); });
+    document.addEventListener('keydown', e => { if (e.target.id !== 'rp' || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); rpPlay(false); rpSet(Math.max(0, RP.at) + (e.key === 'ArrowLeft' ? -0.02 : 0.02)); });
+  }
   function debriefHtml(r, G, next, replay) {
     const d = r.def, c = G.score >= 75 ? '#3ecf6e' : G.score >= 65 ? '#f2c200' : '#ff6a5a', top = G.flat[0];
     return `<p class="note">${esc(d.title)} · ${mmss(S().t)} of plant time</p><div class="score" style="color:${c}">${G.score}<small> / 100</small></div><p class="grade" style="color:${c}">${G.score >= 90 ? 'Clean shift' : G.score >= 75 ? 'Good shift' : G.score >= 65 ? 'Pass' : 'Not yet'}</p>
@@ -221,5 +259,5 @@ window.Board = (() => {
   // next: the first assignment not passed yet, easiest first, another one than this
   const nextOf = (SCN, best, id) => SCN.filter(s => s.id !== id && (best[s.id] == null || best[s.id] < 75)).sort((a, b) => a.level - b.level || (best[a.id] ?? -1) - (best[b.id] ?? -1))[0] || null;
   attach();
-  return { get run() { return R; }, CATS, start, tick, answer, openCall, grade, callHtml, callPts, briefHtml, debriefHtml, statusHtml, watchHtml, nextOf, pending, stop() { if (R) R.done = true; } };
+  return { get run() { return R; }, CATS, start, tick, answer, openCall, grade, callHtml, callPts, briefHtml, debriefHtml, replayHtml, statusHtml, watchHtml, nextOf, pending, stop() { if (R) R.done = true; } };
 })();
