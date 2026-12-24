@@ -105,7 +105,7 @@ window.Screens = {};
     const nd = w < 330 ? 2 : 3; for (let i = 0; i <= nd; i++) { const px = L + w * i / nd; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H - B); x.stroke(); x.textAlign = i === nd ? 'right' : i ? 'center' : 'left'; x.fillText(i === nd ? 'now' : `−${Math.round(n / 60 * (nd - i) / nd * 10) / 10} min`, px, H - B / 2); }
     l.forEach((id, r) => { const t = S().tags[id], m = APP.pm(id), ys = PL.series(t.h, n), v = ys.filter(q => !isNaN(q)), y0 = 1 + r * h, a = APP.almState(id); if (r) { x.strokeStyle = 'rgba(140,160,190,.28)'; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.stroke(); }
       x.textAlign = 'left'; x.font = '600 12px IBM Plex Mono, monospace'; x.fillStyle = m.color; x.fillText(id, 8, y0 + h / 2);
-      if (a) { x.fillStyle = a === 1 ? '#c3211c' : '#8a5c05'; x.fillRect(W - R + 6, y0 + 1, R - 8, h - 2); } x.fillStyle = '#fff'; x.textAlign = 'right'; x.fillText(t.v.toFixed(t.dec), W - 8, y0 + h / 2);
+      if (a) { x.fillStyle = a === 1 ? '#c3211c' : '#8a5c05'; x.fillRect(W - R + 6, y0 + 1, R - 8, h - 2); } x.fillStyle = '#fff'; x.textAlign = 'right'; x.fillText(t.v.toFixed(t.dec).replace(/^-(0\.?0*)$/, '$1'), W - 8, y0 + h / 2);
       if (!v.length) return; let lo = Math.min(...v), hi = Math.max(...v); const s = (t.hi - t.lo) * .015; if (hi - lo < s) { const c = (hi + lo) / 2; lo = c - s / 2; hi = c + s / 2; }
       x.strokeStyle = m.color; x.lineWidth = 1.7; x.beginPath(); let on = false; ys.forEach((q, i) => { if (isNaN(q)) { on = false; return; } const px = L + w * i / (n - 1), py = y0 + h - 3 - (h - 6) * (q - lo) / (hi - lo); on ? x.lineTo(px, py) : x.moveTo(px, py); on = true; }); x.stroke(); });
     x.textBaseline = 'alphabetic';

@@ -307,3 +307,16 @@ body.fpopen .dock{display:none}body.fpopen.docked[data-view=control] .scn{width:
 @media(max-width:700px){.tabs button{padding-top:11px!important;padding-bottom:3px!important}.tabs button .n{top:-1px!important;right:0!important;height:13px!important;line-height:13px!important}.panhint{display:none!important}}
 .ovsum small{white-space:normal!important;line-height:1.2}
 @media(min-width:701px) and (max-width:840px) and (min-height:521px){.tbar .tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.tbar .tabs button{flex:0 0 auto}}
+
+/* ---------- each plant wears its own colour: name, numbers and headline; orange stays the colour of what you press ---------- */
+.hero h1 em{color:var(--plant,var(--orange))!important}.hero-stats b,#heroStats b{color:var(--plant)!important}
+header.site{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--plant) 55%,transparent)}
+.logo .arena-m{color:var(--plant)!important;opacity:1!important}
+#v-alarms{--hmi:#0d1524;--hmi2:#141f33;--hmiink:#dbe4f2;--hmiline:#34476a;--card:#1a2438;color-scheme:dark}
+.asun b{white-space:normal!important;overflow:visible!important;line-height:1.15}.asun button{padding-top:5px!important;padding-bottom:5px!important}
+.site nav a .nb.p2,.cbar b.p2{background:var(--p2)!important;color:#1a1002!important}
+@media(max-width:700px){
+.logo .arena-b{display:none!important}.logo .arena-m{display:inline!important;border:0!important;margin:0!important;padding:0!important;font-size:1em!important;font-weight:800!important}
+.site nav{width:calc(100% + 24px)!important}.site nav>a:not(.navprof):not([href="#trends"]),.site nav .navmore{display:inline-flex!important;align-items:center!important;justify-content:center}
+}
+@media(max-width:700px){#v-assignments .band{padding-top:22px}#v-assignments .lead{margin-bottom:4px}#v-assignments .afilter{margin:14px 0}}
