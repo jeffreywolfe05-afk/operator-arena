@@ -17,6 +17,7 @@ window.CREW = (() => {
   const send = m => { if (C.tx) try { C.tx.send(Object.assign({ from: C.role, cs: NET.me && NET.me.callsign, ts: Date.now() }, m)); } catch (e) { console.error(e); } };
 
   function join(role, room) {
+    if (window.Mirror && Mirror.on) { APP.toast('Crew mode runs from the first window of this plant.'); return; }
     leave(true);
     room = String(room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || code();
     try { C.tx = new C.Transport(room, onMsg); } catch (e) { APP.toast(e.message); return; }
@@ -135,7 +136,7 @@ window.CREW = (() => {
     PL.on('sec', tick);
     setInterval(() => { if (C.role === 'operator' && C.peer) tick(); if (C.peer && Date.now() - C.peer.seen > 8000 && C.role === 'instructor') { C.peer = null; if (location.hash.startsWith('#crew')) ui(); } if (C.role === 'instructor' && C.peer) send({ type: 'ping' }); }, 1000);
     PL.on('reset', () => { if (C.role === 'instructor') PL.S.paused = true; });
-    const s = ss.get('s'); if (s && s.role) join(s.role, s.room);
+    const s = ss.get('s'); if (s && s.role && !(window.Mirror && Mirror.on)) join(s.role, s.room);
   }
   boot();
   addEventListener('pagehide', () => { if (C.tx) send({ type: 'bye' }); });

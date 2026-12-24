@@ -2,6 +2,7 @@
    after a reload (a phone drops pages it has not shown for a while) the shift comes back paused, or waits behind a "Resume" bar.
    The same bar follows a running shift onto the other pages of the plant, with the time left and the way back. */
 (() => {
+  if (window.Mirror && Mirror.on) return; // the first window looks after the shift
   const KEY = (window.MAPKEY || 'arena-lng') + '.run', SKIP = new Set(['listeners', 'def', 'src', 'c', 'h', 'sph', 'oph']), N = 225, EVERY = 8, $ = i => document.getElementById(i);
   const plain = o => Array.isArray(o) || Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null;
   // ---------- plant and marking to plain data: shared objects are kept as a path to the first place they were met ----------

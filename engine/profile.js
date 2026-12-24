@@ -6,10 +6,11 @@ window.Profile = (() => {
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const best = () => { try { return JSON.parse(localStorage.getItem(MK + '.best')) || {}; } catch { return {}; } };
   const D = Object.assign({ name: 'Operator', since: Date.now(), simSec: 0, sessions: 0, alarms: 0, acks: [], trips: 0, crit: 0, sp: 0, mode: 0, ops: 0, fieldReq: 0, fieldDone: 0, decN: 0, dec1: 0, models: {}, lib: {}, explode: 0, cut: 0, night: 0, history: [], days: {} }, load());
-  let dirty = false; const save = () => { dirty = true; };
+  let dirty = false; const MIR = !!(window.Mirror && Mirror.on), save = () => { if (!MIR) dirty = true; }; // a second screen only shows the record, the first window keeps it
   setInterval(() => { if (dirty) { dirty = false; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } } }, 2000);
-  addEventListener('pagehide', () => { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } });
-  D.sessions++; D.days[new Date().toISOString().slice(0, 10)] = 1; save();
+  addEventListener('pagehide', () => { if (!MIR) try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } });
+  if (MIR) addEventListener('storage', e => { if (e.key === KEY) Object.assign(D, load()); });
+  else D.sessions++; D.days[new Date().toISOString().slice(0, 10)] = 1; save();
 
   // ---------- tracking ----------
   const seen = new Map(); let lastT = null, lastDone = 0;

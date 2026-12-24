@@ -8,7 +8,8 @@
   const SHORT = {}; // names short enough for the site overview come from PL.MAP.ovlabel
   const shortName = k => SHORT[k] || (PL.MAP && PL.MAP.ovlabel || {})[k];
   const pic = (id, dir = 'units') => `../assets/${dir}/${(window.MAPKEY || 'arena-lng').replace('arena-', '')}-${id}.jpg`;
-  const store = { get(k, d) { try { const v = localStorage.getItem((window.MAPKEY || 'arena-lng') + '.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem((window.MAPKEY || 'arena-lng') + '.' + k, JSON.stringify(v)); } catch { } } };
+  const MIR = !!(window.Mirror && Mirror.on), HERE = k => MIR && /^(unit|view|trends|dock)$/.test(k); // a second screen keeps its own unit, view, charts and pins
+  const store = { get(k, d) { const K = (window.MAPKEY || 'arena-lng') + '.' + k; try { const v = HERE(k) && sessionStorage.getItem(K) || (HERE(k) && k === 'dock' ? null : localStorage.getItem(K)); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { (HERE(k) ? sessionStorage : localStorage).setItem((window.MAPKEY || 'arena-lng') + '.' + k, JSON.stringify(v)); } catch { } } };
   const { SCN, LIB } = window.CONTENT;
   const S = () => PL.S;
   const UI = { unit: store.get('unit', 'ov'), view: store.get('view', 'sch'), sel: null, pens: [], twin: 600, focusPen: 0, cursor: null, horn: false, run: null, random: false, nextFault: 0 };
@@ -175,6 +176,7 @@
     }
     return '';
   }
+  const unitSvg = u => { const g = PL.U[u].g; return `<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(PL.U[u].name)} schematic">${linesFirst(g.concat(autoLd(g), autoSig(g))).map(el).join('')}</svg>`; };
   function renderScreen() {
     { const cp = document.body.dataset.cpane || 'board'; if (cp === 'board') $('cbar').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cb === (UI.view === '3d' ? '3d' : 'board'))); }
     const sc = $('screen');
@@ -191,7 +193,7 @@
         <div class="ind-list">${u.kpis.slice(1).map(k => { const t = S().tags[k]; return `<div class="ind" data-ind="${k}"><span title="${esc(t.desc)}"><code>${k}</code>${esc(shortName(k) || t.desc)}</span><span class="v" data-ov="${k}"></span><div class="mai" data-mai="${k}">${t.alm && t.alm.l != null && t.alm.h != null ? `<span class="nb" style="left:${(t.alm.l - t.lo) / (t.hi - t.lo) * 100}%;width:${(t.alm.h - t.alm.l) / (t.hi - t.lo) * 100}%"></span>` : ''}<span class="pt"></span></div></div>`; }).join('')}</div></div>`; }).join('')}<button class="ov3d" data-ov3d><img src="${pic('site')}" alt=""><span>Walk the site in 3D ›</span></button></div></div>`;
     } else {
       const ph = PH(); Z.s = 1; Z.cx = 500; Z.cy = 280;
-      sc.innerHTML = `<div class="zctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button></div>${ph && !store.get('panHint') && !UI.hintShown && (UI.hintShown = true) ? '<div class="panhint">Drag to move</div>' : ''}<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${PL.U[UI.unit].name} schematic">${linesFirst(PL.U[UI.unit].g.concat(autoLd(PL.U[UI.unit].g), autoSig(PL.U[UI.unit].g))).map(el).join('')}</svg>`;
+      sc.innerHTML = `<div class="zctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button></div>${ph && !store.get('panHint') && !UI.hintShown && (UI.hintShown = true) ? '<div class="panhint">Drag to move</div>' : ''}${unitSvg(UI.unit)}`;
     }
     $('screen').querySelectorAll('svg.sch:not(.mini) [data-k],svg.sch:not(.mini) [data-go]').forEach(n => { n.setAttribute('tabindex', '0'); n.setAttribute('role', 'button'); const id = n.dataset.id || n.dataset.go, d = S().tags[id] || S().ctl[id] || S().pmp[id] || S().vlv[id]; n.setAttribute('aria-label', n.dataset.go ? n.textContent.trim() : `${id}${d && d.desc ? ', ' + d.desc : ''}`); });
     updScreen(); markSel(); if (PH() && $('screen').querySelector('svg.sch')) { const zc = $('screen').querySelector('.zctl'); zc.insertAdjacentHTML('afterbegin', miniMap($('screen').querySelector('svg.sch'))); const mm = zc.querySelector('.mmap'), go = e => { const r = mm.getBoundingClientRect(), v = drawBox($('screen').querySelector('svg.sch')); if (Z.s <= 1.01) Z.s = 1.8; Z.cx = v.x - 14 + (e.clientX - r.left) / r.width * (v.width + 28); Z.cy = v.y - 14 + (e.clientY - r.top) / r.height * (v.height + 28); applyZ(); }; mm.addEventListener('pointerdown', e => { mm.setPointerCapture(e.pointerId); go(e); }); mm.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') go(e); }); }
@@ -207,9 +209,9 @@
   function ovSpark(id, hue) { const t = S().tags[id], ys = PL.series(t.h, 600).filter(v => !isNaN(v)); if (ys.length < 2) return ''; let lo = Math.min(...ys), hi = Math.max(...ys); const pad = Math.max((hi - lo) * 0.15, (t.hi - t.lo) * 0.015); lo -= pad; hi += pad; const pts = ys.filter((_, i) => i % 5 === 0).map((v, i, a) => `${(i / (a.length - 1) * 100).toFixed(1)},${(40 - (v - lo) / (hi - lo) * 36).toFixed(1)}`); return `<svg viewBox="0 0 100 42" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,42 ${pts.join(' ')} 100,42" fill="${hue}" opacity=".16"/><polyline points="${pts.join(' ')}" fill="none" stroke="${hue}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`; }
   function fixd(v, d) { const r = v.toFixed(d); return /^-0(\.0*)?$/.test(r) ? r.slice(1) : r; } // never "-0.0"
   function fmtv(id) { const t = S().tags[id]; return t ? `${fixd(t.v, t.dec)} ${t.eu}` : '--'; }
-  function updScreen() {
-    const sc = $('screen'); if (!sc || UI.view === '3d') return;
-    if (UI.unit === 'ov') {
+  function updScreen(sc = $('screen'), unit = UI.unit, view = UI.view) { // also draws the small unit screens that are pinned to the bottom
+    if (!sc || view === '3d') return;
+    if (unit === 'ov') {
       const X = S();
       sc.querySelectorAll('[data-ov]').forEach(n => n.textContent = fmtv(n.dataset.ov));
       sc.querySelectorAll('[data-ovh]').forEach(n => { const t = X.tags[n.dataset.ovh]; n.textContent = fixd(t.v, t.dec); });
@@ -230,7 +232,7 @@
     sc.querySelectorAll('[data-flow]').forEach(n => { const id = n.dataset.flow, t = S().tags[id], p = S().pmp[id]; n.classList.toggle('on', p ? p.run : t ? t.v > (t.hi - t.lo) * 0.02 : S().vlv[id] ? S().vlv[id].pos > 2 : false); });
     const bb = sc.querySelector('[data-bubbles]'); if (bb) bb.style.display = S().pmp['B-606'].run ? '' : 'none';
     sc.querySelectorAll('[data-cvp]').forEach(n => { const v = S().vlv[n.dataset.cvp]; n.textContent = `${n.dataset.cvp} ${v.pos.toFixed(0)}%`; });
-    const b = sc.querySelector('[data-bms]'); if (b && UI.unit === 'oru') { const on = S().u.oru.heat; b.textContent = on ? 'Heater: FIRING' : 'Heater: TRIPPED'; sc.querySelector('[data-flame]').setAttribute('fill', on ? '#ff8a2a' : 'var(--hmi2)'); } else if (b && PL.MAP && PL.MAP.bms) { const r = PL.MAP.bms(S()); b.textContent = r[0]; sc.querySelector('[data-flame]').setAttribute('fill', r[1] ? '#ff8a2a' : 'var(--hmi2)'); } else if (b && S().u.utl && S().u.utl.heater != null && !S().u.cdu) { const h = S().u.utl, st = h.heater; b.textContent = (st === 'run' ? 'FIRING' : st === 'purge' ? `PURGE ${Math.ceil(h.purge || 0)} s` : 'TRIPPED'); sc.querySelector('[data-flame]').setAttribute('fill', st === 'run' ? '#ff8a2a' : 'var(--hmi2)'); } else if (b) { const st = S().u.cdu.bms; b.textContent = 'BMS: ' + st.toUpperCase() + (st === 'purge' ? ` ${Math.ceil(S().u.cdu.purge)} s` : ''); sc.querySelector('[data-flame]').setAttribute('fill', st === 'fire' ? '#ff8a2a' : st === 'pilot' ? '#ffd28a' : 'var(--hmi2)'); }
+    const b = sc.querySelector('[data-bms]'); if (b && unit === 'oru') { const on = S().u.oru.heat; b.textContent = on ? 'Heater: FIRING' : 'Heater: TRIPPED'; sc.querySelector('[data-flame]').setAttribute('fill', on ? '#ff8a2a' : 'var(--hmi2)'); } else if (b && PL.MAP && PL.MAP.bms) { const r = PL.MAP.bms(S()); b.textContent = r[0]; sc.querySelector('[data-flame]').setAttribute('fill', r[1] ? '#ff8a2a' : 'var(--hmi2)'); } else if (b && S().u.utl && S().u.utl.heater != null && !S().u.cdu) { const h = S().u.utl, st = h.heater; b.textContent = (st === 'run' ? 'FIRING' : st === 'purge' ? `PURGE ${Math.ceil(h.purge || 0)} s` : 'TRIPPED'); sc.querySelector('[data-flame]').setAttribute('fill', st === 'run' ? '#ff8a2a' : 'var(--hmi2)'); } else if (b) { const st = S().u.cdu.bms; b.textContent = 'BMS: ' + st.toUpperCase() + (st === 'purge' ? ` ${Math.ceil(S().u.cdu.purge)} s` : ''); sc.querySelector('[data-flame]').setAttribute('fill', st === 'fire' ? '#ff8a2a' : st === 'pilot' ? '#ffd28a' : 'var(--hmi2)'); }
     const bo = sc.querySelector('[data-boiler]'); if (bo && S().u.utl && S().u.utl.boiler) bo.textContent = 'Boiler: ' + S().u.utl.boiler.toUpperCase();
   }
   function markSel() { $('screen').querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); if (UI.sel) $('screen').querySelectorAll(`[data-k="${UI.sel.k}"][data-id="${UI.sel.id}"]`).forEach(n => n.classList.add('sel')); }
@@ -504,11 +506,12 @@
 
   function afterReset(unit) { logN = -1; UI.sel = null; S().speed = 1; updSpeed(); renderTabs(); setUnit(unit); renderFP(true); renderAlarms(); location.hash = 'control'; renderScreen(); }
   function freePlay(random) {
+    if (MIR) { Screens.start(null, random); return; }
     document.dispatchEvent(new CustomEvent('arena:end'));
     UI.run = null; UI.scnFocus = null; UI.random = random; PL.reset({}); UI.nextFault = 900 + Math.random() * 900; renderScn(); afterReset('ov');
     toast(random ? 'Free play: faults will strike at random. Nobody will tell you where.' : 'Free play: the site is lined out and steady.');
   }
-  function startScn(def, early, sure) { // early: only when a saved shift is brought back; sure: the player has agreed to end the shift that is open
+  function startScn(def, early, sure) { if (MIR) { Screens.start(def); return; } // early: only when a saved shift is brought back; sure: the player has agreed to end the shift that is open
     const h = !early && !sure && window.Resume && Resume.held();
     if (h) { Resume.save(); UI.next = def; modal(`<h2>${esc(h.title)} is still open</h2><p>You are ${Math.max(1, Math.round(h.t / 60))} min into that shift, with ${Math.max(1, Math.round(h.left / 60))} min left. Taking the board on “${esc(def.title)}” ends it without a score.</p><div class="mbtns"><button class="pri" data-m="sw-back">Back to ${esc(h.title)}</button><button data-m="sw-go">Open ${esc(def.title)}</button></div>`, 'switch'); return; }
     UI.random = false; clearTimeout(UI.opT);
@@ -550,8 +553,8 @@
     }
   }
   function fitScreen() { // phone: the unit screen takes all the height between the bars and the bottom menu
-    if (!PH()) return; const e = $('screen'), y = Math.round(e.getBoundingClientRect().top + scrollY); if (!e.offsetParent || y === UI.fitY && innerHeight === UI.fitH) return;
-    UI.fitY = y; UI.fitH = innerHeight; document.body.style.setProperty('--sch', (LS() ? Math.max(150, innerHeight - y) : Math.max(270, innerHeight - y - $('cbar').offsetHeight - 6)) + 'px'); if (e.querySelector('svg.sch')) applyZ();
+    if (!PH()) return; const dk = window.Screens && Screens.height ? Screens.height() : 0, e = $('screen'), y = Math.round(e.getBoundingClientRect().top + scrollY); if (!e.offsetParent || y === UI.fitY && innerHeight - dk === UI.fitH) return;
+    UI.fitY = y; UI.fitH = innerHeight - dk; document.body.style.setProperty('--sch', (LS() ? Math.max(150, innerHeight - y) : Math.max(dk ? 200 : 270, innerHeight - y - $('cbar').offsetHeight - 6 - dk)) + 'px'); if (e.querySelector('svg.sch')) applyZ();
   }
   { const m = document.createElement('button'); m.id = 'hdrBtn'; m.textContent = '☰'; m.setAttribute('aria-label', 'Show or hide the site menu'); m.onclick = () => { document.body.classList.toggle('hdr'); fitScreen(); }; $('clock').before(m); let shape = `${PH()}${LS()}`; addEventListener('resize', () => { fitScreen(); const k = `${PH()}${LS()}`; if (k === shape) return; shape = k; setTimeout(() => { UI.fitY = -1; fitScreen(); if (document.body.dataset.view === 'control' && UI.view !== '3d') renderScreen(); lsView(); }, 80); }); /* the phone was turned: draw the board for its new shape */ setInterval(fitScreen, 1000); addEventListener('hashchange', () => { document.body.classList.remove('hdr'); setTimeout(fitScreen, 60); }); }
   function renderScn() {
@@ -580,7 +583,7 @@
   function modal(html, kind) { $('toast').classList.remove('on'); UI.mk = kind || ''; $('modalBody').innerHTML = html; $('modal').classList.add('on'); const mb = $('modalBody'); mb.scrollTop = 0; mb.closest('.mbox, [role=dialog]')?.scrollTo?.(0, 0); if (!mb.hasAttribute('tabindex')) mb.setAttribute('tabindex', '-1'); mb.focus({ preventScroll: true }); }
   $('modal').addEventListener('click', e => {
     const b = e.target.closest('[data-m]'); if (!b && e.target !== $('modal')) return;
-    const m = b?.dataset.m || (UI.mk === 'brief' ? 'bd-go' : UI.mk === 'call' ? 'bd-back' : UI.mk === 'resume' ? 'resume' : undefined), bd = b?.dataset;
+    const m = b?.dataset.m || (UI.mk === 'brief' ? 'bd-go' : UI.mk === 'call' || UI.mk === 'screens' ? 'bd-back' : UI.mk === 'resume' ? 'resume' : undefined), bd = b?.dataset;
     if (m === 'bd-ans') { const r = UI.run, i = +bd.i, k = +bd.k, c = r && r.calls[i]; if (!c) return; const ok = Board.answer(r, i, k); if (ok == null) return; if (ok && r.fast > 1) { S().speed = r.fast; r.fast = 0; updSpeed(); } openDecision(i, ok ? `<b>Right.</b> ${esc(c.c.why)}` : `<b>Not this one.</b> ${esc(c.c.o[k][1])}`); UI.scnKey = null; renderScn(); return; }
     if (m === 'bd-back') { $('modal').classList.remove('on'); return; }
     if (m === 'bd-go' || m === 'resume') { $('modal').classList.remove('on'); if (UI.run) UI.run.done = false; S().paused = false; updSpeed(); renderScn(); return; }
@@ -597,7 +600,7 @@
     else if (m === 'list') { UI.run = null; renderScn(); location.hash = 'assignments'; }
     else { UI.run = null; renderScn(); S().paused = false; updSpeed(); }
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').classList.contains('on') && ($('pkl') || $('pedit') || $('psave'))) { $('modal').classList.remove('on'); return; } if (e.key === 'Escape' && $('modal').classList.contains('on')) { if (UI.mk === 'call' || UI.mk === 'switch') { $('modal').classList.remove('on'); return; } $('modal').classList.remove('on'); if (UI.mk === 'brief' || UI.mk === 'resume') { if (UI.run) UI.run.done = false; } else UI.run = null; renderScn(); S().paused = false; updSpeed(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && $('modal').classList.contains('on') && ($('pkl') || $('pedit') || $('psave'))) { $('modal').classList.remove('on'); return; } if (e.key === 'Escape' && $('modal').classList.contains('on')) { if (UI.mk === 'call' || UI.mk === 'switch' || UI.mk === 'screens') { $('modal').classList.remove('on'); return; } $('modal').classList.remove('on'); if (UI.mk === 'brief' || UI.mk === 'resume') { if (UI.run) UI.run.done = false; } else UI.run = null; renderScn(); S().paused = false; updSpeed(); } });
 
 
   // ---------- trends workspace ----------
@@ -626,30 +629,30 @@
     $('trFreeze').textContent = TR.frozen != null ? 'Back to live' : 'Freeze'; $('trFreeze').setAttribute('aria-pressed', TR.frozen != null);
     const total = TR.charts.reduce((a, c) => a + c.length, 0);
     if (!(UI.trTab < TR.charts.length)) UI.trTab = 0;
-    $('trCharts').innerHTML = (TR.charts.length > 1 ? `<div class="trtabs" role="tablist">${TR.charts.map((c, ci) => `<button role="tab" data-tct="${ci}" aria-selected="${ci === UI.trTab}">Chart ${ci + 1}<small>${c.length}</small></button>`).join('')}</div>` : '') + TR.charts.map((c, ci) => `<div class="panel tr-c${ci === UI.trTab ? ' on' : ''}" data-ci="${ci}"><h4><span>Chart ${ci + 1}<small>${c.length} pen${c.length === 1 ? '' : 's'}${ci === 0 ? ` · ${total} in all` : ''}</small></span><span style="display:flex;gap:6px"><button data-tlane="${ci}" aria-pressed="${laneOn(ci)}" title="One band per pen, each with its own scale">Lanes</button><button data-tdel="${ci}" aria-label="Remove chart ${ci + 1}">Remove</button></span></h4><canvas data-cv="${ci}"></canvas><div class="flegend"><span><b style="background:#4f9dff">O</b>operator</span><span><b style="background:#7fe0a8">F</b>field</span><span><b style="background:#c3cbd8">S</b>auto</span><span><b style="background:#f2a000">A</b>alarm</span><span><b style="background:#e0201b">T</b>trip</span><em>Tap a flag for details</em></div>
+    $('trCharts').innerHTML = (TR.charts.length > 1 ? `<div class="trtabs" role="tablist">${TR.charts.map((c, ci) => `<button role="tab" data-tct="${ci}" aria-selected="${ci === UI.trTab}">Chart ${ci + 1}<small>${c.length}</small></button>`).join('')}</div>` : '') + TR.charts.map((c, ci) => `<div class="panel tr-c${ci === UI.trTab ? ' on' : ''}" data-ci="${ci}"><h4><span>Chart ${ci + 1}<small>${c.length} pen${c.length === 1 ? '' : 's'}${ci === 0 ? ` · ${total} in all` : ''}</small></span><span style="display:flex;gap:6px"><button data-tlane="${ci}" aria-pressed="${laneOn(ci)}" title="One band per pen, each with its own scale">Lanes</button>${c.length ? `<button data-scr="pin" data-p="trend:${c.join(',')}" title="Keep this chart at the bottom of every page"><span>Pin</span></button><button class="ib onlymain" data-scr="win" data-p="chart:${c.join(',')}" title="Second screen" aria-label="Chart ${ci + 1} on a second screen"><svg viewBox="0 0 20 20" class="sic" aria-hidden="true"><path d="M2 3.5h11v8H2zM5.5 14.5h4M7.5 11.5v3M15 7.5h3v8.5H8.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></button>` : ''}<button data-tdel="${ci}" aria-label="Remove chart ${ci + 1}">Remove</button></span></h4><canvas data-cv="${ci}"></canvas><div class="flegend"><span><b style="background:#4f9dff">O</b>operator</span><span><b style="background:#7fe0a8">F</b>field</span><span><b style="background:#c3cbd8">S</b>auto</span><span><b style="background:#f2a000">A</b>alarm</span><span><b style="background:#e0201b">T</b>trip</span><em>Tap a flag for details</em></div>
       <div class="pchips">${c.map(id => { const t = S().tags[id], m = pm(id); return `<button class="pen${m.hide ? ' off' : ''}" data-pen="${id}" data-ci="${ci}" aria-label="Edit pen ${id}"><i style="background:${m.color}"></i><code><span class="st${TR.stars.includes(id) ? ' on' : ''}" data-star="${id}" role="button" aria-label="${TR.stars.includes(id) ? 'Unpin' : 'Pin'} ${id}">${TR.stars.includes(id) ? '★' : '☆'}</span>${id}</code><b data-tv="${id}">--</b><span>${esc(t.desc)}</span><small data-tmm="${id}">--</small></button>`; }).join('')}<button class="addpen" data-tadd="${ci}">+ Add pens</button></div></div>`).join('') || '<div class="empty">No charts yet. Press New chart to start.</div>';
-    updTrends(true);
+    updTrends(true); if (window.Screens && Screens.marks) Screens.marks();
   }
   function laneOn(ci) { if (TR.lanes && TR.lanes[ci] != null) return TR.lanes[ci]; const ids = (TR.charts[ci] || []).filter(id => !pm(id).hide && S().tags[id]); return new Set(ids.map(id => S().tags[id].eu)).size > 2 || PH() && ids.length > 3; } // many pens on a small screen: one band each
-  function trDraw(cv, ids) {
-    const lanes = laneOn(+cv.dataset.cv), vis = ids.filter(id => !pm(id).hide), NL = Math.max(1, vis.length);
-    { const want = lanes ? Math.max(260, 50 + NL * (PH() ? 64 : 66)) : 0; const cur = cv.style.height ? parseInt(cv.style.height) : 0; if (want && cur !== want) cv.style.height = want + 'px'; else if (!want && cur) cv.style.height = ''; }
+  function trDraw(cv, ids, opt) { // opt: a pinned chart, live, with its own window and height
+    const fz = opt ? null : TR.frozen, cur = opt ? opt.cur : TR.cursor, lanes = opt ? opt.lanes : laneOn(+cv.dataset.cv), vis = ids.filter(id => !pm(id).hide), NL = Math.max(1, vis.length);
+    if (!opt) { const want = lanes ? Math.max(260, 50 + NL * (PH() ? 64 : 66)) : 0; const was = cv.style.height ? parseInt(cv.style.height) : 0; if (want && was !== want) cv.style.height = want + 'px'; else if (!want && was) cv.style.height = ''; }
     const W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
     const dpr = Math.min(2, devicePixelRatio); if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = W * dpr; cv.height = H * dpr; }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.fillStyle = '#0a111e'; x.fillRect(0, 0, W, H);
-    const L = 56, Rr = 52, T = 10, B = 40, w = W - L - Rr, h = H - T - B, n = TR.win, end = TR.frozen ?? S().hi, tEnd = TR.frozen != null ? TR.frozenT : S().t;
+    const L = 56, Rr = 52, T = 10, B = 40, w = W - L - Rr, h = H - T - B, n = opt ? opt.win : TR.win, end = fz ?? S().hi, tEnd = fz != null ? TR.frozenT : S().t;
     x.strokeStyle = 'rgba(140,160,190,.22)'; x.lineWidth = 1; x.font = '11px IBM Plex Mono, monospace';
     for (let i = 0; i <= 4; i++) { const y = T + h * i / 4; x.beginPath(); x.moveTo(L, y); x.lineTo(L + w, y); x.stroke(); }
     x.fillStyle = '#9fb0c8';
-    timeAxis(x, L, w, T, h, H, n, W < 560 ? 3 : 6, TR.frozen != null ? 'freeze' : 'now');
-    const ci = TR.cursor != null && TR.cursorCv === cv ? Math.round(PL.clamp((TR.cursor * W - L) / w, 0, 1) * (n - 1)) : TR.cursor != null ? Math.round(PL.clamp((TR.cursor * W - L) / w, 0, 1) * (n - 1)) : null;
+    timeAxis(x, L, w, T, h, H, n, W < 560 ? 3 : 6, fz != null ? 'freeze' : 'now');
+    const ci = cur != null ? Math.round(PL.clamp((cur * W - L) / w, 0, 1) * (n - 1)) : null;
     let axis = 0, axis2 = false;
     for (const id of ids) {
       const t = S().tags[id], m = pm(id);
       const ys = PL.series(t.h, n, end);
       const vals = ys.filter(v => !isNaN(v));
-      m._s = vals.length ? [Math.min(...vals), Math.max(...vals)] : null; m._c = ci != null ? ys[ci] : TR.frozen != null ? vals[vals.length - 1] : t.v;
+      m._s = vals.length ? [Math.min(...vals), Math.max(...vals)] : null; m._c = ci != null ? ys[ci] : fz != null ? vals[vals.length - 1] : t.v;
       if (m.hide) continue;
       let lo = m.lo, hi = m.hi;
       if (m.auto && m._s) { lo = m._s[0]; hi = m._s[1]; const ms = (t.hi - t.lo) * (lanes ? 0.015 : 0.06); if (hi - lo < ms) { const c = (hi + lo) / 2; lo = c - ms / 2; hi = c + ms / 2; } const pad = (hi - lo) * 0.12; lo -= pad; hi += pad; }
@@ -666,12 +669,12 @@
       if (c) line(PL.series(c.sph, n, end), [6, 5], 1.2);
       line(ys, [], 2);
       if (lanes) { x.font = '600 11.5px IBM Plex Mono, monospace'; x.textAlign = 'left'; const lb = id + ' ' + (t.eu || ''), tw = x.measureText(lb).width; x.fillStyle = 'rgba(10,18,36,.88)'; x.fillRect(L + 4, bT, tw + 8, 15); x.fillStyle = m.color; x.fillText(lb, L + 8, bT + 11.5); x.font = '11px IBM Plex Mono, monospace'; }
-      { let lv = NaN; for (let k = ys.length - 1; k >= 0 && isNaN(lv); k--) lv = ys[k]; if (!isNaN(lv)) { const py = PL.clamp(sc(lv), bT + 6, bT + bH - 2), txt = (TR.frozen == null && ci == null ? t.v : lv).toFixed(t.dec); x.font = '600 10px IBM Plex Mono, monospace'; const tw = x.measureText(txt).width; const tx = lanes ? L + w + 3 : L + w - tw - 9; x.fillStyle = m.color; x.fillRect(tx, py - 7, tw + 6, 13); x.fillStyle = '#0a111e'; x.textAlign = 'left'; x.fillText(txt, tx + 3, py + 3); x.font = '11px IBM Plex Mono, monospace'; } }
+      { let lv = NaN; for (let k = ys.length - 1; k >= 0 && isNaN(lv); k--) lv = ys[k]; if (!isNaN(lv)) { const py = PL.clamp(sc(lv), bT + 6, bT + bH - 2), txt = (fz == null && ci == null ? t.v : lv).toFixed(t.dec); x.font = '600 10px IBM Plex Mono, monospace'; const tw = x.measureText(txt).width; const tx = lanes ? L + w + 3 : L + w - tw - 9; x.fillStyle = m.color; x.fillRect(tx, py - 7, tw + 6, 13); x.fillStyle = '#0a111e'; x.textAlign = 'left'; x.fillText(txt, tx + 3, py + 3); x.font = '11px IBM Plex Mono, monospace'; } }
     }
     trFlags(x, L, w, T, h, n, tEnd, cv);
     if (ci != null) { const xx = L + w * ci / (n - 1); x.strokeStyle = '#dbe4f2'; x.beginPath(); x.moveTo(xx, T); x.lineTo(xx, T + h); x.stroke(); x.fillStyle = '#dbe4f2'; x.textAlign = 'left'; x.fillText(PL.clock(Math.max(0, tEnd - n + 1 + ci)), Math.min(xx + 4, W - 70), T + 12); }
     if (TR._ax) { x.font = '600 10.5px IBM Plex Mono, monospace'; const [la, ra] = TR._ax; const lab = (txt, col, al, px) => { x.textAlign = al; const tw = x.measureText(txt).width; x.fillStyle = 'rgba(10,18,36,.78)'; x.fillRect(al === 'left' ? px - 3 : px - tw - 3, T + 3, tw + 6, 14); x.fillStyle = col; x.fillText(txt, px, T + 14); }; if (la) lab('◂ ' + la[0] + ' scale', la[1], 'left', L + 6); if (ra) lab(ra[0] + ' scale ▸', ra[1], 'right', L + w - 6); TR._ax = null; x.font = '11px IBM Plex Mono, monospace'; }
-    if (TR.frozen != null) { x.fillStyle = '#ff8a3d'; x.textAlign = 'right'; x.fillText('FROZEN', W - 14, T + 30); }
+    if (fz != null) { x.fillStyle = '#ff8a3d'; x.textAlign = 'right'; x.fillText('FROZEN', W - 14, T + 30); }
   }
   function trFlags(x, L, w, T, h, n, tEnd, cv) {
     const ev = []; for (const tr of S().trips) ev.push({ t: tr.t, c: '#e0201b', k: 'T', txt: 'Trip: ' + tr.desc }); for (const a of Object.values(S().alarms)) ev.push({ t: a.t, c: '#f2a000', k: 'A', txt: 'Alarm: ' + a.desc }); for (const g of S().log) if (g.kind === 'op' || g.kind === 'radio' || g.kind === 'sys') ev.push({ t: g.t, c: g.kind === 'op' ? '#4f9dff' : g.kind === 'sys' ? '#c3cbd8' : '#7fe0a8', k: g.kind === 'op' ? 'O' : g.kind === 'sys' ? 'S' : 'F', txt: g.text });
@@ -859,7 +862,7 @@
   }
 
   // ---------- platform hooks (engine/net.js, platform.js, editor.js, crew.js, analytics.js) ----------
-  window.APP = { startScn, freePlay, store, toast, modal, esc, renderAssign, setUnit, beep, get run() { return UI.run; }, endRun() { UI.run = null; renderScn(); }, refresh() { logN = -1; almDirty = true; UI.sel = null; updSpeed(); renderTabs(); setUnit(UI.unit); renderFP(true); renderAlarms(); renderScn(); }, almDirty() { almDirty = true; }, closeModal() { $('modal').classList.remove('on'); } };
+  window.APP = { updSpeed, unitSvg, updScreen, fitBox, almState, fmtv, pm, trendChart: trDraw, get trends() { return TR; }, get unit() { return UI.unit; }, get view() { return UI.view; }, setView(v) { UI.view = v; store.set('view', v); if ($('v-control').classList.contains('on')) renderScreen(); }, select, renderTrends, startScn, freePlay, store, toast, modal, esc, renderAssign, setUnit, beep, get run() { return UI.run; }, endRun() { UI.run = null; renderScn(); }, refresh() { logN = -1; almDirty = true; UI.sel = null; updSpeed(); renderTabs(); setUnit(UI.unit); renderFP(true); renderAlarms(); renderScn(); }, almDirty() { almDirty = true; }, closeModal() { $('modal').classList.remove('on'); } };
 
   // ---------- boot ----------
   renderHome(); renderTabs(); setUnit(UI.unit); renderFP(true); renderCrew(); renderAlarms(); renderScn();
