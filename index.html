@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Arena</title>
 <meta name="claude:search" content="Operator Arena is a browser-based process operator simulator with several maps: Portline, a harbour with seven connected plants, and Kestrel Bay LNG, a liquefied natural gas export plant. Live 3D sites, DCS faceplates, trends, alarms, scored assignments, a 3D equipment library and an Instrument Shop for hands-on transmitter, calibration, loop check, control valve and troubleshooting practice.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
 :root{--bg:#070c16;--bg2:#0d1526;--card:#111b2f;--line:#22304d;--ink:#e8eef8;--mute:#93a3bd;--org:#ff6a13;--lng:#5fc4ef;--mono:'IBM Plex Mono',ui-monospace,monospace;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.wrap{max-width:1260px;margin:0 auto;padding:0 22px}
 header{position:sticky;top:0;z-index:5;background:rgba(7,12,22,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:62px;gap:14px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:850;font-size:21px;font-stretch:88%;text-decoration:none;letter-spacing:.01em}
@@ -19,16 +19,10 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;min-h
 header nav{display:flex;gap:6px}
 header nav a{text-decoration:none;color:var(--mute);font-size:14px;padding:8px 12px;border-radius:8px}
 header nav a:hover{color:#fff;background:#ffffff10}
-.hero{position:relative;overflow:hidden;padding:70px 0 40px}
-.hero:before{content:"";position:absolute;inset:-40% -10% auto -10%;height:120%;background:radial-gradient(60% 50% at 25% 40%,#ff6a1322,transparent 70%),radial-gradient(50% 45% at 80% 30%,#5fc4ef22,transparent 70%);pointer-events:none}
-.hero .wrap{position:relative}
-.kick{font:600 12px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
 h1{font-size:clamp(36px,6.4vw,72px);line-height:1.02;font-stretch:82%;font-weight:850;margin:14px 0 16px;max-width:15ch}
 h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,var(--lng));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{color:#c3cfe2;font-size:clamp(16px,2vw,19px);max-width:44em;margin:0}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.chips span{font:12px var(--mono);color:#c9d6ea;border:1px solid var(--line);background:#0d1526;padding:6px 10px;border-radius:999px}
-.maps{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:18px 0 54px}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding-block:26px 54px}
 .map{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
 .map.shop{grid-column:1/-1;flex-direction:row;scroll-margin-top:80px}.map.shop .pic{flex:0 0 46%;aspect-ratio:auto;min-height:380px;border-bottom:0;border-right:1px solid var(--line);cursor:pointer}.map.shop .pic img{object-fit:cover}
 .map:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 18px 50px -20px var(--c)}
@@ -59,47 +53,86 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--org),#ffb36b 45%,
 .go .lvl{font:12px var(--mono);color:var(--mute)}
 .band{padding:54px 0;border-top:1px solid var(--line)}
 .band.alt{background:var(--bg2)}
-.band h3{font-size:clamp(26px,3.6vw,38px);font-stretch:85%;margin:0 0 10px;line-height:1.1}
-.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px}
-.feat div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.feat b{display:block;font-size:17px;margin:8px 0 6px}
-.feat p{margin:0;color:var(--mute);font-size:14.5px}
-.feat svg{width:34px;height:34px}
-.cmp{width:100%;border-collapse:collapse;margin-top:22px;font-size:15px}
-.cmp th,.cmp td{text-align:left;padding:12px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-.cmp th{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.cmp td:first-child{color:var(--mute);width:22%}
-.cmp .p{color:#ffb36b}.cmp .l{color:#9fdcf7}
-.career{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-top:22px}
-.career > div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.career .big{font:700 46px/1 var(--mono);color:#fff}
-.career small{color:var(--mute)}
 .bar{height:8px;border-radius:9px;background:#0b1424;border:1px solid var(--line);overflow:hidden;margin:10px 0 6px}
 .bar i{display:block;height:100%;background:var(--c)}
 footer{border-top:1px solid var(--line);padding:30px 0 40px;color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-@media (max-width:900px){.map.shop{grid-column:auto;flex-direction:column}.map.shop .pic{flex:none;min-height:0;aspect-ratio:3/2;border-right:0;border-bottom:1px solid var(--line)}.maps{grid-template-columns:1fr}.feat{grid-template-columns:1fr 1fr}.career{grid-template-columns:1fr}}
-@media (max-width:560px){.wrap{padding:0 16px}.hero{padding:40px 0 24px}header nav a:not(.cta){display:none}.feat{grid-template-columns:1fr}.stats b{font-size:17px}.map h2{font-size:26px}.map .body{padding:16px}.cmp{font-size:13.5px}.cmp th,.cmp td{padding:10px 6px}.cmp td:first-child{width:28%}.go .lvl{font-size:11px}.go .btn{padding:11px 14px;font-size:15px}}
+@media (max-width:900px){.map.shop{grid-column:auto;flex-direction:column}.map.shop .pic{flex:none;min-height:0;aspect-ratio:3/2;border-right:0;border-bottom:1px solid var(--line)}.maps{grid-template-columns:1fr}}
+@media (max-width:560px){.wrap{padding:0 16px}header .wrap{min-height:54px}header nav a:not(.cta){display:none}.stats b{font-size:17px}.map h2{font-size:26px}.map .body{padding:16px}.go .lvl{font-size:11px}.go .btn{padding:11px 14px;font-size:15px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;font-weight:750;background:var(--c,var(--org));color:#06101c;padding:13px 22px;border-radius:10px;font-size:17px;text-decoration:none;white-space:nowrap;transition:filter .15s,transform .15s}a.btn:hover{filter:brightness(1.1)}a.btn:active{transform:translateY(1px)}
+.dots{display:inline-flex;width:28px;height:8px;margin-right:8px;background:radial-gradient(circle at 4px 4px,var(--c) 3.6px,transparent 4px) 0 0/10px 8px repeat-x;position:relative;vertical-align:middle}.dots.d1{width:28px;-webkit-mask:linear-gradient(90deg,#000 9px,#0004 9px);mask:linear-gradient(90deg,#000 9px,#0004 9px)}.dots.d2{-webkit-mask:linear-gradient(90deg,#000 19px,#0004 19px);mask:linear-gradient(90deg,#000 19px,#0004 19px)}
+.hero{position:relative;overflow:hidden;padding:0;isolation:isolate}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(52% 62% at 70% 46%,color-mix(in srgb,var(--c) 26%,#17304f) 0,transparent 72%),linear-gradient(180deg,#0a1220,#070c16);transition:background .6s}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"txt view" "sel view" "pick pick";column-gap:10px;position:relative}
+.htxt{grid-area:txt;align-self:end;padding:44px 0 26px;position:relative;z-index:2}.hero h1{margin:0 0 16px;max-width:none;white-space:nowrap;font-size:clamp(38px,5.1vw,66px)}
+.hero h1 em{display:block;background:linear-gradient(90deg,var(--org),#ffb36b 55%,#ffd9b0);-webkit-background-clip:text;background-clip:text}
+.hero .lead{max-width:31em;font-size:18px}
+.hview{grid-area:view;position:relative;min-height:560px;margin:0 -40px 0 -90px}
+.hview .pic{position:absolute;inset:0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hview .pic:active{cursor:grabbing}
+.hview .pic img,.hview .pic canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hview .pic img{object-fit:contain;-webkit-mask:radial-gradient(closest-side,#000 62%,transparent 98%);mask:radial-gradient(closest-side,#000 62%,transparent 98%);transition:opacity .4s}
+.hview .pic canvas{opacity:0;transition:opacity .35s}.hview .pic.on canvas{opacity:1}.hview .pic.on img{opacity:0}
+.hview .turn{position:absolute;right:52px;bottom:18px;font:600 11px/1 var(--mono);color:#dfe8f6;background:rgba(7,12,22,.6);border:1px solid #ffffff22;padding:7px 10px;border-radius:999px;pointer-events:none;transition:opacity .4s;opacity:0}.hview .pic.on .turn{opacity:1}.hview .pic.used .turn{opacity:0}
+.hsel{grid-area:sel;align-self:start;position:relative;z-index:2;border-left:3px solid var(--c);padding:2px 0 2px 18px;margin-bottom:26px;transition:border-color .4s;min-height:176px}
+.hsel small{font:600 13px/1.4 var(--mono);color:var(--c)}.hsel h2{margin:2px 0 6px;font-size:32px;line-height:1.05;font-stretch:85%;font-weight:850}.hsel p{margin:0 0 16px;color:#c3cfe2;max-width:30em;min-height:3.1em}
+.hsel.in>*{animation:hin .45s both cubic-bezier(.2,.7,.2,1)}.hsel.in>:nth-child(2){animation-delay:.04s}.hsel.in>:nth-child(3){animation-delay:.08s}.hsel.in>:nth-child(4){animation-delay:.12s}@keyframes hin{from{opacity:0;transform:translateY(8px)}}
+.hgo{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.diff{font:600 13px var(--mono);color:#c9d6ea}
+.hpick{grid-area:pick;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:0 0 28px;position:relative;z-index:2}
+.hpick button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;border:1px solid var(--line);background:rgba(13,21,38,.78);font-weight:700;font-size:15.5px;line-height:1.15;transition:border-color .2s,background .2s}
+.hpick img{width:66px;height:46px;object-fit:cover;border-radius:7px;flex:none;opacity:.72;transition:opacity .2s}.hpick button:hover{border-color:#4a5f88}.hpick button:hover img,.hpick [aria-selected=true] img{opacity:1}
+.hpick [aria-selected=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,#0d1526);box-shadow:inset 0 -3px 0 var(--c)}
+:focus-visible{outline:3px solid #9fdcf7;outline-offset:2px}
+.facts{border-block:1px solid var(--line);background:var(--bg2)}.facts .wrap{display:flex;justify-content:space-between;gap:12px 28px;flex-wrap:wrap;padding-block:18px}.facts div div{color:var(--mute);font-size:15px;display:flex;align-items:baseline;gap:8px}.facts b{font:600 24px/1 var(--mono);color:#fff}
+.mhead{padding-top:58px}.mhead h3,.band h3{font-size:clamp(28px,3.8vw,42px);font-stretch:85%;font-weight:850;margin:0 0 8px;line-height:1.08}
+.show{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:26px;margin-top:28px;align-items:start}
+.stabs{display:grid;gap:8px}.stabs button{all:unset;box-sizing:border-box;cursor:pointer;padding:14px 16px;border-radius:12px;border:1px solid transparent;border-left:3px solid var(--line);transition:background .2s}.stabs button:hover{background:#ffffff08}.stabs b{display:block;font-size:18px;color:#c3cfe2}.stabs span{display:none;color:#c3cfe2;font-size:15px;margin-top:4px}
+.stabs [aria-selected=true]{background:var(--card);border-color:var(--line);border-left-color:var(--org)}.stabs [aria-selected=true] b{color:#fff}.stabs [aria-selected=true] span{display:block}
+.sfigs figure{margin:0;border:1px solid #2c3d60;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px -30px #000;background:#0b1424;aspect-ratio:16/10}.sfigs img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.career{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:22px;margin-top:26px}.career>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.ctot{text-align:center;position:relative}.ctot svg{width:190px;height:190px;display:block;margin:2px auto 0;transform:rotate(-90deg)}.ctot circle{fill:none;stroke:#0b1424;stroke-width:9}.ctot #cRing{stroke:var(--org);stroke-linecap:round}.ctot #cRing[stroke-dasharray^="0 "]{display:none}.ctot .big{position:absolute;left:0;right:0;top:94px;font:600 32px/1 var(--mono);color:#fff}.ctot small{position:absolute;left:50%;top:132px;width:104px;margin-left:-52px;font-size:12px;line-height:1.25;color:var(--mute)}.ctot p{color:#c3cfe2;margin:14px 0 16px}
+.career .clist{padding:6px 0}.crow{display:grid;grid-template-columns:72px minmax(0,1.5fr) minmax(0,1fr) 44px;gap:16px;align-items:center;padding:9px 20px;text-decoration:none;border-top:1px solid #1b2843}.crow:first-child{border-top:0}.crow:hover{background:#ffffff08}.crow img{width:72px;height:48px;object-fit:cover;border-radius:7px}.crow b{display:block;font-size:16.5px;line-height:1.2}.crow small{color:var(--mute);font-size:13.5px}.crow .bar{margin:0;display:block}.crow .cs{font:600 20px var(--mono);text-align:right;color:#fff}
+@media (max-width:900px){
+.hero .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"txt" "view" "pick" "sel"}.htxt{padding:14px 0 0}.hero h1{font-size:clamp(35px,10.2vw,58px);margin:0;max-width:none}.hero .lead{display:none}
+.hview{min-height:0;height:min(66vw,37vh);margin:0 -16px}.hview .pic{left:0;right:0}.hview .turn{right:14px;bottom:2px}
+.hpick{display:flex;overflow-x:auto;margin:4px -16px 0;padding:4px 16px 14px;scrollbar-width:none;scroll-snap-type:x proximity}.hpick::-webkit-scrollbar{display:none}.hpick button{flex:0 0 auto;padding:6px 12px 6px 6px;min-height:52px;font-size:14.5px;gap:9px;scroll-snap-align:center}.hpick img{width:52px;height:38px}
+.hsel{margin-bottom:26px;min-height:0;padding-left:14px}.hsel h2{font-size:27px}.hsel p{min-height:3.1em;margin-bottom:12px;font-size:15.5px}
+.show,.career{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){
+.facts .wrap{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 10px}.facts div div{flex-direction:column;gap:3px;font-size:13px}.facts b{font-size:21px}.facts div div:nth-child(5){display:none}.facts .wrap{grid-template-columns:repeat(4,1fr)}
+.mhead{padding-top:38px}.map .body{gap:10px}.map p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.map .units{display:none}.map .stats{display:flex;gap:0;border-block:1px solid var(--line);padding:8px 0}.map .stats div{all:unset;flex:1;display:flex;flex-direction:column;align-items:center}.map .stats div:nth-child(4){display:flex}.map .go .btn{flex:1;text-align:center}.map .go .lvl{display:none}
+.band{padding:40px 0}.show{gap:14px;margin-top:18px}.stabs{display:flex;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}.stabs button{flex:0 0 auto;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:999px}.stabs [aria-selected=true]{border-color:var(--org);border-left-color:var(--org)}.stabs b{font-size:15px;white-space:nowrap}.stabs span,.stabs [aria-selected=true] span{display:none}.sfigs figure{aspect-ratio:390/560}
+.crow{grid-template-columns:54px minmax(0,1fr) 40px;gap:12px;padding:9px 14px}.crow img{width:54px;height:38px}.crow .bar{display:none}
+}
 header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#top" aria-label="Operator Arena home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#111b2f" stroke="#2a3a5c"/><rect x="7" y="14" width="5" height="12" rx="1" fill="#fff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff6a13"/><rect x="20" y="11" width="5" height="15" rx="1" fill="#5fc4ef"/></svg>Operator Arena</a>
-  <nav><a href="#maps">Maps</a><a href="#shop">Instrument Shop</a><a href="#how">How it works</a><a href="#career">Your career</a><a class="cta" href="#maps">Play</a></nav>
+  <nav><a href="#maps">Maps</a><a href="#shop">Instrument Shop</a><a href="#how">How it works</a><a href="#career">Your career</a><a class="cta" id="play" href="portline/index.html">Play</a></nav>
 </div></header>
 
 <main id="top">
-<section class="hero"><div class="wrap">
-  <div class="kick">Process operator simulator · in your browser</div>
-  <h1>Pick a plant. <em>Take the board.</em></h1>
-  <p class="lead">Operator Arena puts you in the control room of a full industrial site. Each map is its own plant with its own units, live 3D model, DCS screens, trends, alarms, assignments and equipment library. Start on the harbour, then take on LNG, ammonia, ethylene oxide, green hydrogen and an offshore drilling platform. When a reading lies, take it to the Instrument Shop and find out why.</p>
-  <div class="chips"><span>6 maps</span><span>42 process units</span><span>121 scored assignments</span><span>160+ library entries</span><span>3D models you can take apart</span><span>Hands-on instrument shop</span><span>Leaderboards and certificates</span><span>Scenario editor</span></div>
+<section class="hero" id="hero" style="--c:#ff8a3d"><div class="wrap">
+  <div class="htxt">
+    <h1>Pick a plant. <em>Take the board.</em></h1>
+    <p class="lead">A process operator simulator that runs in your browser. Six plants, real control screens, and faults that spread if you miss them.</p>
+  </div>
+  <div class="hview" data-map="portline"><div class="pic" id="heroPic"><img src="assets/portline.jpg" alt="" draggable="false"></div></div>
+  <div class="hsel" aria-live="polite">
+    <small id="hCat">Oil, refining and utilities</small>
+    <h2 id="hName">Portline</h2>
+    <p id="hLine">Seven plants round one harbour. Upset one and you feel it in all the others.</p>
+    <div class="hgo"><a class="btn" id="hGo" href="portline/index.html">Enter Portline</a><span class="diff" id="hDiff"></span></div>
+  </div>
+  <div class="hpick" role="tablist" aria-label="Choose a plant"><button type="button" role="tab" data-pick="portline" style="--c:#ff8a3d" aria-selected="true"><img src="assets/portline.jpg" alt="" width="96" height="64" draggable="false"><span>Portline</span></button><button type="button" role="tab" data-pick="lng" style="--c:#5fc4ef" aria-selected="false"><img src="assets/lng.jpg" alt="" width="96" height="64" draggable="false"><span>Kestrel Bay</span></button><button type="button" role="tab" data-pick="nh3" style="--c:#e0763a" aria-selected="false"><img src="assets/nh3.jpg" alt="" width="96" height="64" draggable="false"><span>Northgate</span></button><button type="button" role="tab" data-pick="chem" style="--c:#d9a13a" aria-selected="false"><img src="assets/chem.jpg" alt="" width="96" height="64" draggable="false"><span>Halden</span></button><button type="button" role="tab" data-pick="h2" style="--c:#43c29a" aria-selected="false"><img src="assets/h2.jpg" alt="" width="96" height="64" draggable="false"><span>Saltmarsh</span></button><button type="button" role="tab" data-pick="off" style="--c:#4fa3d9" aria-selected="false"><img src="assets/off.jpg" alt="" width="96" height="64" draggable="false"><span>Skerry Deep</span></button></div>
 </div></section>
+<div class="facts"><div class="wrap"><div><b>6</b>plants</div><div><b>42</b>process units</div><div><b>121</b>scored assignments</div><div><b>160+</b>library entries</div><div><b>16</b>instrument jobs</div></div></div>
 
-<section id="maps"><div class="wrap maps">
+<section id="maps"><div class="wrap mhead"><h3>Six plants, each its own site</h3><p class="lead">Every one has its own units, its own way of going wrong and its own set of assignments.</p></div><div class="wrap maps">
   <a class="map" href="portline/index.html" style="--c:#ff8a3d" data-map="portline">
-    <div class="pic"><img src="assets/portline.jpg" alt="" draggable="false"><span class="tag">Map 1 · Harbour</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/portline.jpg" alt="" draggable="false"><span class="tag"><i class="dots d1"></i>Start here</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Oil, refining and utilities</small>Portline</h2>
       <p>A busy harbour with seven connected plants. Crude comes off the tanker, is distilled, the sour water and off-gas are treated, the boiler makes steam and power for everyone, and every drop of water leaves through treatment.</p>
@@ -109,7 +142,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="lng/index.html" style="--c:#5fc4ef" data-map="lng">
-    <div class="pic"><img src="assets/lng.jpg" alt="" draggable="false"><span class="tag">Map 2 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/lng.jpg" alt="" draggable="false"><span class="tag"><i class="dots d2"></i>Medium</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Liquefied natural gas export</small>Kestrel Bay LNG</h2>
       <p>Pipeline gas in, LNG carriers out. Clean and dry the gas, cool it to -162 °C in the main cryogenic exchanger, keep the refrigerant compressors out of surge, manage boil-off in the tanks and load a 174 000 m³ carrier on time.</p>
@@ -119,7 +152,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="nh3/index.html" style="--c:#e0763a" data-map="nh3">
-    <div class="pic"><img src="assets/nh3.jpg" alt="" draggable="false"><span class="tag">Map 3 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/nh3.jpg" alt="" draggable="false"><span class="tag"><i class="dots d2"></i>Medium</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Ammonia from natural gas</small>Northgate Ammonia</h2>
       <p>Make 1,500 tonnes of ammonia a day. Reform methane with steam at 800 °C, add air for nitrogen, strip out the CO₂, compress to 150 bar and push the synthesis loop to equilibrium, then load a refrigerated gas carrier.</p>
@@ -129,7 +162,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="chem/index.html" style="--c:#d9a13a" data-map="chem">
-    <div class="pic"><img src="assets/chem.jpg" alt="" draggable="false"><span class="tag">Map 4 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/chem.jpg" alt="" draggable="false"><span class="tag"><i class="dots d3"></i>Hard</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Ethylene oxide and glycol</small>Halden Chemicals</h2>
       <p>Mix pure oxygen into ethylene one step from the flammable limit, hold a boiling-water reactor away from runaway, remove CO₂, wash out the EO and turn it into polyester-grade glycol under vacuum.</p>
@@ -139,7 +172,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="h2/index.html" style="--c:#43c29a" data-map="h2">
-    <div class="pic"><img src="assets/h2.jpg" alt="" draggable="false"><span class="tag">Map 5 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/h2.jpg" alt="" draggable="false"><span class="tag"><i class="dots d2"></i>Medium</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Green hydrogen from wind and sun</small>Saltmarsh Hydrogen Hub</h2>
       <p>Follow the wind and the sun with 200 MW of PEM and alkaline electrolysers, keep hydrogen out of the oxygen, purify, compress and store the gas, fill tube trailers and help the grid when frequency drops.</p>
@@ -149,7 +182,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map" href="off/index.html" style="--c:#4fa3d9" data-map="off">
-    <div class="pic"><img src="assets/off.jpg" alt="" draggable="false"><span class="tag">Map 6 · New</span><span class="best" hidden></span></div>
+    <div class="pic"><img src="assets/off.jpg" alt="" draggable="false"><span class="tag"><i class="dots d3"></i>Hard</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Offshore drilling and production</small>Skerry Deep Alpha</h2>
       <p>A platform in 140 m of water, 200 km from shore. Drill a new well with the top drive and mud pumps, catch a gas kick in the pits, shut in the blowout preventer and kill the well through the choke while six producing wells, the separator, the compressor and the export pumps keep running.</p>
@@ -159,7 +192,7 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     </div>
   </a>
   <a class="map shop" id="shop" href="inst/index.html" style="--c:#f2c200">
-    <div class="pic" id="shopPic"><img src="assets/inst.jpg" alt="" draggable="false"><span class="tag">Instrument Shop · New</span><span class="best" hidden></span></div>
+    <div class="pic" id="shopPic"><img src="assets/inst.jpg" alt="" draggable="false"><span class="tag">Instrument Shop</span><span class="best" hidden></span></div>
     <div class="body">
       <h2><small>Transmitters, calibration, loops and valves</small>The Instrument Shop</h2>
       <p>The other half of the trade. Range a level transmitter, run a nine-point calibration on a 3D bench, stroke a control valve that hunts, and chase a dead 4-20 mA loop with a multimeter. Open any transmitter on any map and you can take it to the bench while the plant waits.</p>
@@ -171,35 +204,17 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
 </div></section>
 
 <section class="band alt" id="how"><div class="wrap">
-  <h3>The same control room on every map</h3>
-  <p class="lead">Learn the controls once. Every map uses the same screens, so what you learn on the harbour carries straight over to every other plant.</p>
-  <div class="feat">
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#ffb36b" stroke-width="2"><rect x="3" y="6" width="28" height="19" rx="2"/><path d="M8 19l5-6 5 4 7-8"/><path d="M12 30h10"/></svg><b>DCS screens and faceplates</b><p>Grey-when-normal schematics. Change setpoints, switch MAN, AUTO and CASCADE, tune loops, start standby pumps, reset trips.</p></div>
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#9fdcf7" stroke-width="2"><path d="M4 26l7-9 6 5 6-11 7 6"/><path d="M4 30h26"/></svg><b>Trend workspace</b><p>A dozen charts and as many pens as you like, with pinned key values, alarms and trips on the same page.</p></div>
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#ffb36b" stroke-width="2"><path d="M17 3l12 7v14l-12 7-12-7V10z"/><path d="M17 3v28M5 10l12 7 12-7"/></svg><b>Live 3D site</b><p>Orbit the whole plant, tap equipment to open its faceplate, and watch flows, flames and ships move with the process.</p></div>
-    <div><svg viewBox="0 0 34 34" fill="none" stroke="#9fdcf7" stroke-width="2"><circle cx="17" cy="17" r="13"/><path d="M11 17l4 4 8-9"/></svg><b>Scored assignments</b><p>Guided start-ups, then faults you have to find yourself. Every shift ends with a debrief and feeds your operator profile.</p></div>
-  </div>
-  <table class="cmp" aria-label="Map comparison">
-    <tr><th></th><th>Portline</th><th>Kestrel Bay LNG</th></tr>
-    <tr><td>What you make</td><td class="p">Refined crude, steam, power, clean water</td><td class="l">LNG at -162 °C, loaded onto carriers</td></tr>
-    <tr><td>Hardest thing</td><td class="p">Keeping seven plants in balance when one upsets</td><td class="l">Keeping the cold box cold while the gas turbines, tanks and ship all move</td></tr>
-    <tr><td>Signature emergency</td><td class="p">Boiler trip with the whole site on steam</td><td class="l">Refrigerant compressor trip and a warm LNG rundown</td></tr>
-    <tr><td>Library highlights</td><td class="p">Fired heater, boiler, vacuum column, clarifier</td><td class="l">Spiral-wound exchanger, full-containment tank, Moss carrier, loading arm</td></tr>
-  </table>
+  <h3>One control room, every plant</h3>
+  <p class="lead">Learn the screens once. They work the same way on all six sites.</p>
+  <div class="show"><div class="stabs" role="tablist" aria-label="What is inside"><button type="button" role="tab" aria-selected="true" data-show="board"><b>The board</b><span>Grey when normal, colour when it matters. Change setpoints, switch loops to manual, start the standby pump, reset the trip.</span></button><button type="button" role="tab" aria-selected="false" data-show="trends"><b>Trends</b><span>Put any reading on a chart, with alarms, trips and your own moves marked on the time line.</span></button><button type="button" role="tab" aria-selected="false" data-show="site"><b>The live 3D site</b><span>Turn the whole plant, tap a vessel and its faceplate opens. Flames, ships and flares follow the process.</span></button><button type="button" role="tab" aria-selected="false" data-show="run"><b>Scored assignments</b><span>Something goes wrong and you decide what to do first. The debrief shows where the points went.</span></button><button type="button" role="tab" aria-selected="false" data-show="library"><b>Equipment library</b><span>Take a compressor or a column apart, cut it open and watch it run.</span></button></div><div class="sfigs"><figure data-fig="board"><picture><source media="(max-width:700px)" srcset="assets/show/board-p.jpg"><img src="assets/show/board.jpg" alt="The board in Operator Arena" loading="lazy"></picture></figure><figure data-fig="trends" hidden><picture><source media="(max-width:700px)" srcset="assets/show/trends-p.jpg"><img src="assets/show/trends.jpg" alt="Trends in Operator Arena" loading="lazy"></picture></figure><figure data-fig="site" hidden><picture><source media="(max-width:700px)" srcset="assets/show/site-p.jpg"><img src="assets/show/site.jpg" alt="The live 3D site in Operator Arena" loading="lazy"></picture></figure><figure data-fig="run" hidden><picture><source media="(max-width:700px)" srcset="assets/show/run-p.jpg"><img src="assets/show/run.jpg" alt="Scored assignments in Operator Arena" loading="lazy"></picture></figure><figure data-fig="library" hidden><picture><source media="(max-width:700px)" srcset="assets/show/library-p.jpg"><img src="assets/show/library.jpg" alt="Equipment library in Operator Arena" loading="lazy"></picture></figure></div></div>
 </div></section>
 
 <section class="band" id="career"><div class="wrap">
   <h3>Your career</h3>
-  <p class="lead">Saved on this device only. Each map keeps its own operator profile and the shop keeps a logbook. This is the combined view.</p>
+  <p class="lead">Kept on this device. Every plant has its own operator profile, and this adds them up.</p>
   <div class="career">
-    <div style="--c:linear-gradient(90deg,#ff6a13,#5fc4ef)"><small>Assignments and jobs completed</small><div class="big" id="cTot">0</div><div class="bar"><i id="cBar" style="width:0"></i></div><small id="cTxt">Start with a guided shift on Portline.</small></div>
-    <div style="--c:#ff8a3d"><small>Portline</small><div class="big" id="cP">–</div><div class="bar"><i id="cPb" style="width:0"></i></div><small id="cPt">Average best score</small></div>
-    <div style="--c:#5fc4ef"><small>Kestrel Bay LNG</small><div class="big" id="cL">–</div><div class="bar"><i id="cLb" style="width:0"></i></div><small id="cLt">Average best score</small></div>
-    <div style="--c:#e0763a"><small>Northgate Ammonia</small><div class="big" id="c_nh3">–</div><div class="bar"><i id="c_nh3b" style="width:0"></i></div><small id="c_nh3t">Average best score</small></div>
-    <div style="--c:#d9a13a"><small>Halden Chemicals</small><div class="big" id="c_chem">–</div><div class="bar"><i id="c_chemb" style="width:0"></i></div><small id="c_chemt">Average best score</small></div>
-    <div style="--c:#4fa3d9"><small>Skerry Deep Alpha</small><div class="big" id="c_off">–</div><div class="bar"><i id="c_offb" style="width:0"></i></div><small id="c_offt">Average best score</small></div>
-    <div style="--c:#43c29a"><small>Saltmarsh Hydrogen Hub</small><div class="big" id="c_h2">–</div><div class="bar"><i id="c_h2b" style="width:0"></i></div><small id="c_h2t">Average best score</small></div>
-    <div style="--c:#f2c200"><small>Instrument Shop</small><div class="big" id="c_inst">–</div><div class="bar"><i id="c_instb" style="width:0"></i></div><small id="c_instt">Average best score</small></div>
+    <div class="ctot"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="cRing" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="0 100"/></svg><div class="big" id="cTot">0</div><small>assignments and jobs done</small><p id="cTxt">Start with a guided shift on Portline.</p><a class="btn" id="cGo" href="portline/index.html#assignments">Start a guided shift</a></div>
+    <div class="clist"><a class="crow" href="portline/index.html" data-map="portline" style="--c:#ff8a3d"><img src="assets/portline.jpg" alt="" loading="lazy" width="72" height="48"><span class="cn"><b>Portline</b><small id="cPt">No graded shifts yet</small></span><span class="bar"><i id="cPb" style="width:0"></i></span><span class="cs" id="cP">–</span></a><a class="crow" href="lng/index.html" data-map="lng" style="--c:#5fc4ef"><img src="assets/lng.jpg" alt="" loading="lazy" width="72" height="48"><span class="cn"><b>Kestrel Bay LNG</b><small id="cLt">No graded shifts yet</small></span><span class="bar"><i id="cLb" style="width:0"></i></span><span class="cs" id="cL">–</span></a><a class="crow" href="nh3/index.html" data-map="nh3" style="--c:#e0763a"><img src="assets/nh3.jpg" alt="" loading="lazy" width="72" height="48"><span class="cn"><b>Northgate Ammonia</b><small id="c_nh3t">No graded shifts yet</small></span><span class="bar"><i id="c_nh3b" style="width:0"></i></span><span class="cs" id="c_nh3">–</span></a><a class="crow" href="chem/index.html" data-map="chem" style="--c:#d9a13a"><img src="assets/chem.jpg" alt="" loading="lazy" width="72" height="48"><span class="cn"><b>Halden Chemicals</b><small id="c_chemt">No graded shifts yet</small></span><span class="bar"><i id="c_chemb" style="width:0"></i></span><span class="cs" id="c_chem">–</span></a><a class="crow" href="h2/index.html" data-map="h2" style="--c:#43c29a"><img src="assets/h2.jpg" alt="" loading="lazy" width="72" height="48"><span class="cn"><b>Saltmarsh Hydrogen Hub</b><small id="c_h2t">No graded shifts yet</small></span><span class="bar"><i id="c_h2b" style="width:0"></i></span><span class="cs" id="c_h2">–</span></a><a class="crow" href="off/index.html" data-map="off" style="--c:#4fa3d9"><img src="assets/off.jpg" alt="" loading="lazy" width="72" height="48"><span class="cn"><b>Skerry Deep Alpha</b><small id="c_offt">No graded shifts yet</small></span><span class="bar"><i id="c_offb" style="width:0"></i></span><span class="cs" id="c_off">–</span></a><a class="crow" href="inst/index.html" data-map="inst" style="--c:#f2c200"><img src="assets/inst.jpg" alt="" loading="lazy" width="72" height="48"><span class="cn"><b>Instrument Shop</b><small id="c_instt">No graded shifts yet</small></span><span class="bar"><i id="c_instb" style="width:0"></i></span><span class="cs" id="c_inst">–</span></a></div>
   </div>
 </div></section>
 </main>
@@ -218,14 +233,35 @@ header nav a.cta{color:#06101c;background:#fff;font-weight:700}
     const b = read(m.key), v = Object.values(b).filter(x => typeof x === 'number'), done = v.length, avg = done ? Math.round(v.reduce((a, x) => a + x, 0) / done) : null;
     tot += done; all += m.n;
     document.querySelector(`[data-n="${m.id}-done"]`).textContent = done;
-    const chip = document.querySelector(m.shop ? '#shop .best' : `[data-map="${m.id}"] .best`); if (done) { chip.hidden = false; chip.textContent = `★ ${done}/${m.n} · avg ${avg}`; }
+    const chip = document.querySelector(m.shop ? '#shop .best' : `.map[data-map="${m.id}"] .best`); if (done) { chip.hidden = false; chip.textContent = `★ ${done}/${m.n} · avg ${avg}`; }
     document.getElementById(m.big).textContent = avg == null ? '–' : avg;
     document.getElementById(m.bar).style.width = (avg || 0) + '%';
     document.getElementById(m.txt).textContent = done ? `Average best score over ${done} of ${m.n} ${m.shop ? 'jobs' : 'assignments'}` : m.shop ? 'No jobs closed yet' : 'No graded shifts yet';
   }
   document.getElementById('cTot').textContent = `${tot}/${all}`;
-  document.getElementById('cBar').style.width = (tot / all * 100) + '%';
+  document.getElementById('cRing').setAttribute('stroke-dasharray', `${tot ? Math.max(1, tot / all * 100) : 0} 100`);
   if (tot) document.getElementById('cTxt').textContent = tot === all ? 'Every assignment and every job. Chief operator.' : `${all - tot} left across the maps and the shop.`;
+  // ---------- hero picker ----------
+  const PL = {"portline": ["Portline", "Oil, refining and utilities", "#ff8a3d", "Seven plants round one harbour. Upset one and you feel it in all the others.", "Start here", 1], "lng": ["Kestrel Bay LNG", "Liquefied natural gas", "#5fc4ef", "Chill pipeline gas to −162 °C, then load a carrier without losing the cold box.", "Fast trips", 2], "nh3": ["Northgate Ammonia", "Ammonia from natural gas", "#e0763a", "1,500 tonnes a day from gas, steam and air. The chemistry pushes back.", "Deep chemistry", 2], "chem": ["Halden Chemicals", "Ethylene oxide and glycol", "#d9a13a", "Pure oxygen into ethylene, one step from the flammable limit.", "Hardest", 3], "h2": ["Saltmarsh Hydrogen", "Green hydrogen", "#43c29a", "Hydrogen from wind and sun. The power never holds still.", "Fast swings", 2], "off": ["Skerry Deep Alpha", "Offshore drilling", "#4fa3d9", "Catch the kick, shut in and kill the well while production keeps running.", "Well control", 3]};
+  const $ = i => document.getElementById(i), last = (() => { try { return localStorage.getItem('arena.last'); } catch { return null; } })();
+  document.addEventListener('click', e => { const a = e.target.closest('a[href]'), m = a && a.getAttribute('href').match(/^(portline|lng|nh3|chem|h2|off)\//); if (m) try { localStorage.setItem('arena.last', m[1]); } catch {} });
+  let cur = null, timer = 0; const btns = [...document.querySelectorAll('[data-pick]')];
+  function pick(id, user) {
+    if (user) { clearInterval(timer); timer = 0; } if (id === cur) return; const first = !cur; cur = id; const p = PL[id], h = $('hero');
+    h.style.setProperty('--c', p[2]); btns.forEach(b => { const on = b.dataset.pick === id; b.setAttribute('aria-selected', on); if (on && !first) { const l = b.parentNode; l.scrollTo({ left: b.offsetLeft - (l.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }); } });
+    $('hCat').textContent = p[1]; $('hName').textContent = p[0]; $('hLine').textContent = p[3]; $('hDiff').innerHTML = `<i class="dots d${p[5]}"></i>${p[4]}`;
+    const a = $('hGo'); a.href = id + '/index.html'; a.textContent = (id === last ? 'Back to ' : 'Enter ') + p[0]; $('play').href = a.href;
+    const s = document.querySelector('.hsel'); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in');
+    $('heroPic').dataset.id = id; $('heroPic').dispatchEvent(new CustomEvent('plant', { detail: id }));
+  }
+  btns.forEach(b => b.addEventListener('click', () => pick(b.dataset.pick, true)));
+  document.querySelector('.hpick').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const i = (btns.findIndex(b => b.dataset.pick === cur) + d + btns.length) % btns.length; btns[i].focus(); pick(btns[i].dataset.pick, true); });
+  pick(PL[last] ? last : 'portline');
+  $('heroPic').addEventListener('pointerdown', () => { clearInterval(timer); timer = 0; });
+  if (!PL[last] && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => { if (document.hidden || scrollY > 300) return; const k = Object.keys(PL); pick(k[(k.indexOf(cur) + 1) % k.length]); }, 9000);
+  // ---------- what is inside ----------
+  const tabs = [...document.querySelectorAll('[data-show]')], show = b => { tabs.forEach(t => t.setAttribute('aria-selected', t === b)); document.querySelectorAll('[data-fig]').forEach(f => { f.hidden = f.dataset.fig !== b.dataset.show; }); };
+  tabs.forEach(b => b.addEventListener('click', () => show(b)));
 })();
 </script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

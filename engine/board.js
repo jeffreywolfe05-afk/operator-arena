@@ -72,7 +72,8 @@ window.Board = (() => {
   PL.dispatch = function (a, b) { const id = b ?? a, w = R && !R.done && R.crew.find(x => x.id === id && !x.done); if (w) return `The outside crew is already on that job: about ${Math.max(1, Math.ceil((w.t - S().t) / 60))} min to go. Hold the plant from the board.`; return disp.apply(this, arguments); };
 
   const last = r => Math.max(0, ...(r.def.events || []).map(e => e[0]), ...r.crew.map(c => c.t));
-  const live = t => t.replace(/\{([\w-]+)(\.op)?\}/g, (m, k, op) => { const s = S(), n = Object.values(s.alarms).filter(a => a.active).length; if (k === 'alarms') return n === 1 ? 'one alarm is' : n + ' alarms are'; const c = s.ctl[k], x = s.tags[k]; return op && c ? String(Math.round(c.op)) : x ? x.v.toFixed(x.dec) : m; });
+  function fixd(v, d) { const r = v.toFixed(d); return /^-0(\.0*)?$/.test(r) ? r.slice(1) : r; }
+  const live = t => t.replace(/\{([\w-]+)(\.op)?\}/g, (m, k, op) => { const s = S(), n = Object.values(s.alarms).filter(a => a.active).length; if (k === 'alarms') return n === 1 ? 'one alarm is' : n + ' alarms are'; const c = s.ctl[k], x = s.tags[k]; return op && c ? String(Math.round(c.op)) : x ? fixd(x.v, x.dec) : m; });
   const fill = c => Object.assign({}, c, { q: live(c.q), o: c.o.map(o => Array.isArray(o) ? o.map(live) : live(o)), why: live(c.why) });
   function tick(r) { // once per plant second; returns true when the assignment is over
     const d = r.def, s = S(); R = r;
@@ -185,7 +186,7 @@ window.Board = (() => {
     const M = [...String(o.f).matchAll(new RegExp(`g\\('${id}'\\)\\s*([<>])=?\\s*([-\\d.]+)`, 'g'))], hi = M.find(m => m[1] === '<'), lo = M.find(m => m[1] === '>'); if (!hi && !lo) return '';
     return (o.k === 'keep' ? '' : '<i>goal </i>') + (hi && lo ? `${lo[2]}–${hi[2]}` : hi ? `≤ ${hi[2]}` : `≥ ${lo[2]}`).replace(/-/g, '−');
   };
-  function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s); return `<button class="bw${bad ? ' bad' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${t.v.toFixed(t.dec)}</span> ${esc(t.eu)}</b><small>${(o && lim(o, id)) || '&nbsp;'}</small></button>`; }).join(''); }
+  function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s); return `<button class="bw${bad ? ' bad' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${fixd(t.v, t.dec)}</span> ${esc(t.eu)}</b><small>${(o && lim(o, id)) || '&nbsp;'}</small></button>`; }).join(''); }
   function statusHtml(r) {
     const i = openCall(r); if (i >= 0) return `<button class="bc-go" data-sc="call" data-i="${i}"><b>Decide</b><span>${esc(r.calls[i].c.q)}</span></button>`;
     const w = r.crew.find(c => !c.done && (r.evT.length || !(r.def.events || []).length)); if (w) return `<div class="bc-crew"><b>Outside crew on the job</b><span>${esc(S().field[w.id]?.label || 'Repair')}, about ${Math.max(1, Math.ceil((w.t - S().t) / 60))} min. You hold the plant.</span></div>`;
@@ -196,7 +197,7 @@ window.Board = (() => {
     const s = S(), tags = keyTags(d).slice(0, 5);
     return `<p class="note bc-k">${d.board ? 'Board scenario' : d.guided ? 'Guided shift' : 'Control room'} · ${Math.round(d.limit / 60)} min of plant time</p><h2 class="bb-t">${esc(d.title)}</h2><p>${esc(d.brief)}</p>
       <h3>Your goals</h3><ul class="deb bb-g">${d.obj.map((o, i) => `<li>${esc(o.t)}${i ? '' : ' <em>counts double</em>'}</li>`).join('')}</ul>
-      ${tags.length ? `<h3>Keep an eye on</h3><div class="bb-w">${tags.map(id => { const t = s.tags[id]; return `<span><small>${id} · ${esc(t.desc)}</small><b>${t.v.toFixed(t.dec)} ${esc(t.eu)}</b></span>`; }).join('')}</div>` : ''}
+      ${tags.length ? `<h3>Keep an eye on</h3><div class="bb-w">${tags.map(id => { const t = s.tags[id]; return `<span><small>${id} · ${esc(t.desc)}</small><b>${fixd(t.v, t.dec)} ${esc(t.eu)}</b></span>`; }).join('')}</div>` : ''}
       <p class="note">${(d.crew || []).length ? 'The outside crew handles the repair on its own clock. Your job is the board. ' : ''}Scored on goals 45, decisions 20, response 15, stability 10 and board work 10.</p>
       <div class="mbtns stick"><button class="pri" data-m="bd-go">Take the board</button><button data-m="list">Back to the list</button></div>`;
   }

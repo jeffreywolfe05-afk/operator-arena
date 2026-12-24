@@ -98,25 +98,28 @@
   // ---------- cards ----------
   const cards = []; let lost = false, building = false;
   function setup(el, i) {
-    const id = el.closest('[data-map]').dataset.map, c = document.createElement('canvas'); c.className = 'live3d'; c.setAttribute('aria-hidden', 'true'); el.appendChild(c); const hint = document.createElement('span'); hint.className = 'turn'; hint.textContent = 'Drag to turn'; el.appendChild(hint);
-    const k = { id, el, c, x: c.getContext('2d'), st: null, near: false, vis: false, vy: 0, i, t0: null }; cards.push(k);
-    let d = null; const link = el.closest('a'); link.draggable = false;
+    const hero = el.id === 'heroPic', id = hero ? el.dataset.id || 'portline' : el.closest('[data-map]').dataset.map, c = document.createElement('canvas'); c.className = 'live3d'; c.setAttribute('aria-hidden', 'true'); el.appendChild(c); const hint = document.createElement('span'); hint.className = 'turn'; hint.textContent = 'Drag to turn'; el.appendChild(hint);
+    const k = { id, el, c, hero, x: c.getContext('2d'), st: null, near: false, vis: false, vy: 0, dy: 0, dp: 0, i, t0: null }; cards.push(k);
+    let d = null; const link = el.closest('a'); if (link) link.draggable = false;
+    if (hero) el.addEventListener('plant', e => { if (e.detail === k.id) return; k.id = e.detail; el.classList.remove('on'); const im = el.querySelector('img'); k.swap = performance.now() + 330; setTimeout(() => { im.src = `assets/${k.id}.jpg`; }, 300); });
     el.addEventListener('pointerdown', e => { if (!k.st || e.button) return; d = { x: e.clientX, y: e.clientY, m: 0, id: e.pointerId }; });
-    addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m += Math.abs(dx) + Math.abs(dy); d.x = e.clientX; d.y = e.clientY; if (d.m > 5) { k.touched = true; el.classList.add('used'); k.st.dy -= dx * .009; k.vy = -dx * .009; if (e.pointerType === 'mouse') k.st.dp = Math.max(-.35, Math.min(.7, k.st.dp + dy * .005)); k.need = true; } });
+    addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m += Math.abs(dx) + Math.abs(dy); d.x = e.clientX; d.y = e.clientY; if (d.m > 5) { k.touched = true; el.classList.add('used'); k.dy -= dx * .009; k.vy = -dx * .009; if (e.pointerType === 'mouse') k.dp = Math.max(-.35, Math.min(.7, k.dp + dy * .005)); k.need = true; } });
     const end = e => { if (d && e.pointerId === d.id) { k.drag = d.m > 5; d = null; setTimeout(() => { k.drag = false; }, 60); } }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
-    link.addEventListener('click', e => { if (k.drag) e.preventDefault(); }); link.addEventListener('dragstart', e => e.preventDefault());
+    if (link) { link.addEventListener('click', e => { if (k.drag) e.preventDefault(); }); link.addEventListener('dragstart', e => e.preventDefault()); }
   }
-  const io = window.IntersectionObserver && new IntersectionObserver(es => es.forEach(e => { const k = cards.find(q => q.el === e.target); k.near = e.isIntersecting; if (!k.near && k.st) k.st.sleep(); }), { rootMargin: '260px' });
-  const nextBuild = () => { if (building || lost) return; const k = cards.filter(q => q.near && !q.st && !q.bad).sort((a, b) => a.i - b.i)[0]; if (!k) return; building = true; setTimeout(() => { try { if (!R) { initR(); R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cards.forEach(q => q.el.classList.remove('on')); }); } k.st = window.HomeScenes[k.id](Stage); } catch (e) { console.error('home model', k.id, e); k.bad = true; } building = false; }, 30); };
+  const io = window.IntersectionObserver && new IntersectionObserver(es => es.forEach(e => { const k = cards.find(q => q.el === e.target); k.near = e.isIntersecting; if (!k.near && k.st && !cards.some(q => q !== k && q.near && q.st === k.st)) k.st.sleep(); }), { rootMargin: '260px' });
+  const stages = {}; // one model per plant, shared by the top of the page and its card
+  const nextBuild = () => { if (building || lost) return; const now = performance.now(); for (const k of cards) if (k.hero && k.swap && now > k.swap) { k.swap = 0; k.st = null; k.on = false; k.bad = false; k.t0 = null; k.touched = false; k.vy = 0; k.dp = 0; } const k = cards.filter(q => q.near && !q.st && !q.bad).sort((a, b) => a.i - b.i)[0]; if (!k) return; building = true; setTimeout(() => { try { if (!R) { initR(); R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; cards.forEach(q => q.el.classList.remove('on')); }); } k.st = stages[k.id] = stages[k.id] || window.HomeScenes[k.id](Stage); } catch (e) { console.error('home model', k.id, e); k.bad = true; } building = false; }, 30); };
   // slow devices: first draw fewer pixels, then stop the idle motion and only redraw while someone turns a model
   let last = 0, slow = 0, level = 0;
   function loop(now) {
     requestAnimationFrame(loop); if (lost || document.hidden || now - last < 30) return; const gap = now - last; last = now; nextBuild(); const t = now / 1000;
     if (!building && gap < 2000) { slow = slow * .94 + (gap > 75 ? 1 : 0) * .06; if (slow > .7 && level < 2) { level++; slow = 0; } }
-    for (const k of cards) { if (!k.st || !k.near) continue; const r = k.el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
+    for (const k of cards) { if (!k.st || !k.near || k.swap) continue; const r = k.el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
       if ((still || level > 1) && k.t0 && !k.need) continue; k.need = false;
       const pr = level ? 1 : Math.min(2, Math.max(1.5, devicePixelRatio || 1)), w = Math.round(r.width * pr), h = Math.round(r.height * pr); if (k.c.width !== w || k.c.height !== h) { k.c.width = w; k.c.height = h; }
-      if (!k.t0) k.t0 = t; if (!still && level < 2) { if (k.touched) { k.st.dy += k.vy; k.vy *= .93; } else k.st.dy = Math.sin((t - k.t0) * .16) * .42; }
+      if (!k.t0) k.t0 = t; if (!still && level < 2) { if (k.touched) { k.dy += k.vy; k.vy *= .93; } else k.dy = Math.sin((t - k.t0) * .16) * .42 - (k.hero ? .5 * Math.pow(1 - Math.min(1, (t - k.t0) / 1.4), 3) : 0); }
+      k.st.dy = k.dy; k.st.dp = k.dp;
       paint(k.st, t, w, h, k.x); if (!k.on) { k.on = true; k.el.classList.add('on'); } }
   }
   function paint(st, t, w, h, x) { const e = R.domElement; if (e.width < w || e.height < h) R.setSize(Math.max(e.width, w), Math.max(e.height, h), false); st.draw(t, w, h); x.clearRect(0, 0, w, h); x.drawImage(e, 0, e.height - h, w, h, 0, 0, w, h); }

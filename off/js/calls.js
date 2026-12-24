@@ -16,6 +16,7 @@ window.CALLS = (() => {
       run: [[30, 'sp WIC-102 20; sp SIC-101 150', 'A first step on both: weight and speed belong together.'], [120, 'sp WIC-102 22; sp SIC-101 160', 'Second step.']],
     },
     'of-kick': {
+      look: 'XV-301',
       man: DRL,
       calls: [{ at: S => g('XI-210') > 200, by: 90, q: 'Drilling suddenly speeds up and more mud comes back than you pump in. What is this?', o: ['A kick: the formation is flowing into the well', ['Good rock, drill on', 'Fast drilling alone could be. Flow out above flow in cannot.'], ['A washout in the string', 'Then PI-202 falls and the flow stays balanced.'], ['Mud losses', 'Losses give less mud back, not more.']], why: 'Drilling break, flow out over flow in, pit gain: three signs, one cause. You have a minute or two.' }, { at: S => PL.S.u.wct.shut, q: 'The well is shut in and PI-202 settles above zero. What does that number tell you?', o: ['How far the mud falls short of the formation pressure', ['How much gas is in the well', 'That is the pit gain and XI-312.'], ['The pump pressure', 'The pumps are stopped.'], ['The strength of the casing shoe', 'That is XI-309.']], why: 'The mud in the drill pipe is clean, so its pressure at surface is exactly what is missing. That sets the kill mud weight.' }],
       run: [[215, 'act DF pick', 'Drilling break and flow gain: off bottom, rotation stopped.'], [225, 'op FIC-201 0', 'Pumps off.'], [235, 'act BOP hard', 'Shut the well in. The kick stays small.']],
