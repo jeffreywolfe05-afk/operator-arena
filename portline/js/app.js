@@ -95,10 +95,10 @@
 
   // ---------- schematic ----------
   const BASIN = { 'API separator': 'API', 'pH tank': 'NEU', 'Aeration basin': 'AER', Clarifier: 'CLR' };
-  const linesFirst = g => [...g.filter(e => e[0] === 'ld'), ...g.filter(e => e[0] === 'L'), ...g.filter(e => e[0] !== 'L' && e[0] !== 'ld')];
+  const linesFirst = g => { const k = ['ld', 'L', 'sg', 'sa']; return [...k.flatMap(t => g.filter(e => e[0] === t)), ...g.filter(e => !k.includes(e[0]))]; };
   const autoLd = g => { const segs = [], shapes = [], out = [];
     for (const e of g) { if (e[0] === 'L') { const pts = e[1].split(' ').map(q => q.split(',').map(Number)); for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i], e[3]]); }
-      else if (['tank', 'col', 'drum', 'basin', 'furn', 'boiler'].includes(e[0])) shapes.push([e[1], e[2], e[3], e[4], e[5]]);
+      else if (['tank', 'col', 'drum', 'basin', 'furn', 'boiler', 'derrick'].includes(e[0])) shapes.push([e[1], e[2], e[3], e[4], e[5]]);
       else if (['pump', 'hx', 'comp', 'gen'].includes(e[0])) shapes.push([e[1] - 14, e[2] - 14, 28, 28, e[3]]);
       else if (e[0] === 'clar') shapes.push([e[1] - e[3], e[2] - e[3] * 0.4, e[3] * 2, e[3] * 0.8, null]); }
     const boxes = g.filter(e => e[0] === 'v' || e[0] === 'c').map(e => [e[1], e[2], e[0] === 'v' ? 122 : 128, e[0] === 'v' ? 38 : 52]);
@@ -109,30 +109,45 @@
       let best = null; const consider = (px, py, tagged) => { const [d, cx, cy] = near(px, py); const sc = d - (tagged ? 60 : 0); if (!best || sc < best.sc) best = { sc, d, px, py, cx, cy }; };
       for (const [a, b, tg] of segs) { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i <= n; i++) consider(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, tg === e[3]); }
       for (const sh of shapes) { const [x, y, w, h, tg] = sh; for (let i = 0; i <= 8; i++) { consider(x + w * i / 8, y, tg === e[3]); consider(x + w * i / 8, y + h, tg === e[3]); consider(x, y + h * i / 8, tg === e[3]); consider(x + w, y + h * i / 8, tg === e[3]); } }
-      if (!best || best.d < 7 || best.d > 150) continue;
+      if (!best || best.d < 7 || best.d > 110) continue;
       const mx = (best.cx + best.px) / 2, my = (best.cy + best.py) / 2; if (inBox(mx, my, sk)) continue;
       out.push(['ld', +best.cx.toFixed(1), +best.cy.toFixed(1), +best.px.toFixed(1), +best.py.toFixed(1)]); }
+    return out; };
+  // signal lines: controller to its valve, and master controller to slave (thin dashed, drawn under everything else)
+  const autoSig = g => { const out = [], cb = {}; for (const e of g) if (e[0] === 'c') cb[e[3]] = [e[1], e[2], e[1] + 140, e[2] + 54];
+    const vert = (B, vx, ty) => { const X = PL.clamp(vx, B[0] + 10, B[2] - 10), up = ty < B[1]; return [X, up ? B[1] : B[3]]; };
+    for (const e of g) { if (e[0] !== 'cv') continue; const c = ctlFor(e[3]), B = c && cb[c.id]; if (!B) continue; const vx = e[1], ay = e[2] - 20;
+      if (Math.hypot(vx - (B[0] + B[2]) / 2, ay - (B[1] + B[3]) / 2) > 380) continue;
+      if (ay > B[1] && ay < B[3]) { if (vx < B[0] || vx > B[2]) out.push(['sg', vx < B[0] ? B[0] : B[2], ay, vx < B[0] ? vx + 10 : vx - 10, ay]); continue; }
+      const [X, y0] = vert(B, vx, ay); if (Math.abs(X - vx) < 10) { if (ay > B[3]) out.push(['sg', vx, y0, vx, e[2] - 27]); else out.push(['sg', vx > X ? X : X, y0, X, e[2] + 9]); } else out.push(['sg', X, y0, X, ay, X < vx ? vx - 10 : vx + 10, ay]); }
+    for (const id in cb) { const c = S().ctl[id], M = c && c.from && cb[c.from], B = cb[id]; if (!M) continue; const ox = [Math.max(M[0], B[0]), Math.min(M[2], B[2])], oy = [Math.max(M[1], B[1]), Math.min(M[3], B[3])];
+      if (ox[1] - ox[0] > 12) { const x = (ox[0] + ox[1]) / 2, dn = B[1] > M[1]; out.push(['sg', x, dn ? M[3] : M[1], x, dn ? B[1] : B[3]], ['sa', x, dn ? B[1] : B[3], dn ? 'd' : 'u']); }
+      else if (oy[1] - oy[0] > 12) { const y = (oy[0] + oy[1]) / 2, rt = B[0] > M[0]; out.push(['sg', rt ? M[2] : M[0], y, rt ? B[0] : B[2], y], ['sa', rt ? B[0] : B[2], y, rt ? 'r' : 'l']); }
+      else { const y = (M[1] + M[3]) / 2, x = (B[0] + B[2]) / 2, rt = x > M[0], dn = B[1] > y; out.push(['sg', rt ? M[2] : M[0], y, x, y, x, dn ? B[1] : B[3]], ['sa', x, dn ? B[1] : B[3], dn ? 'd' : 'u']); } }
     return out; };
   function el(e) {
     const [t, x, y] = e;
     switch (t) {
       case 'L': return `<polyline class="ln ${e[2]}" points="${e[1]}"/>${e[3] ? `<polyline class="fl ${e[2]}" data-flow="${e[3]}" points="${e[1]}"/>` : ''}`;
       case 'tank': { const [, , , w, h, lvl, lb] = e; return `<g class="hot" data-k="eq" data-id="${lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><rect class="liq" data-lvl="${lvl}" data-y="${y}" data-h="${h}" x="${x + 2}" y="${y}" width="${w - 4}" height="0"/><text class="lbl" x="${x + w / 2}" y="${y + 22}" text-anchor="middle">${lb}</text></g>`; }
-      case 'col': { const [, , , w, h, lb, lvl] = e; let tr = ''; for (let k = y + 50; k < y + h - 60; k += 22) tr += `<line x1="${x + 6}" x2="${x + w - 6}" y1="${k}" y2="${k}" stroke="var(--hmiline)" stroke-width="1.5"/>`; const bh = h * 0.16; return `<g class="hot" data-k="eq" data-id="${lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}"/>${tr}${lvl ? `<rect class="liq" data-lvl="${lvl}" data-y="${y + h - bh - 8}" data-h="${bh}" x="${x + 4}" y="${y}" width="${w - 8}" height="0"/>` : ''}<text class="lbl" x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" transform="rotate(-90 ${x + w / 2} ${y + h / 2})">${lb}</text></g>`; }
+      case 'col': { const [, , , w, h, lb, lvl, id] = e; let tr = ''; for (let k = y + 50; k < y + h - 60; k += 22) tr += `<line x1="${x + 6}" x2="${x + w - 6}" y1="${k}" y2="${k}" stroke="var(--hmiline)" stroke-width="1.5"/>`; const bh = h * 0.16; return `<g class="hot" data-k="eq" data-id="${id || lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}"/>${tr}${lvl ? `<rect class="liq" data-lvl="${lvl}" data-y="${y + h - bh - 8}" data-h="${bh}" x="${x + 4}" y="${y}" width="${w - 8}" height="0"/>` : ''}<text class="lbl" x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" transform="rotate(-90 ${x + w / 2} ${y + h / 2})">${lb}</text></g>`; }
       case 'drum': { const [, , , w, h, lvl, lb] = e; return `<g class="hot" data-k="eq" data-id="${lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/><rect class="liq" data-lvl="${lvl}" data-y="${y}" data-h="${h}" x="${x + h / 3}" y="${y}" width="${w - h / 1.5}" height="0"/><text class="lbl" x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle">${lb}</text></g>`; }
       case 'pump': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><rect x="${x - 18}" y="${y - 18}" width="36" height="42" fill="#000" fill-opacity="0"/><circle class="eqp" data-pmp="${e[3]}" cx="${x}" cy="${y}" r="15"/><path d="M${x - 9} ${y + 13} L${x - 15} ${y + 22} L${x + 15} ${y + 22} L${x + 9} ${y + 13}" fill="none" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" x="${x}" y="${y + 36}" text-anchor="middle">${e[3]}</text></g>`;
-      case 'cv': { const c = ctlFor(e[3]); return `<g class="hot" data-k="${c ? 'ctl' : 'vlv'}" data-id="${c ? c.id : e[3]}"><rect x="${x - 18}" y="${y - 26}" width="36" height="44" fill="#000" fill-opacity="0"/><path class="eqp" data-cv="${e[3]}" d="M${x - 11} ${y - 8} L${x + 11} ${y + 8} L${x + 11} ${y - 8} L${x - 11} ${y + 8} Z"/><path d="M${x} ${y} V${y - 18} M${x - 10} ${y - 18} A10 8 0 0 1 ${x + 10} ${y - 18} Z" fill="var(--hmi2)" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" data-cvp="${e[3]}" x="${x > 880 ? x - 14 : x + 14}" y="${y - 12}" style="font-size:11px${x > 880 ? ';text-anchor:end' : ''}">${e[3]}</text></g>`; }
+      case 'cv': { const c = ctlFor(e[3]); return `<g class="hot" data-k="${c ? 'ctl' : 'vlv'}" data-id="${c ? c.id : e[3]}"><rect x="${x - 18}" y="${y - 26}" width="36" height="44" fill="#000" fill-opacity="0"/><path class="eqp" data-cv="${e[3]}" d="M${x - 11} ${y - 8} L${x + 11} ${y + 8} L${x + 11} ${y - 8} L${x - 11} ${y + 8} Z"/><path d="M${x} ${y} V${y - 18} M${x - 10} ${y - 18} A10 8 0 0 1 ${x + 10} ${y - 18} Z" fill="var(--hmi2)" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" data-cvp="${e[3]}" x="${x > 880 || e[4] === 'l' ? x - 14 : x + 14}" y="${e[4] === 'b' ? y + 24 : y - 12}" style="font-size:11px${x > 880 || e[4] === 'l' ? ';text-anchor:end' : ''}">${e[3]}</text></g>`; }
       case 'xv': return `<g class="hot" data-k="vlv" data-id="${e[3]}"><rect x="${x - 18}" y="${y - 26}" width="36" height="44" fill="#000" fill-opacity="0"/><path class="eqp" data-xv="${e[3]}" d="M${x - 11} ${y - 8} L${x + 11} ${y + 8} L${x + 11} ${y - 8} L${x - 11} ${y + 8} Z"/><rect x="${x - 7}" y="${y - 24}" width="14" height="12" fill="var(--hmi2)" stroke="var(--hmiink)" stroke-width="2"/><line x1="${x}" x2="${x}" y1="${y - 12}" y2="${y}" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" x="${x + 13}" y="${y - 27}">${e[3]}</text></g>`;
-      case 'hx': return `<g><circle class="eqp" cx="${x}" cy="${y}" r="17"/><path d="M${x - 17} ${y} l6 -8 l6 16 l6 -16 l6 16 l6 -8" fill="none" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" x="${x}" y="${y + 32}" text-anchor="middle">${e[3]}</text></g>`;
+      case 'hx': return `<g${S().eq[e[3]] ? ` class="hot" data-k="eq" data-id="${e[3]}"` : ''}><circle class="eqp" cx="${x}" cy="${y}" r="17"/><path d="M${x - 17} ${y} l6 -8 l6 16 l6 -16 l6 16 l6 -8" fill="none" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" x="${x}" y="${y + 32}" text-anchor="middle">${e[3]}</text></g>`;
       case 'furn': { const [, , , w, h, lb] = e; return `<g class="hot" data-k="eq" data-id="${lb}"><path class="eqp" d="M${x} ${y + h} V${y + 40} L${x + w * 0.3} ${y} H${x + w * 0.7} L${x + w} ${y + 40} V${y + h} Z"/><path d="M${x + 20} ${y + 60} V${y + h - 20} M${x + w - 20} ${y + 60} V${y + h - 20}" stroke="var(--hmiink)" stroke-width="2" stroke-dasharray="6 4"/><path data-flame="1" d="M${x + w / 2 - 25} ${y + h - 6} q8 -40 12 -10 q6 -50 13 -4 q6 -40 13 4 q4 -28 12 10 Z" fill="var(--hmi2)" stroke="var(--hmiink)"/><text class="lbl" x="${x + w / 2}" y="${y + 80}" text-anchor="middle">${lb}</text><text class="sm" data-bms="1" x="${x + w / 2}" y="${y + 100}" text-anchor="middle"></text></g>`; }
-      case 'comp': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><path class="eqp" data-pmp="${e[3]}" d="M${x - 24} ${y - 26} L${x + 24} ${y - 12} V${y + 12} L${x - 24} ${y + 26} Z"/><text class="lbl" x="${x}" y="${y + 46}" text-anchor="middle">${e[3]}</text></g>`;
+      case 'comp': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><path class="eqp" data-pmp="${e[3]}" d="M${x - 24} ${y - 26} L${x + 24} ${y - 12} V${y + 12} L${x - 24} ${y + 26} Z"/><text class="lbl" x="${x}" y="${y + 46}" text-anchor="middle">${e[4] ?? e[3]}</text></g>`;
       case 'ld': { const q = e.slice(1); let d = ''; for (let i = 0; i < q.length; i += 2) d += (i ? ' L' : 'M') + q[i] + ' ' + q[i + 1]; return `<path class="ldr" d="${d}" fill="none"/>`; }
+      case 'sg': { const q = e.slice(1); let d = ''; for (let i = 0; i < q.length; i += 2) d += (i ? ' L' : 'M') + q[i] + ' ' + q[i + 1]; return `<path class="sig" d="${d}" fill="none"/>`; }
+      case 'sa': { const d = { r: [-7, -4, -7, 4], l: [7, -4, 7, 4], u: [-4, 7, 4, 7], d: [-4, -7, 4, -7] }[e[3]]; return `<path class="siga" d="M${x} ${y} L${x + d[0]} ${y + d[1]} L${x + d[2]} ${y + d[3]} Z"/>`; }
+      case 'eqb': return `<g class="eqb hot" data-k="eq" data-id="${e[3]}" transform="translate(${x},${y})"><rect class="frame" width="${e[5] || 128}" height="28" rx="4"/><text x="${(e[5] || 128) / 2}" y="18" text-anchor="middle">${esc(e[4] || e[3])}</text></g>`;
       case 'ar': { const d = { r: [-9, -5, 0, 0, -9, 5], l: [9, -5, 0, 0, 9, 5], u: [-5, 9, 0, 0, 5, 9], d: [-5, -9, 0, 0, 5, -9] }[e[3] || 'r']; return `<path class="arw" d="M${x + d[0]} ${y + d[1]} L${x + d[2]} ${y + d[3]} L${x + d[4]} ${y + d[5]}" fill="none"/>`; }
       case 'fl': return `<path class="flue" d="${e[1]}" fill="none"/>`;
       case 'v': return `<g class="val hot" data-k="tag" data-id="${e[3]}" data-v="${e[3]}" transform="translate(${x},${y})"><rect class="frame" width="122" height="38" rx="3"/><text class="tid" x="6" y="15" style="font-size:11px">${e[3]}</text><text x="6" y="32" class="tv"></text></g>`;
       case 'c': return `<g class="val hot" data-k="ctl" data-id="${e[3]}" data-c="${e[3]}" transform="translate(${x},${y})"><rect class="frame" width="140" height="54" rx="3" stroke-width="2"/><text x="6" y="15" style="font-size:12px;font-weight:600">${e[3]}</text><text x="134" y="15" text-anchor="end" class="cm" style="font-size:12px;font-weight:600"></text><text x="6" y="31" class="cpv"></text><text x="6" y="47" class="csp" style="font-size:12px"></text></g>`;
       case 't': return `<text class="sm" x="${x}" y="${y}" style="font-size:${e[4] || 14}px">${esc(e[3])}</text>`;
-      case 'go': return `<g class="go hot" data-go="${e[3]}"><rect x="${x - 60}" y="${y - 14}" width="120" height="28" rx="14"/><text x="${x}" y="${y + 5}" text-anchor="middle">${esc(e[4])} ›</text></g>`;
+      case 'go': { const gw = Math.max(120, Math.round(e[4].length * 6.9) + 30); return `<g class="go hot" data-go="${e[3]}"><rect x="${x - gw / 2}" y="${y - 14}" width="${gw}" height="28" rx="14"/><text x="${x}" y="${y + 5}" text-anchor="middle">${esc(e[4])} ›</text></g>`; }
       case 'ship': return `<g class="hot" data-k="eq" data-id="SHIP"><path class="eqp" d="M${x} ${y} H${x + 170} L${x + 150} ${y + 50} H${x + 15} Z"/><rect class="eqp" x="${x + 10}" y="${y - 30}" width="34" height="30"/><path d="M0 ${y + 62} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0" transform="translate(${x - 20},0)" fill="none" stroke="#2f77ff" stroke-width="2"/></g>`;
       case 'basin': { const [, , , w, h, lb] = e; return `<g class="hot" data-k="eq" data-id="${BASIN[lb] || lb}"><path class="eqp" d="M${x} ${y} V${y + h} H${x + w} V${y}"/><rect class="liq" x="${x + 2}" y="${y + 14}" width="${w - 4}" height="${h - 16}" opacity=".45"/>${lb === 'Aeration basin' ? `<g data-bubbles="1">${Array.from({ length: 18 }, (_, i) => `<circle class="bub" cx="${x + 15 + (i * 53) % (w - 30)}" cy="${y + h - 6}" r="${2 + i % 3}" style="animation-delay:${(i * 0.37) % 2.4}s"/>`).join('')}</g>` : ''}<text class="lbl" x="${x + w / 2}" y="${y + h / 2 + 8}" text-anchor="middle">${lb}</text></g>`; }
       case 'clar': return `<g class="hot" data-k="eq" data-id="CLR"><ellipse class="eqp" cx="${x}" cy="${y}" rx="${e[3]}" ry="${e[3] * 0.45}"/><text class="lbl" x="${x}" y="${y + 5}" text-anchor="middle">${e[4]}</text></g>`;
@@ -159,7 +174,7 @@
         <div class="ind-list">${u.kpis.slice(1).map(k => { const t = S().tags[k]; return `<div class="ind" data-ind="${k}"><span><code>${k}</code>${esc(t.desc)}</span><span class="v" data-ov="${k}"></span><div class="mai" data-mai="${k}">${t.alm && t.alm.l != null && t.alm.h != null ? `<span class="nb" style="left:${(t.alm.l - t.lo) / (t.hi - t.lo) * 100}%;width:${(t.alm.h - t.alm.l) / (t.hi - t.lo) * 100}%"></span>` : ''}<span class="pt"></span></div></div>`; }).join('')}</div></div>`; }).join('')}</div></div>`;
     } else {
       const ph = innerWidth <= 700; Z.s = 1; Z.cx = 500; Z.cy = 280;
-      sc.innerHTML = `<div class="zctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button></div>${ph && !store.get('panHint') && !UI.hintShown && (UI.hintShown = true) ? '<div class="panhint">Drag to pan · pinch or Fit to see the whole unit</div>' : ''}<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${PL.U[UI.unit].name} schematic">${linesFirst(PL.U[UI.unit].g.concat(autoLd(PL.U[UI.unit].g))).map(el).join('')}</svg>`;
+      sc.innerHTML = `<div class="zctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button></div>${ph && !store.get('panHint') && !UI.hintShown && (UI.hintShown = true) ? '<div class="panhint">Drag to pan · pinch or Fit to see the whole unit</div>' : ''}<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${PL.U[UI.unit].name} schematic">${linesFirst(PL.U[UI.unit].g.concat(autoLd(PL.U[UI.unit].g), autoSig(PL.U[UI.unit].g))).map(el).join('')}</svg>`;
     }
     updScreen(); markSel(); if ($('screen').querySelector('svg.sch')) { const pz = () => { const sv = $('screen').querySelector('svg.sch'); if (!sv) return true; const bb = sv.getBoundingClientRect(); if (!bb.width) return false; const ar = bb.height / bb.width; const s0 = PL.clamp(1000 * ar / 560, 1, 1.8); Z.cy = 280; { let pick = null; for (let s = s0; s >= 1.35; s -= 0.05) { const r = bestCx(sv, s); if (r.n === 0) { pick = { s, cx: r.cx }; break; } } if (!pick) { const ss = Math.min(s0, 1.5); pick = { s: ss, cx: bestCx(sv, ss).cx }; } Z.s = pick.s; Z.cx = pick.cx; } applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); return true; }; if (innerWidth <= 700) { if (!pz()) { let n = 0; const rt = () => { if (!pz() && n++ < 20) setTimeout(rt, 100); }; setTimeout(rt, 50); } } else { applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); } }
   }
@@ -191,7 +206,7 @@
     sc.querySelectorAll('[data-pmp]').forEach(n => { const p = S().pmp[n.dataset.pmp]; n.classList.toggle('run', p.run); n.classList.toggle('trip', p.trip); });
     sc.querySelectorAll('[data-xv]').forEach(n => { const v = S().vlv[n.dataset.xv]; n.classList.toggle('run', v.pos > 98); n.style.opacity = v.pos > 2 && v.pos < 98 ? 0.55 : 1; });
     sc.querySelectorAll('[data-cv]').forEach(n => { const v = S().vlv[n.dataset.cv]; n.classList.toggle('run', v.pos > 1); });
-    sc.querySelectorAll('[data-flow]').forEach(n => { const id = n.dataset.flow, t = S().tags[id], p = S().pmp[id]; n.classList.toggle('on', p ? p.run : t ? t.v > (t.hi - t.lo) * 0.02 : false); });
+    sc.querySelectorAll('[data-flow]').forEach(n => { const id = n.dataset.flow, t = S().tags[id], p = S().pmp[id]; n.classList.toggle('on', p ? p.run : t ? t.v > (t.hi - t.lo) * 0.02 : S().vlv[id] ? S().vlv[id].pos > 2 : false); });
     const bb = sc.querySelector('[data-bubbles]'); if (bb) bb.style.display = S().pmp['B-606'].run ? '' : 'none';
     sc.querySelectorAll('[data-cvp]').forEach(n => { const v = S().vlv[n.dataset.cvp]; n.textContent = `${n.dataset.cvp} ${v.pos.toFixed(0)}%`; });
     const b = sc.querySelector('[data-bms]'); if (b && UI.unit === 'oru') { const on = S().u.oru.heat; b.textContent = on ? 'Heater: FIRING' : S().u.oru.pg > 0 ? 'Heater: PURGING' : 'Heater: TRIPPED'; sc.querySelector('[data-flame]').setAttribute('fill', on ? '#ff8a2a' : 'var(--hmi2)'); } else if (b) { const st = S().u.cdu.bms; b.textContent = 'BMS: ' + st.toUpperCase() + (st === 'purge' ? ` ${Math.ceil(S().u.cdu.purge)} s` : ''); sc.querySelector('[data-flame]').setAttribute('fill', st === 'fire' ? '#ff8a2a' : st === 'pilot' ? '#ffd28a' : 'var(--hmi2)'); }
@@ -227,6 +242,9 @@
     const a = t.alm || {};
     return `<div class="bar"><i style="width:${pc(t.v)}%"></i>${['h', 'l'].map(k => a[k] != null ? `<u style="left:${pc(a[k])}%"></u>` : '').join('')}${['hh', 'll'].map(k => a[k] != null ? `<u class="c" style="left:${pc(a[k])}%"></u>` : '').join('')}${extra}</div>`;
   }
+  const slavesOf = id => Object.values(S().ctl).filter(k => k.from === id);
+  const eqOf = p => Object.values(S().eq).find(q => (q.id === p || q.p === p || q.p2 === p) && ((PL.U[q.unit] || {}).eqActions || {})[q.id]);
+  const actRow = q => { const l = ((PL.U[q.unit] || {}).eqActions || {})[q.id] || []; return l.length ? `<div class="row">${l.map((a, i) => `<button data-act="eqa" data-eq="${q.id}" data-i="${i}" class="pri">${esc(a.label)}</button>`).join('')}</div>` : ''; };
   function renderFP(force) {
     const fp = $('fp');
     const sg = fpSig();
@@ -242,7 +260,7 @@
       <div class="vbars"><div><b>PV</b><span data-hi="${t.hi}" data-lo="${t.lo}"><i data-live="vpv" style="height:${pc(t.v)}%;background:#5b9cff"></i>${['h', 'l', 'hh', 'll'].filter(k => t.alm?.[k] != null).map(k => `<u class="${k.length > 1 ? 'c' : ''}" data-l="${k.toUpperCase()}" style="bottom:${pc(t.alm[k])}%"></u>`).join('')}<em class="spm" data-live="vspm" style="bottom:${pc(c.sp)}%"></em></span><code data-live="pv2">${t.v.toFixed(d)}</code></div><div><b>SP</b><span data-hi="${t.hi}" data-lo="${t.lo}"><i data-live="vsp" class="sph" style="height:${pc(c.sp)}%"></i></span><code>${c.sp.toFixed(d)}</code></div><div><b>OP</b><span data-hi="100" data-lo="0"><i data-live="vop" style="height:${c.op}%;background:#ff8a3d"></i></span><code data-live="op2">${c.op.toFixed(0)}%</code></div></div>
       <div class="row"><span>SP</span><input id="fpSp" inputmode="decimal" value="${c.sp.toFixed(d)}" ${c.mode === 'CAS' ? 'disabled' : ''} aria-label="Setpoint"><button data-act="sp">Set</button><button data-act="nud" data-w="sp" data-d="-1" aria-label="Lower setpoint">−</button><button data-act="nud" data-w="sp" data-d="1" aria-label="Raise setpoint">+</button></div>
       <div class="row"><span>OP</span>${man ? `<input id="fpOp" inputmode="decimal" value="${c.op.toFixed(1)}" aria-label="Output">` : `<code class="opro" data-live="op4">${c.op.toFixed(1)} %</code>`}${man ? `<button data-act="op">Set</button><button data-act="nud" data-w="op" data-d="-1" aria-label="Lower output">−</button><button data-act="nud" data-w="op" data-d="1" aria-label="Raise output">+</button>` : '<span class="opnote">Set by the controller in AUTO</span>'}</div>
-      <div class="note">Output <span data-live="op">${c.op.toFixed(1)}</span> %${c.out ? ` to ${c.out} (actual <span data-live="vp">${S().vlv[c.out].pos.toFixed(1)}</span> %)` : ''}</div><div class="bar" title="Controller output"><i data-live="opbar" style="width:${c.op}%"></i></div>${man ? '<div class="note">In MAN you set the output; the setpoint tracks the measurement.</div>' : ''}
+      <div class="note">Output <span data-live="op">${c.op.toFixed(1)}</span> %${c.out ? ` to ${c.out} (actual <span data-live="vp">${S().vlv[c.out].pos.toFixed(1)}</span> %)` : ''}</div><div class="bar" title="Controller output"><i data-live="opbar" style="width:${c.op}%"></i></div>${c.why ? `<div class="note"><span class="warn">Held by the interlock: ${esc(c.why)}</span></div>` : ''}${man ? '<div class="note">In MAN you set the output; the setpoint tracks the measurement.</div>' : ''}${c.from ? `<div class="note">In CAS the setpoint comes from <button class="lnk" data-act="sel" data-k="${S().ctl[c.from] ? 'ctl' : 'tag'}" data-id="${c.from}">${c.from}</button>.</div>` : ''}${slavesOf(c.id).map(k => `<div class="note">Its output sets <button class="lnk" data-act="sel" data-k="ctl" data-id="${k.id}">${k.id}</button> while that one is in CAS (now ${k.mode}).</div>`).join('')}
       <details class="tune"><summary>Tuning <span class="note">Kp ${c.kp} · Ti ${c.ti} s</span></summary><div class="row"><span>Kp</span><input id="fpKp" value="${c.kp}" inputmode="decimal" aria-label="Gain"><span style="width:auto">Ti s</span><input id="fpTi" value="${c.ti}" inputmode="decimal" aria-label="Integral time"></div><div class="row"><button data-act="tune">Apply tuning</button></div><div class="note">${c.dir > 0 ? 'Reverse acting: output rises when PV is below SP.' : 'Direct acting: output rises when PV is above SP.'} Range ${t.lo} to ${t.hi} ${t.eu}.</div></details>
       <div class="row"><button data-act="trend" data-id="${c.pv}" style="flex:1 1 100%">Trend ${c.id} (PV ${c.pv})</button></div>`;
     } else if (s.k === 'tag') {
@@ -259,6 +277,7 @@
       <table><tr><td>Motor current</td><td data-live="amps">${p.amps.toFixed(0)} A</td></tr>${p.partner ? `<tr><td>Partner pump</td><td>${p.partner}</td></tr>` : ''}</table>
       <div class="row"><button data-act="start">Start</button><button data-act="stop">Stop</button><button data-act="reset" ${p.trip ? '' : 'disabled'}>Reset trip</button></div>
       ${p.partner || ['P-404B', 'P-602'].includes(p.id) ? `<div class="row"><button data-act="auto" aria-pressed="${p.auto}" class="${p.auto ? 'on' : ''}">Auto-start standby: ${p.auto ? 'ON' : 'OFF'}</button></div>` : ''}
+      ${eqOf(p.id) ? actRow(eqOf(p.id)) : ''}
       ${p.id === 'SP-1' ? '<p class="note">The ship\'s crew run these pumps on your request over the radio.</p>' : ''}`;
     } else if (s.k === 'vlv') {
       const v = S().vlv[s.id]; $('fpTitle').innerHTML = `<span class="fpid">${v.id}</span> <span class="fpds">${esc(v.desc)}</span>`;
@@ -266,13 +285,13 @@
       <div class="row"><button data-act="open">Open</button><button data-act="close">Close</button></div>${handSet(v) ? `<div class="row">${[-10, -5, -1, 1, 5, 10].map(d => `<button data-act="vset" data-d="${d}">${d > 0 ? '+' : '−'}${Math.abs(d)}</button>`).join('')}</div>` : ''}<div class="note">Commanded: <b data-live="vcmd">${vcmdText(v)}</b></div>`;
     } else if (s.k === 'eq') {
       const q = S().eq[s.id]; $('fpTitle').textContent = 'Equipment';
-      const u = PL.U[q.unit]; const acts = (u?.eqActions || {})[q.id] || [];
+      const u = PL.U[q.unit]; 
       const jobs = Object.values(S().field).filter(f => f.at === q.id);
       const pumps = [q.p, q.p2].filter(Boolean);
-      h = `<div class="id">${esc(q.label)}</div><div class="note">${u ? u.name : 'Site'}${q.id === 'H-201' ? ` · burner management: <b data-live="bms">${S().u.cdu.bms.toUpperCase()}</b>` : ''}${q.id === 'B-501' ? ` · boiler: <b>${S().u.utl.boiler.toUpperCase()}</b>` : ''}</div>
+      h = `<div class="id">${esc(q.label)}</div>${q.st && q.st(S()) ? `<div class="big" style="font-size:15px"><span class="${/TRIP|SHUT|STOP|LOCK/.test(q.st(S())) ? 'warn' : ''}">${esc(q.st(S()))}</span></div>` : ''}<div class="note">${u ? u.name : 'Site'}${q.id === 'H-201' ? ` · burner management: <b data-live="bms">${S().u.cdu.bms.toUpperCase()}</b>` : ''}${q.id === 'B-501' ? ` · boiler: <b>${S().u.utl.boiler.toUpperCase()}</b>` : ''}</div>
       ${q.tags?.length ? `<table>${q.tags.map(t => `<tr data-act="sel" data-k="tag" data-id="${t}" style="cursor:pointer"><td>${t} ${esc(S().tags[t].desc)}</td><td data-livet="${t}" class="${almState(t) ? 'alm' : ''}">${fmtv(t)}</td></tr>`).join('')}</table>` : ''}
       ${pumps.length || q.sel ? `<div class="row">${pumps.map(p => `<button data-act="sel" data-k="pmp" data-id="${p}">${p}</button>`).join('')}${q.sel ? `<button data-act="sel" data-k="${q.sel.k}" data-id="${q.sel.id}">${q.sel.id}</button>` : ''}</div>` : ''}
-      ${acts.length ? `<div class="row">${acts.map((a, i) => `<button data-act="eqa" data-i="${i}" class="pri">${esc(a.label)}</button>`).join('')}</div>` : ''}
+      ${actRow(q)}
       ${jobs.length ? `<div class="note" style="margin-top:4px">Field tasks:</div>${jobs.map(f => jobRow(f)).join('')}` : ''}`;
     }
     fp.innerHTML = h;
@@ -280,11 +299,11 @@
   function fpSig() {
     const s = UI.sel; if (!s) return '';
     const X = S();
-    if (s.k === 'ctl') { const c = X.ctl[s.id]; return [s.id, c.mode, c.sp, almState(c.pv)].join(); }
+    if (s.k === 'ctl') { const c = X.ctl[s.id]; return [s.id, c.mode, c.sp, c.why, slavesOf(c.id).map(k => k.mode), almState(c.pv)].join(); }
     if (s.k === 'tag') return s.id;
     if (s.k === 'pmp') { const p = X.pmp[s.id]; return [s.id, p.run, p.trip, p.auto].join(); }
     if (s.k === 'vlv') { const v = X.vlv[s.id]; return [s.id, v.cmd, Math.round(v.pos)].join(); }
-    if (s.k === 'eq') return [s.id, X.u.cdu?.bms, X.u.utl?.boiler, X.jobs.map(j => j.f.id + Math.ceil(j.left)).join(), (X.eq[s.id].tags || []).map(almState).join()].join();
+    if (s.k === 'eq') return [s.id, X.eq[s.id].st ? X.eq[s.id].st(X) : '', X.u.cdu?.bms, X.u.utl?.boiler, X.jobs.map(j => j.f.id + Math.ceil(j.left)).join(), (X.eq[s.id].tags || []).map(almState).join()].join();
     return '';
   }
   function updFPLive() {
@@ -308,7 +327,7 @@
     if (!s) return;
     if (s.k === 'ctl') {
       const c = S().ctl[s.id], t = S().tags[c.pv];
-      if (a === 'mode') { PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
+      if (a === 'mode') { if (c.why && b.dataset.m !== 'MAN') { toast(`${c.id} is held by the interlock: ${c.why}`); return; } PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
       if (a === 'sp') { const v = num('fpSp'); if (v != null) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); } }
       if (a === 'op') { const v = num('fpOp'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); } }
       if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && c.mode !== 'CAS') { c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (c.mode === 'MAN') c.sp = t.v; } if (b.dataset.w === 'op') c.op = PL.clamp(c.op + d, 0, 100); clearTimeout(UI.opT); const w = b.dataset.w, now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', w === 'op' ? `${c.id} output ${c.op.toFixed(0)} %` : `${c.id} setpoint ${c.sp.toFixed(t.dec)}`); }, 900); }
@@ -323,7 +342,7 @@
     }
     if (s.k === 'vlv' && a === 'vset') { const v = S().vlv[s.id]; v.cmd = PL.clamp(Math.round(v.cmd) + +b.dataset.d, 0, 100); clearTimeout(UI.opT); const now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', `${v.id} set to ${v.cmd} %`); }, 900); }
     if (s.k === 'vlv') { const v = S().vlv[s.id]; if (a === 'open') { v.cmd = 100; PL.log('op', `${v.id} open command`); } if (a === 'close') { v.cmd = 0; PL.log('op', `${v.id} close command`); } }
-    if (s.k === 'eq' && a === 'eqa') { const q = S().eq[s.id]; const x = PL.U[q.unit].eqActions[q.id][+b.dataset.i], n = S().log.length, r = x.fn(S()); if (S().log.length === n) PL.log('op', x.label); toast(r); }
+    if (a === 'eqa') { const q = S().eq[b.dataset.eq || s.id]; const x = PL.U[q.unit].eqActions[q.id][+b.dataset.i], n = S().log.length, r = x.fn(S()); if (S().log.length === n) PL.log('op', x.label); toast(r); }
     renderFP(true); updScreen();
   }
   $('fp').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b); });
