@@ -100,7 +100,7 @@
   let actx;
   function beep(f = 880, d = 0.25) { try { actx ||= new AudioContext(); const o = actx.createOscillator(), gn = actx.createGain(); o.frequency.value = f; o.type = 'square'; gn.gain.value = 0.05; o.connect(gn).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch { } }
   PL.on('alarm', a => { if (a && a.prio === 1 && UI.horn) { beep(880); setTimeout(() => beep(660), 300); } });
-  const ackEm = () => { const n = Object.values(S().alarms).filter(a => !a.ack).length; PL.ackAll(); renderAlarms(); if (!n) toast('Nothing to acknowledge'); return n; };
+  const ackEm = () => { const n = Object.values(S().alarms).filter(a => !a.acked).length; PL.ackAll(); renderAlarms(); if (!n) toast('Nothing to acknowledge'); return n; };
   $('ackAll').onclick = ackEm;
 
   function setUnit(u) {
