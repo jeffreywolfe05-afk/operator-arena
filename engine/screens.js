@@ -13,7 +13,7 @@ window.Screens = {};
     x: '<svg viewBox="0 0 20 20" class="sic" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
     full: '<svg viewBox="0 0 20 20" class="sic" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
-  const alarms = () => Object.values(S().alarms).sort((a, b) => (a.acked - b.acked) || (a.prio - b.prio) || (b.t - a.t));
+  const alarms = () => Object.values(S().alarms).sort((a, b) => (a.acked - b.acked) || (b.active - a.active) || (a.prio - b.prio) || (b.t - a.t));
   const unitOf = u => PL.U[u] ? PL.U[u].short : 'SITE', left = r => PL.clock(Math.max(0, r.def.limit - S().t)).replace(/^00:/, '');
 
   // ---------- alarm summary: a page of its own ----------
@@ -43,7 +43,7 @@ window.Screens = {};
       aSig = sig;
       $('asTop').innerHTML = [[n1, 'critical<em>, active</em>', n1 ? 'a1' : ''], [act.length - n1, 'warning<em>s, active</em>', act.length - n1 ? 'a2' : ''], [un, 'not ack<em>nowledged</em>', un ? 'a2' : ''], [L10, `<em>new alarms </em>in 10 min${L10 > 10 ? '<em>: a flood</em>' : ''}`, L10 > 10 ? 'a1' : L10 > 5 ? 'a2' : '', 'New alarms in the last ten minutes. One is a calm board, more than ten is a flood.'], [S().trips.length, 'trips<em> this shift</em>', S().trips.length ? 'a1' : '']].map(([n, l, c, t]) => `<div class="${c}"${t ? ` title="${t}"` : ''}><b>${n}</b>${l}</div>`).join('');
       $('asAck').className = un ? 'pri' : ''; $('asShow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.as === F.show));
-      $('asList').innerHTML = A.length ? `<table><thead><tr><th>Time</th><th>Prio</th><th>Unit</th><th>Alarm</th><th>Now</th><th>Limit</th><th>State</th><th></th></tr></thead><tbody>${A.map(a => `<tr class="${a.acked ? '' : 'un'}${a.active ? '' : ' clr'}" data-key="${esc(a.key)}"><td><time>${PL.clock(a.t)}</time><span class="asph" data-age="${esc(a.key)}">${a.active ? 'for ' + stood(a) : 'cleared'}</span></td><td><span class="pr pr${a.prio}">${a.prio}</span></td><td>${esc(unitOf(a.unit))}</td><td class="asd">${esc(a.desc)}</td><td class="asv" data-asv="${a.tag || ''}">${a.tag ? APP.fmtv(a.tag) : ''}</td><td class="asl">${esc(limitOf(a))}</td><td>${a.active ? `Active<span class="asage" data-age="${esc(a.key)}">${stood(a)}</span>` : 'Cleared'}</td><td><div class="asb">${a.tag && S().tags[a.tag] ? `<button data-trend="${esc(a.key)}" title="The curve of ${esc(a.tag)}, at the moment of this alarm">Trend</button>` : ''}${a.acked ? '' : `<button data-ack="${esc(a.key)}">Ack</button>`}</div></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${all.length ? 'No alarm matches this filter.' : '<b>No alarms</b>A quiet board is a good board.'}</div>`;
+      $('asList').innerHTML = A.length ? `<table><thead><tr><th>Time</th><th>Prio</th><th>Unit</th><th>Alarm</th><th>Now</th><th>Limit</th><th>State</th><th></th></tr></thead><tbody>${A.map(a => `<tr class="${a.acked ? '' : 'un'}${a.active ? '' : ' clr'}" data-key="${esc(a.key)}"><td><time>${PL.clock(a.t)}</time><span class="asph" data-age="${esc(a.key)}">${a.active ? 'for ' + stood(a) : 'cleared'}</span></td><td><span class="pr pr${a.prio}">${a.prio}</span></td><td>${esc(unitOf(a.unit))}</td><td class="asd">${esc(a.desc)}</td><td class="asv" data-asv="${a.tag || ''}">${a.tag ? APP.fmtv(a.tag) : ''}</td><td class="asl">${esc(limitOf(a))}</td><td>${a.active ? `Active<span class="asage" data-age="${esc(a.key)}">${stood(a)}</span>` : 'Cleared'}</td><td><div class="asb">${a.tag && S().tags[a.tag] ? `<button data-trend="${esc(a.key)}" title="The curve of ${esc(a.tag)}, at the moment of this alarm" aria-label="Trend of ${esc(a.tag)}"><svg viewBox="0 0 24 24" class="sic" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Trend</span></button>` : ''}${a.acked ? '' : `<button data-ack="${esc(a.key)}">Ack</button>`}</div></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${all.length ? 'No alarm matches this filter.' : '<b>No alarms</b>A quiet board is a good board.'}</div>`;
       $('asUn').innerHTML = PL.UNITS.map(u => { const n = act.filter(a => a.unit === u.id), c = n.some(a => a.prio === 1) ? 'a1' : n.length ? 'a2' : ''; return `<button data-u="${u.id}" class="${c}" aria-pressed="${F.unit === u.id}" title="${esc(u.name)}"><i style="background:${u.hue}"></i><b>${esc(tabName(u))}</b><span>${n.length ? n.length + (n.length > 1 ? ' alarms' : ' alarm') : 'OK'}</span></button>`; }).join('');
     } else { $('asList').querySelectorAll('[data-asv]').forEach(n => { if (n.dataset.asv) n.textContent = APP.fmtv(n.dataset.asv); }); $('asList').querySelectorAll('[data-age]').forEach(n => { const a = S().alarms[n.dataset.age]; if (a && a.active) n.textContent = (n.className === 'asph' ? 'for ' : '') + stood(a); }); }
     if (force || performance.now() - nT > 1000) { nT = performance.now(); const N = [];
@@ -118,7 +118,7 @@ window.Screens = {};
   }
   let kvT = 0;
   function tick(force) {
-    if (!D.items.length) return; const al = alarms(), un = al.filter(a => a.active).length, em = dock.querySelector('.dk-t em'); if (em) { em.textContent = un ? un + (un > 1 ? ' alarms' : ' alarm') : ''; }
+    if (!D.items.length) return; const al = alarms(), un = al.length, em = dock.querySelector('.dk-t em'); if (em) { em.textContent = un ? un + (un > 1 ? ' alarms' : ' alarm') : ''; }
     if (D.min || !dock.offsetHeight) return;
     dock.querySelectorAll('.dk-p').forEach(P => {
       const p = D.items[+P.dataset.i], k = split(p)[0], c = P.querySelector('.dk-c');
@@ -211,7 +211,7 @@ window.Screens = {};
   } else if (Mirror.alone) setTimeout(() => APP.toast('This window is not linked to a running plant, so it runs its own.'), 1200);
   const asks = r => !r.done && (r.calls || []).some(c => c.at != null && c.t == null);
   function drawBar() {
-    const v = here(), s = bar.querySelector('select'), r = run(), al = alarms(), act = al.filter(a => a.active).length, un = al.filter(a => !a.acked).length, q = c => bar.querySelector(c);
+    const v = here(), s = bar.querySelector('select'), r = run(), al = alarms(), act = al.length, un = al.filter(a => !a.acked).length, q = c => bar.querySelector(c);
     if (document.activeElement !== s && [...s.options].some(o => o.value === v)) s.value = v;
     const t = r && !r.done ? `<b>${esc(r.def.title)}</b><span>${left(r)} left</span><span>${(n => n ? n + (n > 1 ? ' goals to go' : ' goal to go') : 'goals met, hold it steady')(goalRows(r).filter(x => x[0] === 'todo' || x[0] === 'bad').length)}</span>${asks(r) ? '<button data-scr="first">Question waiting</button>' : ''}` : ''; if (q('.sb-g')._t !== t) q('.sb-g').innerHTML = q('.sb-g')._t = t;
     const A = q('.sb-a'); A.hidden = !act || v === 'alarms'; A.textContent = act + (act > 1 ? ' alarms' : ' alarm'); A.classList.toggle('un', !!un);
