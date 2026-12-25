@@ -482,6 +482,7 @@
       const [y3, t3] = circ > 0 ? bed(t3in, y2, kAct(t3in) * 0.9) : [y2, t3in - 0.5];
       u.beds[2] = lag(u.beds[2] || t3, t3, 60, dt); st('TI-505', u.beds[2]);
       st('AI-506', lag(g('AI-506'), y3 * 100, 10, dt));
+      u.ys = [u.y0, y1, yq, y2, y3]; // for the drawing: ammonia before and after every bed
       if (g('TI-503') > 545) PL.raise('R-501.HOT', 'Converter bed 1 outlet high-high: catalyst damage risk', 1, { live: true, unit: 'syn', crit: true });
       if (circ > 0 && g('TI-503') < 400 && !u.dead) { u.dead = true; PL.raise('R-501.COLD', 'Converter reaction dying: bed 1 below ignition', 1, { unit: 'syn' }); }
       if (u.dead && g('TI-503') > 430) { u.dead = false; PL.clearAlm('R-501.COLD'); }

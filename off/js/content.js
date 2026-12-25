@@ -18,6 +18,7 @@ window.CONTENT = (() => {
     ['WIC-102', 'SIC-101'].forEach(i => { S.ctl[i].mode = 'MAN'; S.ctl[i].op = 0; }); S.vlv['BV-102'].pos = S.vlv['BV-102'].cmd = 0; S.vlv['SV-101'].pos = S.vlv['SV-101'].cmd = 0; PL.set('SI-101', 0); PL.set('WI-102', 0); PL.set('FI-201', 0); PL.set('RI-105', 0);
     S.ctl['PIC-202'].mode = 'MAN'; S.ctl['PIC-202'].op = 0; w.pc = 0; S.u.mud.pit0 = S.u.mud.pit - 3.2;
   };
+  const stay = (k, n) => { const m = Board.run.seen ||= {}; m[k] ??= PL.S.t; return PL.S.t - m[k] >= n; }; // a step that is there to be looked at stays for n seconds
   const SCN = [
     {
       id: 'of-tour', unit: 'drl', level: 1, guided: true, limit: 30 * 60, title: 'Your first shift: drill ahead',
@@ -25,9 +26,10 @@ window.CONTENT = (() => {
       opts: { settle: 400 },
       steps: [
         { t: 'Open the Drilling screen. RI-105 is the rate of penetration, WI-102 the weight on bit, SI-101 the top drive speed.', d: () => PL.S.t > 5 },
-        { t: 'Click WIC-102 (the autodriller) and raise the weight on bit setpoint to 22 t.', d: () => PL.S.ctl['WIC-102'].sp >= 21.5 },
-        { t: 'Click SIC-101 and raise the top drive speed to 160 rpm. Higher speed with more weight keeps stick-slip XI-108 down.', d: () => PL.S.ctl['SIC-101'].sp >= 158 },
-        { t: 'Now open the Mud screen: XI-211 pit gain is the number every driller watches. It should stay near zero.', d: () => g('RI-105') > 22 },
+        { t: 'Click WIC-102 (the autodriller) and raise the weight on bit setpoint in two steps: first 20 t, then 22 t.', d: () => PL.S.ctl['WIC-102'].sp >= 21.5 },
+        { t: 'Click SIC-101 and raise the top drive speed in two steps: first 150 rpm, then 160 rpm. Higher speed with more weight keeps stick-slip XI-108 down.', d: () => PL.S.ctl['SIC-101'].sp >= 158 },
+        { t: 'Look at the map of weight against speed. The green dot is where you are, the ring is what you asked for. Keep the dot out of the red corner, where the string sticks and slips.', key: '.dmap', d: () => g('WI-102') > 21 && g('SI-101') > 156 && stay('map', 25) },
+        { t: 'Now open the Mud screen: XI-211 pit gain is the number every driller watches. It should stay near zero.', d: () => g('RI-105') > 22 && stay('mud', 25) },
       ],
       obj: [
         { k: 'reach', t: 'Drilling faster than 22 m/h', f: () => g('RI-105') > 22, why: 'Rig time costs about $15,000 an hour.' },

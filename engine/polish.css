@@ -116,7 +116,7 @@ body[style*="--rb"] .aban{top:calc(57px + var(--rb,0px))}
 .rp-l svg{display:block;width:100%;height:52px;margin-top:2px}.rp-l polyline{fill:none;stroke:var(--c);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.rp-l .gz{fill:#3ecf6e1c}.rp-l .gl{stroke:#3ecf6e;stroke-width:1;stroke-dasharray:4 4;opacity:.65;vector-effect:non-scaling-stroke}
 .rp-x{display:flex;justify-content:space-between;font:11.5px var(--mono);color:#8fa0bd;border-top:1px solid #1b2843;padding-top:4px}
 .rp-r{display:flex;gap:12px;align-items:flex-start;margin:8px 0 4px;min-height:62px}.rp-r button{flex:none;min-width:76px;min-height:44px}.rp-r p{margin:0;font-size:14.5px;line-height:1.4;min-width:0}.rp-r time{font:600 13px var(--mono);color:#9db0ce;margin-right:10px}.rp-r span b{color:#7db4ff}.rp-r .event b{color:#ffb020}.rp-r .trip b,.rp-r .bad b{color:#ff8f86}.rp-r .good b{color:#5fd98a}
-.rp-k{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#9db0ce;margin:0 0 10px}.rp-k span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#7db4ff}.rp-k .event::before{background:#ffb020;border-radius:3px}.rp-k .good::before{background:#3ecf6e}.rp-k .trip::before{background:#ff5a52}.rp-k .gz::before{background:#3ecf6e33;border:1px dashed #3ecf6e;border-radius:2px}
+.rp-k{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:#9db0ce;margin:0 0 10px}.rp-k span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#7db4ff}.rp-k .event::before{background:#ffb020;border-radius:3px}.rp-k .good::before{background:#3ecf6e}.rp-k .trip::before,.rp-k .bad::before{background:#ff5a52}.rp-k .gz::before{background:#3ecf6e33;border:1px dashed #3ecf6e;border-radius:2px}
 
 /* exam card, job header, model header */
 .xexam{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.xexam p{margin:0;flex:1 1 260px}.xexam div{display:flex;gap:10px}.xexam button{margin:0;min-height:42px}
@@ -635,3 +635,9 @@ body[data-view=control]:not(.fpopen) .dock.min{right:3px;bottom:calc(6px + env(s
 
 /* the brief: the story and the goals stand beside the picture as one column, what follows takes the full width */
 .bb-c{overflow:hidden}.bb-c~h3{clear:both}.bb-c>:first-child{margin-top:0}
+/* five buttons under the drawing on a phone: + − Fit Graph List */
+@media(max-width:700px){.screen.schm .zctl:has([data-z=graph]) .mmap{width:92px!important}.screen.schm .zctl:has([data-z=graph]) button{min-width:43px!important;padding:0 6px!important}}
+/* live graphs on a unit drawing (cell voltage, ammonia against temperature and so on) */
+.sch .egr .bg{fill:#101b2f;stroke:#2c3c59;stroke-width:1.2}.sch .egr:hover .bg{stroke:var(--orange)}
+.sch .egr .gr{stroke:#22314e;stroke-width:1;fill:none}.sch .egr .ax{stroke:#8ea1c4;stroke-width:1.5;fill:none}.sch .egr .cu{stroke:#7fd1ff;stroke-width:2.4;fill:none}.sch .egr .cn{stroke:#8ea1c4;stroke-width:1.6;stroke-dasharray:5 4;fill:none}.sch .egr .tn{stroke:#3ecf6e;stroke-width:1.4;stroke-dasharray:3 4}.sch .egr .us{fill:#2f9a68;opacity:.4}.sch .egr .ht{fill:#e08a2c;opacity:.45}.sch .egr .pth{fill:#4be08a;stroke:#07101f;stroke-width:1.5}.sch .egr .pth.al{fill:#ff5a52}
+.sch .egr .bd2{fill:#c23b3b;opacity:.3}.sch .egr .lo2{fill:#d08a2e;opacity:.24}.sch .egr .lim{stroke:#ff6a5e;stroke-width:1.6;stroke-dasharray:6 5}.sch .egr .lim.o{stroke:#ffb454}

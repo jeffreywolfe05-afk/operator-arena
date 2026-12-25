@@ -174,10 +174,11 @@
       { id: 'mix-asu', label: 'Air separation unit trips: oxygen pressure collapses', apply: S => { S.u.mix.asu = 1; S.u.mix.asuT = 1200; PL.log('radio', 'Air separation: our main air compressor just tripped. Oxygen pipeline pressure is falling; we are on liquid oxygen back-up for about 20 minutes at reduced pressure.', 'ASU'); } },
       { id: 'mix-c2h6', label: 'Cracker upset: ethane-rich ethylene', apply: S => { S.u.mix.ethE = 0.015; PL.log('radio', 'Cracker: our C2 splitter is upset. Ethylene to you will carry about 1.5 % ethane for the next hours.', 'Cracker'); } },
     ],
+    graph: [600, 316, 360, 212],
     g: [
       ['t', 20, 70, 'Ethylene from the cracker', 12],
       ['L', '20,46 520,46 520,196', 'g', 'FI-101'], ['xv', 64, 46, 'XV-101'], ['cv', 128, 46, 'FV-101'], ['c', 170, 60, 'PIC-120'], ['v', 330, 64, 'FI-101'],
-      ['t', 20, 146, 'Oxygen from the air separation unit', 12],
+      ['t', 20, 146, 'Oxygen from the air plant', 12],
       ['L', '20,170 410,170 410,230 470,230', 'n', 'FI-102'], ['v', 20, 186, 'PI-110'], ['drum', 150, 154, 64, 32, null, 'F-102'], ['xv', 252, 170, 'XV-102'], ['cv', 320, 170, 'FV-102'], ['c', 230, 196, 'FIC-102'],
       ['v', 20, 232, 'PDI-114'], ['v', 380, 252, 'PDI-113'],
       ['t', 20, 318, 'Methane ballast (natural gas)', 12],

@@ -1,6 +1,6 @@
-/* Saltmarsh: the renewables and grid drawing, with the symbols only it needs. The other units' drawings are in units.js. */
+/* Saltmarsh: the drawings of the renewables and grid, the PEM and the alkaline unit, with the symbols only they need. The other units' drawings are in units.js. */
 (() => {
-  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, under, q, set } = Schem.kit;
+  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, under, q, set } = Schem.kit;
 
   // ---- the wind farm: three of the 36 turbines in a landscape: wtg x y w h
   K.wtg = under(([, x, y, w, h], { N, i }) => { const g = N + 'g' + i, T = [[0.2, 0.93, 1], [0.52, 0.86, 0.8], [0.82, 0.95, 0.92]].map(([a, b, s], k) => { const cx = x + w * a, by = y + h * b, H = h * 0.62 * s, R = h * 0.33 * s, bl = `M0 0C${f1(R * 0.1)} ${f1(-R * 0.2)} ${f1(R * 0.06)} ${f1(-R * 0.7)} 0 ${f1(-R)}C${f1(-R * 0.05)} ${f1(-R * 0.6)} ${f1(-R * 0.04)} ${f1(-R * 0.2)} 0 0Z`;
@@ -42,5 +42,99 @@
     ['pfl', '640,190 700,190 700,158 860,158', 'pem'], ['pfl', '640,190 700,190 700,224 860,224', 'awe'], ['rct', 770, 158], ['rct', 770, 224], ['go', 916, 158, 'pem', 'PEM stacks'], ['go', 916, 224, 'awe', 'Alkaline'], ['t', 740, 262, 'Alternating to direct current', 13],
     ['pfl', '432,300 720,300', 'bop'], ['ar', 726, 300, 'r'], ['t', 734, 305, 'Compressors, cooling, water', 13],
     ['grp', 460, 336, 530, 220, 'Reactive power: keeps the voltage steady for the grid'], ['ele', '432,420 520,420', 'site'], ['hx', 540, 420, 'SVC-113'], ['t', 470, 398, 'STATCOM', 13], ['ele', '432,506 616,506', 'site'], ['cap', 520, 508, 4], ['t', 470, 492, 'Four capacitor banks', 13], ['c', 640, 372, 'QIC-114'], ['v', 806, 372, 'QI-113', 'n'], ['v', 806, 420, 'QI-114', 'n'], ['v', 806, 478, 'XI-110', 'n'], ['t', 646, 503, 'Power factor for the grid', 13],
+  ];
+
+  /* ================= the two electrolysers ================= */
+  const PEMAX = 2.3, AWMAX = 0.6; // A/cm² at full current
+  // ---- the stacks on their skid, one small picture each: rack x y w h id columns rows kind (p: PEM, a: alkaline). A stack glows with the current in it.
+  K.rack = ves(([, x, y, w, h, id, nc, nr, kd], { N, i }) => {
+    const g = N + 'k' + i, a = kd === 'a', gx = a ? 12 : 6, gy = a ? 9 : 10, W = (w - 14 - gx * (nc - 1)) / nc, H = (h - 18 - gy * (nr - 1)) / nr, ep = a ? 9 : 5, n = a ? 22 : 7; let s = '';
+    for (let k = 0; k < nc * nr; k++) { const X = x + 7 + (k % nc) * (W + gx), Y = y + 9 + Math.floor(k / nc) * (H + gy), t = a ? 4 : 3; let c = ''; for (let m = 1; m <= n; m++) { const q = X + ep + (W - 2 * ep) * m / (n + 1); c += `M${f1(q)} ${f1(Y + t)}V${f1(Y + H - t)}`; }
+      s += `<g class="stk" data-st="${k}"><rect class="bd" fill="url(#${g})" x="${f1(X + ep - 1)}" y="${f1(Y + t)}" width="${f1(W - 2 * ep + 2)}" height="${f1(H - 2 * t)}"/><rect class="stgl" x="${f1(X + ep - 1)}" y="${f1(Y + t)}" width="${f1(W - 2 * ep + 2)}" height="${f1(H - 2 * t)}"/><path class="cl" d="${c}"/>${a ? `<path class="rd" d="M${f1(X + 3)} ${f1(Y + t + 6)}H${f1(X + W - 3)}M${f1(X + 3)} ${f1(Y + H - t - 6)}H${f1(X + W - 3)}"/>` : ''}<path class="ep" d="M${f1(X)} ${f1(Y)}h${ep}v${f1(H)}h${-ep}ZM${f1(X + W - ep)} ${f1(Y)}h${ep}v${f1(H)}h${-ep}Z"/><path class="iso" d="M${f1(X + 4)} ${f1(Y + 4)}L${f1(X + W - 4)} ${f1(Y + H - 4)}M${f1(X + W - 4)} ${f1(Y + 4)}L${f1(X + 4)} ${f1(Y + H - 4)}"/></g>`; }
+    return `<defs><linearGradient id="${g}" x2="0" y2="1"><stop offset="0" stop-color="#5a6b88"/><stop offset=".32" stop-color="#c3cfe2"/><stop offset="1" stop-color="#33425d"/></linearGradient></defs>${hot(id, `<g class="rack" data-rk="${kd}"><rect class="eqp" style="fill:#111b2e" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>${s}<g data-n="off" class="rof"><rect x="${x + w / 2 - 62}" y="${y + h / 2 - 15}" width="124" height="30" rx="6"/><text data-n="oft" x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle"></text></g></g>`)}`; });
+
+  // ---- one cell, cut open: ecell x y w h kind. Bubbles rise with the current, charge crosses the wall, a little hydrogen gets through to the wrong side.
+  K.ecell = under(([, x, y, w, h, kd], { N, i }) => {
+    const g = N + 'e' + i, a = kd === 'a', px = x + w - 208, T = y + 32, B = y + h - 26, H = B - T, X = v => f1(px + v); let o = '', hy = '', ion = '', xo = '', mesh = '';
+    for (let k = 0; k < 16; k++) { const d = `style="--k:${(k * 0.37 % 1).toFixed(2)}"`; o += `<circle ${d} cx="${X(70 - (k * k * 7 % 34) * (k % 3 ? 0.55 : 1))}" cy="${B - 4}" r="${f1(1.7 + k % 3 * 0.6)}"/>`; hy += `<circle ${d} cx="${X(128 + (k * k * 11 % 40) * (k % 3 ? 0.55 : 1))}" cy="${B - 4}" r="${f1(1.5 + k % 3 * 0.5)}"/>`; hy += `<circle style="--k:${(k * 0.53 % 1).toFixed(2)}" cx="${X(130 + k * 23 % 48)}" cy="${B - 4}" r="1.6"/>`; }
+    for (let k = 0; k < 7; k++) ion += `<circle style="--k:${(k * 0.41 % 1).toFixed(2)}" cx="${X(a ? 124 : 74)}" cy="${f1(T + 10 + k * (H - 20) / 6)}" r="2.5"/>`;
+    for (let k = 0; k < 6; k++) xo += `<circle data-x="${k}" style="--k:${(k * 0.31 % 1).toFixed(2)}" cx="${X(124)}" cy="${f1(T + 18 + (k * 53 % 100) / 100 * (H - 36))}" r="2.6"/>`;
+    for (let q = T + 3; q < B - 2; q += 6) mesh += `M${X(73)} ${f1(q)}h12M${X(113)} ${f1(q)}h12`;
+    return `<defs><clipPath id="${g}"><rect x="${X(0)}" y="${T}" width="198" height="${H}"/></clipPath><linearGradient id="${g}w" x2="0" y2="1"><stop offset="0" stop-color="${a ? '#6e6a35' : '#3f8fd0'}"/><stop offset="1" stop-color="${a ? '#4d4a26' : '#1c5688'}"/></linearGradient></defs>
+      <g class="hot ecl" data-k="tag" data-id="${a ? 'EI-302' : 'EI-202'}" data-ec="${kd}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">${a ? 'One of the 2,880 cells, cut open' : 'One of the 9,600 cells, cut open'}</text>
+      <g clip-path="url(#${g})"><rect x="${X(12)}" y="${T}" width="61" height="${H}" fill="url(#${g}w)"/><rect x="${X(125)}" y="${T}" width="61" height="${H}" fill="${a ? `url(#${g}w)` : '#16384a'}"/><rect class="an${a ? ' ni' : ''}" x="${X(73)}" y="${T}" width="12" height="${H}"/><rect class="ca" x="${X(113)}" y="${T}" width="12" height="${H}"/><rect class="mb${a ? ' di' : ''}" x="${X(85)}" y="${T}" width="28" height="${H}"/><path class="ms" d="${mesh}"/>
+      <g class="bbo" style="--h:${-H}px">${o}</g><g class="bbh" style="--h:${-H}px">${hy}</g><g class="ion${a ? ' rv' : ''}">${ion}</g><g class="xov">${xo}</g></g>
+      <rect class="pl" x="${X(0)}" y="${T}" width="12" height="${H}"/><rect class="pl" x="${X(186)}" y="${T}" width="12" height="${H}"/><text class="sg2" x="${X(6)}" y="${f1(T + H / 2 + 5)}" text-anchor="middle">+</text><text class="sg2" x="${X(192)}" y="${f1(T + H / 2 + 5)}" text-anchor="middle">−</text>
+      ${[[24, 'Oxygen', 'ox'], [98, a ? 'Diaphragm' : 'Membrane', ''], [173, 'Hydrogen', 'hy']].map(([c, t, k]) => `<text class="sm ${k}" x="${X(c)}" y="${B + 16}" text-anchor="middle">${t}</text>`).join('')}</g>`; });
+
+  // ---- PEM: the voltage of a cell against its current. What lies above 1.48 V turns into heat: vcur x y w h
+  const V0 = 1.2, V1 = 2.3, I1 = 2.4, frame = (x, y, w, h) => ({ x0: x + 40, x1: x + w - 14, y0: y + 32, y1: y + h - 46 });
+  K.vcur = ([, x, y, w, h]) => { const F = frame(x, y, w, h), X = v => f1(F.x0 + v / I1 * (F.x1 - F.x0)), Y = v => f1(F.y1 - (v - V0) / (V1 - V0) * (F.y1 - F.y0)); let gr = '', tx = ''; for (const v of [0, 0.5, 1, 1.5, 2]) { gr += `M${X(v)} ${F.y0}V${F.y1}`; tx += lbl(+X(v), F.y1 + 16, v, 'sm'); } for (const v of [1.4, 1.6, 1.8, 2, 2.2]) { gr += `M${F.x0} ${Y(v)}H${F.x1}`; tx += `<text class="sm" x="${F.x0 - 6}" y="${+Y(v) + 4.5}" text-anchor="end">${v.toFixed(1)}</text>`; }
+    return `<g class="hot egr" data-k="tag" data-id="EI-202" data-vc="${x},${y},${w},${h}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">Cell voltage (V) against current (A/cm²)</text><path class="gr" d="${gr}"/>${tx}<path class="ht" data-n="ht"/><path class="us" data-n="us"/><path class="tn" d="M${F.x0} ${Y(1.481)}H${F.x1}"/><path class="cn" data-n="cn"/><path class="cu" data-n="cu"/>
+      <text class="sm" x="${F.x0 + 10}" y="${f1((+Y(1.481) + F.y1) / 2 + 4.5)}">Goes into the hydrogen</text><text class="sm" data-n="hl" x="${F.x0 + 10}" y="${f1(+Y(1.62))}">Becomes heat</text><path class="ax" d="M${F.x0} ${F.y0}V${F.y1}H${F.x1}"/><circle class="pth" data-n="pt" r="6"/>
+      <circle class="pth" cx="${x + 48}" cy="${y + h - 14}" r="4.5"/><text class="sm" x="${x + 58}" y="${y + h - 9.5}">Now</text><path class="cu" d="M${x + 102} ${y + h - 14}h20"/><text class="sm" x="${x + 128}" y="${y + h - 9.5}">These stacks</text><path class="cn" d="M${x + 222} ${y + h - 14}h20"/><text class="sm" x="${x + 248}" y="${y + h - 9.5}">When new</text></g>`; };
+  // ---- alkaline: the less current, the more hydrogen in the oxygen: hcur x y w h
+  const H1 = 2.4, J1 = 0.6;
+  K.hcur = ([, x, y, w, h]) => { const F = frame(x, y, w, h), X = v => f1(F.x0 + v / J1 * (F.x1 - F.x0)), Y = v => f1(F.y1 - v / H1 * (F.y1 - F.y0)); let gr = '', tx = ''; for (const v of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6]) { gr += `M${X(v)} ${F.y0}V${F.y1}`; tx += lbl(+X(v), F.y1 + 16, v, 'sm'); } for (const v of [0, 1, 2]) { if (v) gr += `M${F.x0} ${Y(v)}H${F.x1}`; tx += `<text class="sm" x="${F.x0 - 7}" y="${+Y(v) + 4.5}" text-anchor="end">${v}</text>`; }
+    return `<g class="hot egr" data-k="tag" data-id="AI-307" data-hc="${x},${y},${w},${h}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">Hydrogen in the oxygen (%) against current (A/cm²)</text><path class="gr" d="${gr}"/>${tx}<rect class="bd2" x="${F.x0}" y="${F.y0}" width="${F.x1 - F.x0}" height="${f1(+Y(2) - F.y0)}"/><rect class="lo2" x="${F.x0}" y="${F.y0}" width="${f1(+X(0.12) - F.x0)}" height="${F.y1 - F.y0}"/><path class="lim o" d="M${F.x0} ${Y(1)}H${F.x1}"/><path class="lim" d="M${F.x0} ${Y(2)}H${F.x1}"/><path class="cu" data-n="cu"/>
+      <text class="sm" x="${F.x1 - 6}" y="${f1((+Y(2) + F.y0) / 2 + 4.5)}" text-anchor="end">Trip</text><text class="sm" x="${F.x1 - 6}" y="${+Y(1) - 6}" text-anchor="end">Alarm</text><path class="ax" d="M${F.x0} ${F.y0}V${F.y1}H${F.x1}"/><circle class="pth" data-n="pt" r="6"/>
+      <circle class="pth" cx="${x + 48}" cy="${y + h - 14}" r="4.5"/><text class="sm" x="${x + 58}" y="${y + h - 9.5}">Now</text><rect class="lo2" x="${x + 102}" y="${y + h - 20}" width="18" height="12"/><text class="sm" x="${x + 128}" y="${y + h - 9.5}">Below a fifth of the load</text></g>`; };
+
+  // ---- the two lye drums, joined at the bottom: a little more pressure in one pushes the lye over into the other. sepv x y w h level id gas(h|o)
+  K.sepv = ves(([, x, y, w, h, lvl, id, gas], { N, i, G, clip, liq }) => { const r = w * 0.32, d = `M${x} ${y + r}C${x} ${y - r * 0.33} ${x + w} ${y - r * 0.33} ${x + w} ${y + r}V${y + h - r}C${x + w} ${y + h + r * 0.33} ${x} ${y + h + r * 0.33} ${x} ${y + h - r}Z`; let b = ''; for (let k = 0; k < 9; k++) b += `<circle style="--k:${(k * 0.37 % 1).toFixed(2)}" cx="${f1(x + 12 + (k * 41 % (w - 24)))}" cy="${y + h - 8}" r="${f1(1.6 + k % 3 * 0.6)}"/>`;
+    return hot(id, `<path class="eqp" style="fill:${gas === 'h' ? '#17414b' : '#352a52'}" d="${d}"/>${clip(d, liq(lvl, x, y, w, h).replace(/style="[^"]*"/, 'style="fill:#7a7438"') + `<g class="${gas === 'h' ? 'bbh' : 'bbo'} sl" style="--h:${-h * 0.42}px">${b}</g>`)}<path class="edge" d="${d}"/><text class="lbl" x="${x + w / 2}" y="${y + 34}" text-anchor="middle">${id}</text><text class="sm" x="${x + w / 2}" y="${y + 51}" text-anchor="middle">${gas === 'h' ? 'Hydrogen' : 'Oxygen'}</text><text class="lvt" data-lt="${lvl}" x="${x + w / 2}" y="${y + h - 26}" text-anchor="middle"></text>`); });
+  // the two levels as lines across both drums with the difference between them: ldif x1 x2 y h
+  K.ldif = ([, x1, x2, y, h]) => `<g class="hot ldf" data-k="tag" data-id="LDI-312" data-ld="${y},${h}"><path class="a" data-n="a" d="M${x1} 0H${x2}"/><path class="b" data-n="b" d="M${x1} 0H${x2}"/></g>`;
+  K.rack.map = K.vcur.map = K.hcur.map = 1;
+
+  Schem.live.push((sc, S) => {
+    const g = PL.get, P = S.u.pem, A = S.u.awe; if (!P || !A) return; const now = performance.now();
+    sc.querySelectorAll('.rack').forEach(n => { const a = n.dataset.rk === 'a', u = a ? A : P, i = u.i, cur = i > 0.02, why = u.trip ? 'TRIPPED' : a && u.stby ? 'HOT STANDBY' : !cur ? 'NO CURRENT' : ''; let run = 0; n.style.setProperty('--g', cl(i / (a ? AWMAX : PEMAX), 0, 1).toFixed(2));
+      n.querySelectorAll('[data-st]').forEach(e => { const k = +e.dataset.st, iso = !a && u.iso && k === 6, on = cur && !iso && run < u.nS; if (!iso) run++; const c = 'stk' + (iso ? ' is' : on ? ' on' : ''); if (e._c !== c) { e._c = c; e.setAttribute('class', c); } });
+      const o = q(n, 'off'); if (o._w !== why) { o._w = why; o.style.display = why ? '' : 'none'; q(n, 'oft').textContent = why; } });
+    sc.querySelectorAll('[data-ec]').forEach(n => { const a = n.dataset.ec === 'a', i = a ? A.i / AWMAX : P.i / PEMAX, on = i > 0.02, x = g(a ? 'AI-307' : 'AI-206'); n.classList.toggle('on', on); const d = (1.5 + 2.6 * (1 - cl(i, 0, 1))).toFixed(1) + 's'; if (n._d !== d) { n._d = d; n.style.setProperty('--d', d); } n.querySelectorAll('.bbo circle,.bbh circle').forEach((c, k) => { const v = k % 16 / 16 < 0.15 + i ? '' : 'none'; if (c._v !== v) { c._v = v; c.style.display = v; } }); n.querySelectorAll('[data-x]').forEach(c => { const v = on && +c.dataset.x < Math.ceil(x * 2.4) ? '' : 'none'; if (c._v !== v) { c._v = v; c.style.display = v; } }); });
+    sc.querySelectorAll('.sch .bbo.sl,.sch .bbh.sl').forEach(n => n.classList.toggle('on', A.i > 0.02));
+    sc.querySelectorAll('[data-vc]').forEach(n => { const F = frame(...n.dataset.vc.split(',').map(Number)), X = v => f1(F.x0 + cl(v, 0, I1) / I1 * (F.x1 - F.x0)), Y = v => f1(F.y1 - (cl(v, V0, V1) - V0) / (V1 - V0) * (F.y1 - F.y0)), TK = g('TI-205') + 273.15, Pc = g('PI-209') + 1.013, i = P.i, v = g('EI-202');
+      if (!(now - n._t < 700)) { n._t = now; const L = deg => { let d = ''; for (let k = 0; k <= 32; k++) { const c = 0.004 + k / 32 * (I1 - 0.004); d += `${k ? 'L' : 'M'}${X(c)} ${Y(PL.H2.vPEM(c, TK, Pc, deg))}`; } return d; }; set(q(n, 'cu'), 'd', L(P.deg)); set(q(n, 'cn'), 'd', L(0)); }
+      const on = i > 0.02; set(q(n, 'us'), 'd', on ? `M${F.x0} ${F.y1}V${Y(1.481)}H${X(i)}V${F.y1}Z` : ''); set(q(n, 'ht'), 'd', on && v > 1.481 ? `M${F.x0} ${Y(1.481)}V${Y(v)}H${X(i)}V${Y(1.481)}Z` : ''); q(n, 'hl').style.display = on && v > 1.62 && i > 0.7 ? '' : 'none'; set(q(n, 'pt'), 'cx', X(i)); set(q(n, 'pt'), 'cy', Y(v)); q(n, 'pt').classList.toggle('al', v > 2.15); });
+    sc.querySelectorAll('[data-hc]').forEach(n => { const F = frame(...n.dataset.hc.split(',').map(Number)), X = v => f1(F.x0 + cl(v, 0, J1) / J1 * (F.x1 - F.x0)), Y = v => f1(F.y1 - cl(v, 0, H1) / H1 * (F.y1 - F.y0)), Tm = (g('TI-305') + g('TI-306')) / 2, xc = A.xc || 2.4e-5;
+      if (!(now - n._t < 700)) { n._t = now; let d = ''; for (let k = 0; k <= 40; k++) { const c = 0.02 + k / 40 * (J1 - 0.02), o = c * 1e4 * PL.H2.etaAWE(c, Tm) / (4 * 96485.33), z = 100 * xc / (o + xc); if (z > H1) continue; d += `${d ? 'L' : 'M'}${X(c)} ${Y(z)}`; } set(q(n, 'cu'), 'd', d); }
+      set(q(n, 'pt'), 'cx', X(A.i)); set(q(n, 'pt'), 'cy', Y(g('AI-307'))); q(n, 'pt').classList.toggle('al', g('AI-307') > 1); });
+    sc.querySelectorAll('[data-lt]').forEach(n => { const t = g(n.dataset.lt).toFixed(0) + ' %'; if (n._t !== t) { n._t = t; n.textContent = t; } });
+    sc.querySelectorAll('[data-ld]').forEach(n => { const [y, h] = n.dataset.ld.split(',').map(Number), a = y + h * (1 - g('LI-310') / 100), b = y + h * (1 - g('LI-311') / 100); set(q(n, 'a'), 'transform', `translate(0 ${f1(a)})`); set(q(n, 'b'), 'transform', `translate(0 ${f1(b)})`); n.classList.toggle('al', Math.abs(g('LDI-312')) > 12); });
+  });
+
+  // ---- PEM: power in from the left, hydrogen out at the top, water and oxygen round the loop below; then one cell and what its voltage says
+  PL.U.pem.main = [186, 36, 306, 340, 90]; PL.U.pem.graph = [376, 410, 350, 188];
+  PL.U.pem.g = [
+    ['go', 84, 22, 'pwr', 'From rectifiers'], ['pfl', '161,22 172,22 172,70 186,70', 'pem'], ['c', 6, 50, 'JIC-201'], ['v', 6, 118, 'JI-203'], ['ld', 132, 138, 186, 138], ['v', 6, 163, 'II-201'], ['ld', 132, 183, 186, 183], ['v', 6, 208, 'NI-216'], ['ld', 132, 228, 186, 228], ['v', 6, 253, 'XI-213', 'n'], ['t', 8, 309, 'Worst cell in the hall', 13],
+    ['rack', 186, 36, 306, 202, 'S-PEM', 6, 4, 'p'], ['t', 188, 26, '24 stacks, S-201 to S-224, 400 cells each', 13],
+    ['L', '492,66 516,66 516,40 540,40', 'g', 'FI-204'], ['drum', 540, 18, 112, 44, null, 'D-209'], ['L', '652,40 852,40', 'g', 'FI-204'], ['cv', 796, 40, 'PV-209', 'q'], ['go', 926, 40, 'gtu', 'To purification'], ['c', 722, 62, 'PIC-209'], ['v', 876, 64, 'PI-209'], ['ld', 890, 64, 890, 54, 846, 42], ['v', 586, 74, 'FI-204'], ['ld', 690, 74, 690, 42],
+    ['L', '492,216 560,216', 'r', 'FI-208'], ['drum', 560, 190, 150, 64, 'LI-210', 'D-210'], ['t', 562, 180, 'O₂ / water separator', 13], ['t', 540, 12, 'Hydrogen separator', 13],
+    ['L', '690,190 690,150 876,150', 'r', 'FI-204'], ['go', 938, 150, 'utl', 'O₂ system'], ['v', 744, 162, 'AI-206'], ['ld', 760, 162, 760, 152], ['v', 744, 208, 'LI-210'], ['ld', 744, 228, 712, 228],
+    ['L', '876,300 690,300 690,254', 'w', 'FI-211'], ['go', 938, 300, 'utl', 'Demin water'], ['cv', 790, 300, 'LV-210'], ['c', 716, 320, 'LIC-210'], ['v', 876, 238, 'FI-211'], ['ld', 890, 278, 890, 286, 868, 298],
+    ['L', '596,254 596,290 417,290', 'w', 'FI-208'], ['L', '576,290 576,350 474,350 474,290', 'w'], ['pump', 526, 290, 'P-208A'], ['pump', 526, 350, 'P-208B'], ['v', 588, 336, 'FI-208'], ['ld', 602, 336, 602, 312, 590, 292],
+    ['L', '383,290 340,290 340,238', 'w', 'FI-208'], ['hx', 400, 290, 'E-205'], ['v', 200, 250, 'AI-212'], ['ld', 326, 270, 338, 270], ['L', '400,307 400,366 306,366', 'w'], ['cv', 356, 366, 'TV-205', 'b'], ['t', 214, 371, 'Cooling water', 13], ['c', 52, 330, 'TIC-205'],
+    ['ecell', 6, 410, 360, 188, 'p'], ['v', 16, 466, 'TI-205', 'n'], ['t', 18, 458, 'Water out', 13], ['v', 16, 540, 'TI-217', 'n'], ['t', 18, 532, 'Water in', 13],
+    ['vcur', 376, 410, 350, 188],
+    ['grp', 734, 410, 264, 188, 'What the power buys'], ['v', 740, 436, 'EI-202', 'n'], ['v', 870, 436, 'XI-207', 'n'], ['v', 740, 482, 'XI-214', 'n'], ['v', 870, 482, 'XI-215', 'n'], ['t', 746, 544, 'Every 20 mV on the cells costs', 13], ['t', 746, 561, 'one percent more power for the', 13], ['t', 746, 578, 'same hydrogen.', 13],
+  ];
+
+  // ---- alkaline: the stacks, the two drums that must stay level, the lye loop below; then one cell and why low load is dangerous
+  PL.U.awe.main = [516, 170, 192, 170, 90]; PL.U.awe.graph = [376, 410, 350, 188];
+  PL.U.awe.g = [
+    ['go', 84, 22, 'pwr', 'From rectifiers'], ['pfl', '161,22 172,22 172,70 186,70', 'awe'], ['c', 6, 50, 'JIC-301'], ['v', 6, 118, 'JI-303'], ['ld', 132, 138, 186, 138], ['v', 6, 163, 'II-301'], ['ld', 132, 183, 186, 183], ['v', 6, 208, 'EI-302'], ['ld', 132, 228, 186, 228],
+    ['rack', 186, 36, 290, 202, 'S-AWE', 2, 4, 'a'], ['t', 188, 26, '8 stacks of 360 cells in hot potash lye', 13],
+    ['L', '476,214 516,214', 'g', 'FI-309'], ['L', '476,100 612,100 612,206 624,206', 'r', 'FI-309'], ['t', 482, 206, 'Lye', 13],
+    ['sepv', 516, 170, 84, 170, 'LI-310', 'D-310', 'h'], ['sepv', 624, 170, 84, 170, 'LI-311', 'D-311', 'o'], ['ldif', 516, 708, 170, 170],
+    ['L', '558,170 558,28 852,28', 'g', 'FI-304'], ['go', 926, 28, 'gtu', 'To purification'], ['cv', 800, 28, 'PV-313', 'q'], ['c', 722, 46, 'PIC-313'], ['v', 876, 50, 'PI-313'], ['ld', 888, 50, 888, 42, 846, 30], ['v', 578, 44, 'AI-308'], ['ld', 578, 64, 560, 64],
+    ['L', '666,170 666,134 876,134', 'r', 'FI-304'], ['go', 938, 134, 'utl', 'O₂ system'], ['cv', 800, 134, 'PV-314', 'q'], ['c', 722, 152, 'PDIC-314'], ['c', 722, 228, 'LDIC-312'], ['v', 876, 156, 'AI-307'], ['ld', 888, 156, 888, 148, 862, 136], ['v', 876, 202, 'PDI-314', 'n'], ['v', 876, 248, 'LDI-312', 'n'],
+    ['L', '876,324 708,324', 'w', 'FI-316'], ['go', 938, 324, 'utl', 'Demin water'], ['cv', 830, 324, 'LV-316', 'q'], ['c', 722, 346, 'LIC-319'], ['v', 876, 354, 'FI-316'], ['ld', 888, 354, 888, 340, 866, 326],
+    ['L', '558,340 558,360 506,360', 'a', 'FI-309'], ['L', '666,340 666,360 558,360', 'a', 'FI-309'], ['L', '506,360 506,292 456,292', 'a', 'FI-309'], ['L', '506,360 456,360 456,292', 'a'], ['pump', 481, 292, 'P-309A'], ['pump', 481, 360, 'P-309B'], ['t', 570, 380, 'Joined at the bottom', 13],
+    ['L', '456,292 315,292', 'a', 'FI-309'], ['hx', 298, 292, 'E-306'], ['L', '281,292 250,292 250,238', 'a', 'FI-309'], ['cv', 250, 264, 'FV-309'], ['c', 50, 254, 'FIC-309'], ['v', 324, 318, 'FI-309'], ['ld', 400, 318, 400, 294],
+    ['L', '298,309 298,376 240,376', 'w'], ['cv', 268, 376, 'TV-306', 'b'], ['t', 310, 381, 'Cooling water', 13], ['c', 50, 330, 'TIC-305'],
+    ['ecell', 6, 410, 360, 188, 'a'], ['v', 16, 466, 'TI-305', 'n'], ['t', 18, 458, 'Lye out', 13], ['v', 16, 540, 'TI-306', 'n'], ['t', 18, 532, 'Lye in', 13],
+    ['hcur', 376, 410, 350, 188],
+    ['grp', 734, 410, 264, 188, 'Drums and lye'], ['v', 740, 436, 'LI-310', 'n'], ['v', 870, 436, 'LI-311', 'n'], ['v', 740, 482, 'LI-319', 'n'], ['v', 870, 482, 'XI-315', 'n'], ['v', 740, 528, 'XI-317', 'n'], ['v', 870, 528, 'XI-318', 'n'], ['t', 746, 588, '1 % of level is 2.5 mbar of lye', 13],
   ];
 })();

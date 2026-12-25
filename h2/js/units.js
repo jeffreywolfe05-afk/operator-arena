@@ -439,7 +439,7 @@
       if (L1 < 12) xc += (12 - L1) / 12 * 6e-4; // hydrogen blowing through the lye return to the oxygen side
       let xo = Ph * 0.8e-6 * (0.4 + 0.6 * Fl / 1200);
       if (L2 < 12) xo += (12 - L2) / 12 * 4e-4;
-      st('AI-307', lag(g('AI-307'), i > 0.02 ? 100 * xc / (nO2 + xc) : 0.2, 25, dt));
+      u.xc = xc; st('AI-307', lag(g('AI-307'), i > 0.02 ? 100 * xc / (nO2 + xc) : 0.2, 25, dt));
       st('AI-308', lag(g('AI-308'), i > 0.02 ? 100 * xo / (nH2 + xo) : 0.05, 25, dt));
       // ---- lye loop: circulation, heat, cooler
       S.pmp['P-309A'].load = S.pmp['P-309B'].load = np ? Fl / (np * 1300) : 0;

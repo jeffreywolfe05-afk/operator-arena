@@ -119,9 +119,9 @@
   const DA = v => (-225 + 270 * cl(v, 0, 1)) * Math.PI / 180;
   K.dial = ([, x, y, r, t]) => { const mx = t === 'w' ? 250 : 300, st = 50, red = t === 'w' ? 215 : null, P = (v, a) => `${f1(x + Math.cos(DA(v)) * a)} ${f1(y + Math.sin(DA(v)) * a)}`; let d = '', d2 = '', tx = '';
     for (let v = 0; v <= mx; v += 10) { const m = v % st === 0; (m ? d += `M${P(v / mx, r - 4)}L${P(v / mx, r - 14)}` : d2 += `M${P(v / mx, r - 4)}L${P(v / mx, r - 9)}`); if (m) { const a = DA(v / mx), q = r - 25; tx += lbl(x + Math.cos(a) * q, y + Math.sin(a) * q + 4.5, v, 'dtx'); } }
-    let in2 = ''; if (t === 'w') for (let v = 0; v <= 40; v += 10) { const a = DA(v / 40); in2 += `M${P(v / 40, r - 42)}L${P(v / 40, r - 48)}`; }
-    return hot(t === 'w' ? 'HI-103' : 'SI-101', `<g class="dial" data-dial="${t}" data-dc="${x},${y}"><circle class="rim" cx="${x}" cy="${y}" r="${r}"/><circle class="fc" cx="${x}" cy="${y}" r="${r - 4}"/>${red ? `<path class="rd" d="M${P(red / mx, r - 7)}A${r - 7} ${r - 7} 0 0 1 ${P(1, r - 7)}"/>` : ''}<path class="tk2" d="${d2}"/><path class="tk" d="${d}"/>${tx}<path class="tk2" d="${in2}"/>
-      <path class="nd b" data-n="b" d="M${x - 3} ${y}L${x} ${y - r + (t === 'w' ? 46 : 14)}L${x + 3} ${y}Z"/><path class="nd a" data-n="a" d="M${x - 4} ${y + 12}L${x} ${y - r + 16}L${x + 4} ${y + 12}Z"/><circle class="hub" cx="${x}" cy="${y}" r="6"/>${lbl(x, y + r * 0.38, t === 'w' ? 'Hook load' : 'Top drive', 'dl a')}${lbl(x, y + r * 0.38 + 15, t === 'w' ? 'On the bit' : 'Bit', 'dl b')}${lbl(x, y + r * 0.38 + 30, t === 'w' ? 'tonnes' : 'rpm', 'dtx')}</g>`, 'tag'); };
+    let in2 = ''; if (t === 'w') { for (let v = 0; v <= 40; v += 5) in2 += `M${P(v / 40, r - 38)}L${P(v / 40, r - (v % 10 ? 42 : 45))}`; for (let v = 0; v <= 40; v += 10) { const a = DA(v / 40), q = r - 55; tx += lbl(x + Math.cos(a) * q, y + Math.sin(a) * q + 4.5, v, 'dtx o'); } } // the weight on the bit has a scale of its own, on the inner ring
+    return hot(t === 'w' ? 'HI-103' : 'SI-101', `<g class="dial" data-dial="${t}" data-dc="${x},${y}"><circle class="rim" cx="${x}" cy="${y}" r="${r}"/><circle class="fc" cx="${x}" cy="${y}" r="${r - 4}"/>${red ? `<path class="rd" d="M${P(red / mx, r - 7)}A${r - 7} ${r - 7} 0 0 1 ${P(1, r - 7)}"/>` : ''}<path class="tk2" d="${d2}"/><path class="tk" d="${d}"/>${tx}<path class="tk2 o" d="${in2}"/>
+      <path class="nd b" data-n="b" d="M${x - 3} ${y}L${x} ${y - r + (t === 'w' ? 46 : 14)}L${x + 3} ${y}Z"/><path class="nd a" data-n="a" d="M${x - 4} ${y + 12}L${x} ${y - r + 16}L${x + 4} ${y + 12}Z"/><circle class="hub" cx="${x}" cy="${y}" r="6"/>${lbl(x, y + r * 0.59, t === 'w' ? 'Hook load' : 'Top drive', 'dl a')}${lbl(x, y + r * 0.59 + 13.5, t === 'w' ? 'On the bit' : 'Bit', 'dl b')}${lbl(x, y + r * 0.59 + 26.5, t === 'w' ? 'tonnes' : 'rpm', 'dtx u')}</g>`, 'tag'); };
 
   // ---- weight against speed: where the bit drills smoothly, how fast, and where the string starts to stick and slip. dmap x y w h
   const R0 = 40, R1 = 220, WM = 40;
@@ -155,6 +155,7 @@
   });
   // ---- drilling: the rig on the left from the crown block to the bit, the driller's console on the right
   PL.U.drl.main = [170, 4, 296, 340, 60];
+  PL.U.drl.graph = [498, 306, 494, 286];
   PL.U.drl.g = [
     ['rig', 176, 4, 260, 590],
     ['c', 8, 150, 'SIC-101'], ['sg', 156, 178, 284, 178], ['v', 8, 216, 'TI-106'], ['ld', 134, 236, 220, 236, 284, 226],
@@ -169,6 +170,7 @@
 
   // ---- well control: the well on the left, the way out through the choke on the right, and what the pressures mean
   PL.U.wct.main = [100, 130, 376, 230, 130];
+  PL.U.wct.graph = [580, 408, 412, 190];
   PL.U.wct.g = [
     ['well', 190, 10, 200, 580], ['bop', 290, 170, 'XV-301', 'a', 'Annular'], ['bop', 290, 220, 'XV-302', 'p', 'Pipe rams'], ['bop', 290, 276, 'XV-303', 's', 'Shear rams'], ['eqb', 20, 122, 'BOP', 'BOP controls', 132],
     ['v', 20, 14, 'PI-202'], ['ld', 146, 34, 284, 34], ['t', 24, 72, 'Drill pipe pressure', 13], ['go', 446, 34, 'drl', 'Drill string'],
@@ -183,6 +185,7 @@
 
   // ---- power and marine: three gas turbines on one switchboard, the seawater lift, and the weather that rocks it all
   PL.U.utl.main = [24, 20, 390, 250, 60];
+  PL.U.utl.graph = [684, 8, 308, 282];
   PL.U.utl.g = [
     ['L', '560,22 82,22 82,74', 'f', 'GTG-701A'], ['L', '282,22 282,74', 'f', 'GTG-701B'], ['L', '482,22 482,74', 'f', 'GTG-701C'], ['go', 612, 22, 'gas', 'Fuel gas'],
     ['gtg', 20, 94, 'GTG-701A'], ['gtg', 220, 94, 'GTG-701B'], ['gtg', 420, 94, 'GTG-701C'],

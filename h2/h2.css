@@ -5,3 +5,17 @@
 .sch .pv{fill:#1d3f7a;stroke:#d5e3f7;stroke-width:1.2}.sch .pvl{stroke:#7fa6dc;stroke-width:.7;fill:none;opacity:.8}.sch .leg2{stroke:#c9d4e8;stroke-width:2}.sch .gnd{fill:#5d7a45}.sch .cld path{fill:#e6edf5}.sch .ngt{fill:#070d18}.sch .cld,.sch .pvf circle{transition:opacity 1s}
 .sch .bm{stroke:#c9d4e8;stroke-width:1.5;fill:none}.sch .ins{stroke:#7fd1ff;stroke-width:2;fill:none}.sch .rcs{fill:none;stroke:#d5deee;stroke-width:1.5}.sch .bsd{stroke:#8594ad;stroke-width:1.4;fill:none}
 .sch .cpb path{fill:none;stroke:#4b5a76;stroke-width:2.4}.sch .cpb.on path{stroke:#ffc95c}
+/* the electrolysers: stacks, a cell cut open, the two graphs, the lye drums */
+.sch .stk .bd{opacity:.45}.sch .stk .stgl{fill:#4db4ff;opacity:0;transition:opacity .6s}.sch .stk.on .bd{opacity:1}.sch .stk.on .stgl{opacity:calc(var(--g,0)*.55)}.sch .stk .cl{stroke:#0e1829;stroke-width:1;opacity:.55;fill:none}.sch .stk .ep{fill:#8fa3c6;stroke:#0e1829;stroke-width:.8}.sch .stk .rd{stroke:#dfe8f7;stroke-width:1.6;fill:none}.sch .stk .iso{stroke:#ff6a5e;stroke-width:3;fill:none;display:none}.sch .stk.is .iso{display:inline}.sch .stk.is .bd{opacity:.2}
+.sch .rack[data-rk=a] .stk .stgl{fill:#b48cff}.sch .rack[data-rk=a] .stk .ep{fill:#7a5bd0}
+.sch .rof rect{fill:#0c1526;fill-opacity:.94;stroke:#ff9a5c}.sch .rof text{font-size:13px;font-weight:700;fill:#ffb98a;stroke:none;letter-spacing:.4px}
+.sch .ecl .bg{fill:#101b2f;stroke:#2c3c59;stroke-width:1.2}.sch .ecl:hover .bg{stroke:var(--orange)}.sch .ecl .an{fill:#7d6335}.sch .ecl .an.ni{fill:#a9966a}.sch .ecl .ca{fill:#79869c}.sch .ecl .mb{fill:#f1efe7}.sch .ecl .mb.di{fill:#d8d2bf}.sch .ecl .ms{stroke:#0e1829;stroke-width:1.4;opacity:.45;fill:none}.sch .ecl .pl{fill:#4b5b78;stroke:#0e1829}.sch .ecl .sg2{font:700 15px var(--sans,system-ui);fill:#fff;stroke:none}.sch .sm.ox{fill:#d5b8ff}.sch .sm.hy{fill:#8fe8d4}
+.sch .bbo circle{fill:#dcc4ff}.sch .bbh circle{fill:#aef5e3}.sch .bbo circle,.sch .bbh circle,.sch .ion circle,.sch .xov circle{opacity:0}
+.sch .ecl.on .bbo circle,.sch .ecl.on .bbh circle{animation:ebub var(--d,2.4s) linear infinite;animation-delay:calc(var(--k)*-4s)}.sch .sl.on circle{animation:ebub 3.4s linear infinite;animation-delay:calc(var(--k)*-3.4s)}
+.sch .ion circle{fill:#ff9d3c}.sch .ecl.on .ion circle{animation:eion 1.6s linear infinite;animation-delay:calc(var(--k)*-1.6s)}.sch .ecl.on .ion.rv circle{animation-name:eionr}
+.sch .xov circle{fill:#1fae8c}.sch .ecl.on .xov circle{animation:eionr 5s linear infinite;animation-delay:calc(var(--k)*-5s)}
+@keyframes ebub{0%{transform:translateY(0);opacity:0}12%{opacity:.95}85%{opacity:.95}100%{transform:translateY(var(--h,-130px));opacity:0}}
+@keyframes eion{0%{transform:translateX(0);opacity:0}20%,80%{opacity:1}100%{transform:translateX(50px);opacity:0}}
+@keyframes eionr{0%{transform:translateX(0);opacity:0}20%,80%{opacity:1}100%{transform:translateX(-50px);opacity:0}}
+.sch .ldf path{stroke:#ffe08a;stroke-width:1.8;stroke-dasharray:6 4;fill:none}.sch .ldf .b{stroke:#d5b8ff}.sch .ldf.al path{stroke:#ff6a5e}.sch .lvt{font:700 17px var(--mono);fill:#fff;stroke:#0c1526;stroke-width:3px;paint-order:stroke}
+@media(prefers-reduced-motion:reduce){.sch .ecl circle,.sch .sl circle{animation:none!important;opacity:.8!important}}
