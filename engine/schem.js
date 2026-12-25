@@ -126,16 +126,20 @@
     function bar(t, x, y, h, sp) { if (!t) return ''; const [lo, hi, a, b] = span(t), Y = v => f1(y + h - (v - lo) / (hi - lo) * h); return `<g class="gb" data-x="${x}" data-y="${y}" data-h="${h}"><rect class="gt" x="${x}" y="${y}" width="4.5" height="${h}" rx="2.2"/>${a != null ? `<rect class="gn" x="${x}" y="${Y(b)}" width="4.5" height="${f1(Y(a) - Y(b))}"/>` : ''}${sp ? `<path class="gs" d="M${x - 5} -3.2 L${x - 0.5} 0 L${x - 5} 3.2 Z"/>` : ''}<rect class="gp" x="${x - 2}" y="-1.3" width="8.5" height="2.6" rx="1.3"/></g>`; }
     const put = (g, k, t, v) => { const n = g.querySelector(k); if (!n) return; const [lo, hi] = span(t), y = +g.dataset.y, h = +g.dataset.h; n.setAttribute('transform', `translate(0 ${f1(y + h - PL.clamp((v - lo) / (hi - lo), 0.03, 0.97) * h)})`); };
 
-    function svg(u) { lay(); const g = PL.U[u].g, N = 'sq' + (++uid), all = order(g.concat(autoLd(g), autoSig(g))), st = (a) => a.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('');
-      const body = [[0, '#16233a'], [0.22, '#33476a'], [0.42, '#2a3c5c'], [1, '#111b2e']];
+    const BODY = [[0, '#16233a'], [0.22, '#33476a'], [0.42, '#2a3c5c'], [1, '#111b2e']], st = a => a.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('');
+    const defs = N => `<defs><linearGradient id="${N}v">${st(BODY)}</linearGradient><linearGradient id="${N}h" x2="0" y2="1">${st(BODY)}</linearGradient><linearGradient id="${N}q" x2="0" y2="1">${st([[0, '#8cc4ff'], [0.025, '#8cc4ff'], [0.03, '#3a78b8'], [1, '#1f4a7c']])}</linearGradient></defs>`;
+    // a few symbols on their own, for the library tiles
+    const part = (list, box) => { const N = 'sq' + (++uid); return `<svg viewBox="${box}" class="sch" aria-hidden="true">${defs(N)}${list.map((e, i) => el(e, N, i)).join('').replace(/class="hot"|data-k="[^"]*"|data-id="[^"]*"/g, '')}</svg>`; };
+
+    function svg(u) { lay(); const g = PL.U[u].g, N = 'sq' + (++uid), all = order(g.concat(autoLd(g), autoSig(g)));
       const out = all.map((e, i) => el(e, N, i)), cut = all.findIndex(e => !['ld', 'L', 'sg', 'sa'].includes(e[0])); out.splice(cut < 0 ? out.length : cut, 0, flanges(g));
-      return `<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(PL.U[u].name)} schematic"><defs><linearGradient id="${N}v">${st(body)}</linearGradient><linearGradient id="${N}h" x2="0" y2="1">${st(body)}</linearGradient><linearGradient id="${N}q" x2="0" y2="1">${st([[0, '#8cc4ff'], [0.025, '#8cc4ff'], [0.03, '#3a78b8'], [1, '#1f4a7c']])}</linearGradient></defs>${out.join('')}</svg>`; }
+      return `<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(PL.U[u].name)} schematic">${defs(N)}${out.join('')}</svg>`; }
 
     function upd(sc) {
       sc.querySelectorAll('[data-v]').forEach(n => { const t = S().tags[n.dataset.v]; if (!t || !n.querySelector('.tv .n')) return; n.querySelector('.tv .n').textContent = H.fixd(t.v, t.dec); n.querySelector('.tv .u').textContent = t.eu; const a = H.alm(t.id); n.classList.toggle('a1', a === 1); n.classList.toggle('a2', a === 2); const g = n.querySelector('.gb'); if (g) put(g, '.gp', t, t.v); });
       sc.querySelectorAll('[data-c]').forEach(n => { const c = S().ctl[n.dataset.c], t = c && S().tags[c.pv]; if (!t || !n.querySelector('.cpv .n')) return; n.querySelector('.cm').textContent = c.mode; n.dataset.m = c.mode; n.querySelector('.cpv .n').textContent = H.fixd(t.v, t.dec); n.querySelector('.cpv .u').textContent = t.eu; n.querySelector('.csp').textContent = `SP ${c.sp.toFixed(t.dec)}  OP ${c.op.toFixed(0)}%`; const a = H.alm(c.pv); n.classList.toggle('a1', a === 1); n.classList.toggle('a2', a === 2); const g = n.querySelector('.gb'); if (g) { put(g, '.gp', t, t.v); put(g, '.gs', t, c.sp); } n.querySelector('.opb').setAttribute('width', f1(PL.clamp(c.op, 0, 100) * 1.16)); });
     }
-    return { svg, upd };
+    return { svg, upd, part };
   }
   window.Schem = { make, VES, span, lay, P2 };
 })();

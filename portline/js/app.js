@@ -41,7 +41,7 @@
     VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.body.dataset.view = v;
     document.querySelectorAll('.site nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     if (v === 'home') Scene3D.mount($('heroGl'), { spin: true, pitch: 0.4, tour: u => { const c = $('heroGl').querySelector('.cap'); if (c) c.innerHTML = u ? `<b style="color:${u.hue}">●</b> ${esc(u.name)}: ${esc(u.blurb.split('. ')[0])}` : 'The whole site: seven plants, one control room. Drag to take over the camera.'; }, onPick: id => { const q = S().eq[id]; setUnit(q.unit || 'ov'); select({ k: 'eq', id }); location.hash = 'control'; } });
-    if (v === 'control') { renderScreen(); }
+    if (v === 'control') { const c = sub && S().ctl[decodeURIComponent(sub)]; if (c) { const id = decodeURIComponent(sub), u = PL.UNITS.find(q => q.g && q.g.some(e => e[0] === 'c' && e[3] === id)); if (u) { history.replaceState(null, '', '#control'); setUnit(u.id); setTimeout(() => select({ k: 'ctl', id }), 60); } } else renderScreen(); } // #control/TIC-201 opens that controller
     if (v === 'trends') renderTrends();
     if (v === 'assignments') { renderAssign(); const q = sub && SCN.find(x => x.id === decodeURIComponent(sub)); if (q) setTimeout(() => { history.replaceState(null, '', '#assignments'); startScn(q); }, 0); }
     if (v === 'profile') { scrollTo(0, 0); Profile.render(); }
@@ -728,7 +728,7 @@
   function sym(s) {
     if (s === 'val') return `<svg viewBox="0 0 96 96" class="sch" aria-hidden="true"><rect x="12" y="30" width="72" height="36" rx="3" fill="var(--hmi)" stroke="var(--hmiline)"/><text x="18" y="44" style="font-size:10px;font-family:var(--mono)" fill="var(--hmiink)">AI-205</text><text x="18" y="60" style="font-size:13px;font-family:var(--mono)" fill="var(--hmiink)">160.2</text></svg>`;
     if (s === 'ctl') return `<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="30" fill="var(--hmi2)" stroke="var(--hmiink)" stroke-width="2"/><line x1="18" x2="78" y1="48" y2="48" stroke="var(--hmiink)" stroke-width="2"/><text x="48" y="42" text-anchor="middle" style="font:700 13px Archivo" fill="var(--hmiink)">TIC</text><text x="48" y="64" text-anchor="middle" style="font:12px var(--mono)" fill="var(--hmiink)">201</text></svg>`;
-    return `<svg viewBox="${s === 'ship' ? '0 0 190 120' : s === 'gen' ? '0 0 140 120' : '0 0 96 96'}" class="sch" aria-hidden="true">${(SYM[s] || []).map(e => el(e).replace(/class="hot"|data-k="[^"]*"|data-id="[^"]*"/g, '')).join('')}</svg>`;
+    return SK.part(SYM[s] || [], s === 'ship' ? '0 0 190 120' : s === 'gen' ? '0 0 140 120' : '0 0 96 96');
   }
   let lwhere = 'all';
   const onSite = l => !!(l.at && l.at.length);

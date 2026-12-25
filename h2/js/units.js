@@ -51,7 +51,7 @@
 
   // ================= 1. RENEWABLE POWER AND GRID =================
   const PWR = {
-    id: 'pwr', main: [170, 40, 380, 320], tab: 'Power', name: 'Renewables and grid', short: 'PWR', hue: '#e0a526', pad: [250, -65, 140, 90],
+    id: 'pwr', main: [30, 60, 370, 440], tab: 'Power', name: 'Renewables and grid', short: 'PWR', hue: '#e0a526', pad: [250, -65, 140, 90],
     blurb: 'A 216 MW wind farm and a 150 MWp solar farm feed the 132 kV site substation, backed by a 50 MW / 100 MWh battery and a grid connection that may import 30 MW. The battery holds grid import on its setpoint second by second; the electrolyser load master slowly moves the electrolysers so the battery drifts back to zero. You keep the import inside the contract, the power factor above 0.95 and the rectifier transformers cool.',
     kpis: ['JI-103', 'JI-108', 'JI-106', 'XI-105', 'SI-107', 'XI-110'],
     pens: ['JI-101', 'JI-102', 'JI-104', 'JI-106', 'JI-108', 'XI-105'],
@@ -799,7 +799,7 @@
   const STV = 600, TRV = 41, TRCAP = 880; // m³ storage water volume, m³ trailer, kg trailer at 300 bar 15 °C
   const zP = (m, V, TK) => { const a = 0.08314 / 2.016 * TK / V, b = 0.00062; return a * m / Math.max(0.05, 1 - a * b * m) - 1.013; }; // barg, Z = 1 + bP
   const STO = {
-    id: 'sto', tab: 'Storage & dispatch', name: 'Storage and dispatch', short: 'STO', hue: '#3aa17e', pad: [-260, 65, 150, 90],
+    id: 'sto', main: [30, 285, 440, 260], tab: 'Storage & dispatch', name: 'Storage and dispatch', short: 'STO', hue: '#3aa17e', pad: [-260, 65, 150, 90],
     blurb: 'Hydrogen leaves the hub three ways: into the regional hydrogen pipeline at the nominated rate, into 300 barg tube storage, and into road tube trailers. A 10 MW fuel cell turns stored hydrogen back into power when the wind drops. Storage is the shock absorber: the export header controller tops it up when production runs ahead of the pipeline, and lets it down to keep the pipeline whole when the wind fails. Filling a trailer fast heats the gas; the composite tubes must stay below 85 °C.',
     kpis: ['FI-601', 'PI-601', 'XI-602', 'TI-606', 'XI-607', 'JI-610'],
     pens: ['FI-601', 'PI-601', 'FI-603', 'FI-605', 'TI-606', 'PI-605'],
