@@ -253,7 +253,7 @@
     if (!force && (sg === UI.fpSig || (fp.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') || fp.querySelector('details[open]'))) { updFPLive(); return; }
     UI.fpSig = sg;
     const s = UI.sel; let h = '';
-    $('fpPanel').classList.toggle('empty', !s); if (!s) { $('fpTitle').textContent = 'Faceplate'; fp.innerHTML = `<p class="note">${TOUCH ? 'Tap' : 'Click'} any value, controller, pump, valve or vessel on the screen to open its faceplate. In 3D, ${TOUCH ? 'tap' : 'click'} equipment.</p>`; return; }
+    $('fpPanel').classList.toggle('empty', !s); if (!s) { document.body.classList.remove('fpopen'); $('fpTitle').textContent = 'Faceplate'; fp.innerHTML = `<p class="note">${TOUCH ? 'Tap' : 'Click'} any value, controller, pump, valve or vessel on the screen to open its faceplate. In 3D, ${TOUCH ? 'tap' : 'click'} equipment.</p>`; return; }
     if (s.k === 'ctl') {
       const c = S().ctl[s.id], t = S().tags[c.pv], d = t.dec, man = c.mode === 'MAN';
       $('fpTitle').innerHTML = `<span class="fpid">${c.id}</span> <span class="fpds">${esc(c.desc)}</span>`;
