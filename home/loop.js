@@ -61,9 +61,9 @@
   function draw() {
     const W = cv.clientWidth, H = cv.clientHeight, r = Math.min(2, devicePixelRatio || 1); if (!W || !H) return; if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
     g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
-    const tl = k.t / k.a, hi = Math.max(1.25, ...s.pv.filter((v, i) => !(i % 5))) + 0.12, lo = Math.min(-0.55, ...s.pv.filter((v, i) => !(i % 5))) - 0.1, Y = v => H - 4 - (v - lo) / (hi - lo) * (H - 8), R = W - 46, X = i => R - (s.pv.length - 1 - i) * R / (N - 1);
+    const tl = k.t / k.a, hi = Math.max(1.25, ...s.pv.filter((v, i) => !(i % 5))) + 0.12, lo = Math.min(-0.55, ...s.pv.filter((v, i) => !(i % 5))) - 0.1, Y = v => H - 4 - (v - lo) / (hi - lo) * (H - 8), R = W - 52, X = i => R - (s.pv.length - 1 - i) * R / (N - 1);
     g.lineWidth = 1; g.strokeStyle = '#1b2843'; g.beginPath(); for (let i = 0; i < 4; i++) { const x = R - ((s.t % 15) + i * 15) / 60 * R; if (x > 0) { g.moveTo(x, 0); g.lineTo(x, H); } } g.stroke();
-    g.font = '600 10.5px "IBM Plex Mono", ui-monospace, monospace'; g.textBaseline = 'middle';
+    g.font = '600 12px "IBM Plex Mono", ui-monospace, monospace'; g.textBaseline = 'middle';
     const line = (v, c, t, dash) => { if (v > hi || v < lo) return; g.strokeStyle = c; g.setLineDash(dash); g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(R, Y(v)); g.stroke(); g.setLineDash([]); g.fillStyle = c; g.fillText(t, R + 6, Y(v)); };
     line(1, '#f0b23c', fx(k.sp + k.a), [5, 4]); line(-1, '#f0b23c', fx(k.sp - k.a), [5, 4]); line(tl, '#ff6b5e', fx(k.sp + k.t), [5, 4]);
     const path = (l, c, w, m) => { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'round'; g.beginPath(); l.forEach((v, i) => { const x = X(i), y = m(v); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
