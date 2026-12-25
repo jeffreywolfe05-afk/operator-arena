@@ -484,6 +484,27 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 
 
 /* ========== trends, alarms, second screen ========== */
+/* the line above a chart: the moment being read, and the loop of a pen shown on its own */
+.trrd{display:flex;flex-direction:column;gap:4px;padding:4px 12px;background:#0f1a2f;border-bottom:1px solid #24344f;font-size:13.5px;color:#dbe4f2}
+.rd-l,.rd-t{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:34px}.rd-b{display:flex;flex:none;gap:4px;margin-left:auto}.rd-w{display:flex;align-items:baseline;gap:12px}
+.trrd button{min-height:32px;min-width:36px;padding:0 10px;font-size:13.5px;background:#1b2a47;border:1px solid #33466b;color:#dbe6ff;border-radius:8px;white-space:nowrap}.trrd button:hover{background:#24375c}
+.trrd [data-rb="-1"],.trrd [data-rb="1"]{font-size:19px;line-height:1}.rd-f{display:none}.rd-f[aria-pressed=true]{background:#ff8a3d!important;border-color:#ff8a3d!important;color:#160900!important}
+.rd-q{color:#a9b9d3}.rd-t b,.rd-l span b{font:600 14.5px var(--mono);color:#fff;white-space:nowrap}.rd-t time{font:500 13.5px var(--mono);color:#b9c6de;white-space:nowrap}
+.rd-l .rd-n{font:700 15.5px var(--mono)}.rd-l em{font-style:normal;font-size:12.5px;padding:2px 8px;border-radius:999px;background:#22345a;color:#cfe0ff}.rd-l>span:not(.rd-b){white-space:nowrap;color:#a9b9d3}.rd-l i{display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:6px;vertical-align:4px}.rd-l i.sp{height:0;border-top:2px dashed #e6ecf7;border-radius:0;background:none}
+.trev{background:#0a111e;border-top:1px solid #24344f;padding:6px 12px;font-size:13.5px;line-height:1.35;color:#dbe4f2}.trev[hidden]{display:none}.trev>div{display:grid;grid-template-columns:20px 76px minmax(0,1fr);gap:8px;padding:3px 0;align-items:start}.trev b{display:grid;place-items:center;width:18px;height:18px;border-radius:4px;color:#0a111e;font:800 11px Inter,system-ui,sans-serif}.trev time{font-family:var(--mono);color:#b9c6de}.trev a{display:inline-block;padding:6px 0;color:#a9c4ff}
+.flegend b{width:17px;height:17px;font-size:11px}
+#v-trends .pen.solo{border-color:#dbe6ff;background:#1c2c4c}#v-trends .tr-c canvas{cursor:crosshair}
+.dk-kv button{justify-content:flex-start}.dk-kv button>small:last-child{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+/* alarm summary: how long an alarm has stood, and its curve one press away */
+.astab .asage{font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--mute);white-space:nowrap;margin-left:6px}.astab .asb{display:flex;gap:6px;justify-content:flex-end}.astab .asb button{white-space:nowrap}.astab .asph{display:none}.asum em{font-style:normal}
+@media(max-width:700px),(max-height:520px) and (max-width:1000px){
+.rd-f{display:inline-block}.trrd{padding:5px 8px}.trrd button{min-height:38px;min-width:38px;padding:0 9px}.rd-w{flex-direction:column;gap:1px}.rd-w time{font-size:12px!important}.rd-t .rd-q{flex:1;min-width:0}.rd-t{flex-wrap:nowrap;gap:8px;min-height:38px}.rd-t .rd-q{font-size:13px;line-height:1.3}.rd-l{gap:5px 8px}.rd-l .rd-b{order:1}.rd-l>span:not(.rd-b){order:2;flex:1 0 auto;font-size:14px}.rd-l>.rd-q{white-space:normal!important}.rd-l .rd-n{font-size:15px}.rd-l em{padding:2px 7px}
+#v-trends .trtabs{padding-bottom:0}.asum em{display:none}
+.asum{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important}.asum div,.asum div:nth-child(n+4){grid-column:auto!important;padding:7px 4px 8px!important;text-align:center;font-size:12px!important}
+.astab .asph{display:inline;font-family:var(--mono);margin-left:8px}.astab .asb{flex-direction:column}.astab .asb button{min-height:38px}
+#alarmsRoot{display:flex;flex-direction:column}#alarmsRoot .asun{order:1}#alarmsRoot .asgrid{display:contents}#alarmsRoot .ascol{display:contents}#alarmsRoot .ascol>.panel:nth-child(1){order:0;margin-bottom:12px}#alarmsRoot .ascol>.panel:nth-child(2){order:2;margin-bottom:12px}#alarmsRoot .asgrid>.panel{order:3}
+.asbar .seg{flex:1 1 100%}.asbar [data-scr=pin]{flex:none}.asbar select{min-width:0!important;flex:1 1 90px!important}}
+@media(max-height:520px) and (min-width:521px) and (max-width:1000px){.scr-h{display:none}.trrd{flex-direction:row;flex-wrap:wrap;justify-content:space-between}.rd-l .rd-b{flex:none}.rd-l,.rd-t{flex:1 1 auto}}
 
 /* ---- end: trends, alarms, second screen ---- */
 
