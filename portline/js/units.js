@@ -239,6 +239,7 @@
       { id: 'cdu-cw', label: 'Overhead cooling water restricted', apply: S => { S.u.cdu.cw = 1; } },
       { id: 'cdu-fuel', label: 'Fuel gas header pressure falls', apply: S => { S.u.cdu.fuel = 0.55; } },
     ],
+    main: [552, 50, 330, 340, 200],
     g: [
       ['go', 75, 120, 'tt', 'Tank terminal'], ['L', '75,134 75,300 90,300', 'p', 'FI-120'],
       ['drum', 90, 270, 120, 60, 'LI-200', 'D-200'], ['v', 20, 350, 'LI-200'],

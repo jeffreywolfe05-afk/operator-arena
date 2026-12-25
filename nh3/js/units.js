@@ -70,6 +70,7 @@
       { id: 'fds-supply', label: 'Grid gas pressure falls', apply: S => { S.u.fds.sup = 0.82; PL.log('radio', 'Gas grid control: a compressor station tripped upstream, your supply pressure will sag for a while.'); setTimeout(() => {}, 0); } },
       { id: 'fds-stick', label: 'Process steam valve starts to stick', apply: S => { S.vlv['FV-105'].stic = 4; } },
     ],
+    main: [296, 90, 330, 250, 200],
     g: [
       ['t', 20, 36, 'Natural gas from grid', 13], ['L', '20,70 150,70', 'g', 'FI-101'], ['v', 18, 84, 'PI-101'], ['cv', 110, 70, 'FV-101'], ['c', 40, 130, 'FIC-101'],
       ['L', '150,70 220,70', 'g', 'FI-101'], ['hx', 237, 70, 'E-102'], ['t', 205, 116, 'Feed preheat coil', 11], ['v', 200, 130, 'TI-102'], ['L', '254,70 320,70 320,110', 'g', 'FI-101'],
