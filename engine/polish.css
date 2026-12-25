@@ -470,3 +470,38 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 /* every unit tab in full: when they and the controls do not fit on one line, the controls take the next one */
 @media(min-width:1501px) and (max-width:2100px){.tbar .tabs{flex:1 1 100%!important}}
 
+
+/* ========== home and Instrument Shop ========== */
+
+/* ---- end: home and Instrument Shop ---- */
+
+
+
+/* ========== control room and drawings ========== */
+
+/* ---- end: control room and drawings ---- */
+
+
+
+/* ========== trends, alarms, second screen ========== */
+
+/* ---- end: trends, alarms, second screen ---- */
+
+
+
+/* ========== opening pages, assignments, profile ========== */
+
+/* ---- end: opening pages, assignments, profile ---- */
+
+
+
+/* ========== library and 3D ========== */
+
+/* ---- end: library and 3D ---- */
+
+
+
+/* ========== function fixes ========== */
+
+/* ---- end: function fixes ---- */
+
