@@ -10,7 +10,10 @@
   // the plot area inside a panel, and a panel with axes: axes(x y w h, title, plot area, X, Y, x ticks, y ticks); X and Y turn a value into a place
   const frame = (x, y, w, h) => ({ x0: x + 40, x1: x + w - 14, y0: y + 32, y1: y + h - 46 });
   const axes = (x, y, w, h, title, F, X_, Y_, xt, yt) => { let gr = '', tx = ''; for (const v of xt) { gr += `M${X_(v)} ${F.y0}V${F.y1}`; tx += lbl(+X_(v), F.y1 + 16, v, 'sm'); } for (const v of yt) { gr += `M${F.x0} ${Y_(v)}H${F.x1}`; tx += `<text class="sm" x="${F.x0 - 6}" y="${+Y_(v) + 4.5}" text-anchor="end">${v}</text>`; } return `<rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">${title}</text><path class="gr" d="${gr}"/>${tx}`; };
-  Schem.kit = { hot, lbl, ves, under, q, set, frame, axes }; Schem.on = {}; Schem.mw = {};
+  // the dot of a graph: spot(dot, plot area, how far along, how far up), 0 to 1. When the plant has left the chart the dot waits at the edge, hollow, with an arrow that points the way it went.
+  const spot = (c, F, u, v) => { if (!c) return; const X = F.x0 + cl(u, 0, 1) * (F.x1 - F.x0), Y = F.y1 - cl(v, 0, 1) * (F.y1 - F.y0), dx = u > 1.01 ? 1 : u < -0.01 ? -1 : 0, dy = v > 1.01 ? -1 : v < -0.01 ? 1 : 0, off = !!(dx || dy); set(c, 'cx', f1(X)); set(c, 'cy', f1(Y)); if (!!c._off !== off) { c._off = off; c.classList.toggle('offc', off); }
+    if (off && !c._ar) { c._ar = document.createElementNS('http://www.w3.org/2000/svg', 'path'); c._ar.setAttribute('class', 'ptar'); c.after(c._ar); } if (c._ar) { const L = Math.hypot(dx, dy) || 1, a = dx / L, b = dy / L, p = (m, k) => `${f1(X + a * m - b * k)} ${f1(Y + b * m + a * k)}`; set(c._ar, 'd', off && c.style.display !== 'none' ? `M${p(15, 0)}L${p(8.5, 5)}L${p(8.5, -5)}Z` : ''); } };
+  Schem.kit = { hot, lbl, ves, under, q, set, frame, axes, spot }; Schem.on = {}; Schem.mw = {};
 
   // a panel that holds readings which belong together: grp x y w h title
   K.grp = under(([, x, y, w, h, t]) => `<g class="ngrp"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 9}" y="${y + 17}">${t}</text></g>`);

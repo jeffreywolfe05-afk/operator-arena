@@ -2,6 +2,7 @@
 {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  { const nb = s => typeof s === 'string' ? s.replace(/(\d) (?=°C|%|bar|MW|t\/h|rpm|ppm)/g, '$1\u00a0') : s; for (const d of CONTENT.SCN) { d.brief = nb(d.brief); d.hint = nb(d.hint); for (const o of d.obj || []) o.t = nb(o.t); for (const c of d.calls || []) c.q = nb(c.q); } } // a number stays on the line of its unit
   const TOUCH = matchMedia('(pointer:coarse)').matches;
   const PH = () => innerWidth <= 700 || innerHeight <= 520 && innerWidth <= 1000; // phone layout, upright or on its side: the same limits as in the style sheets
   const LS = () => PH() && innerHeight <= 520 && innerWidth > innerHeight; // on its side
@@ -122,7 +123,7 @@
   const SK = Schem.make({ S, esc, ctlFor, fixd: (v, d) => fixd(v, d), alm: id => almState(id) }), unitSvg = SK.svg; // engine/schem.js draws the unit
   function renderScreen() {
     { const cp = document.body.dataset.cpane || 'board'; if (cp === 'board') $('cbar').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cb === (UI.view === '3d' ? '3d' : 'board'))); }
-    const sc = $('screen');
+    const sc = $('screen'); sc.parentNode.dataset.nm = UI.unit === 'ov' ? '' : PL.U[UI.unit].name; // the name of the unit on the frame, for a phone, where the tabs only have three letters
     sc.classList.toggle('auto', UI.view !== '3d' && UI.unit === 'ov'); document.body.classList.toggle('uov', UI.unit === 'ov'); sc.classList.toggle('schm', UI.view !== '3d' && UI.view !== 'list' && UI.unit !== 'ov'); sc.classList.toggle('lst', UI.view === 'list' && UI.unit !== 'ov');
     $('vmode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === UI.view));
     if (UI.view === '3d') {
@@ -234,7 +235,7 @@
     const svgPt = (x, y) => { const r = $('screen').querySelector('svg.sch').getBoundingClientRect(); return [x - r.left, y - r.top, r.width, r.height]; };
     $('screen').addEventListener('touchstart', e => { if (!$('screen').querySelector('svg.sch')) return; moved = 0; if (e.touches.length === 2) { const [a, b] = e.touches; t0 = { pinch: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), s: Z.s }; } else if (e.touches.length === 1 && Z.s > 1.01) t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, cx: Z.cx, cy: Z.cy }; else t0 = null; }, { passive: true });
     $('screen').addEventListener('touchmove', e => { if (!t0) return; e.preventDefault(); const [, , W] = svgPt(0, 0); if (t0.pinch && e.touches.length === 2) { const [a, b] = e.touches; Z.s = t0.s * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / t0.pinch; } else if (t0.x != null) { const k = 1000 / Z.s / W; Z.cx = t0.cx - (e.touches[0].clientX - t0.x) * k; Z.cy = t0.cy - (e.touches[0].clientY - t0.y) * k; moved += 1; } if (!store.get('panHint')) { store.set('panHint', 1); $('screen').querySelector('.panhint')?.remove(); } applyZ(); }, { passive: false });
-    $('screen').addEventListener('touchend', e => { if (!e.touches.length) t0 = null; });
+    $('screen').addEventListener('touchend', e => { if (!e.touches.length) t0 = null; if (moved > 4 && UI.run) { UI.statAt = 0; slimScn(); } });
     $('screen').addEventListener('wheel', e => { if (!e.ctrlKey || !$('screen').querySelector('svg.sch')) return; e.preventDefault(); Z.s *= e.deltaY < 0 ? 1.15 : 1 / 1.15; applyZ(); }, { passive: false });
   }
   // ---------- phone section bar ----------
@@ -560,14 +561,16 @@
   }
   function fitScreen() { // phone: the unit screen takes all the height between the bars and the bottom menu
     if (!PH()) return; const dk = window.Screens && Screens.height ? Screens.height() : 0, e = $('screen'), y = Math.round(e.getBoundingClientRect().top + scrollY); if (!e.offsetParent || y === UI.fitY && innerHeight - dk === UI.fitH) return;
-    UI.fitY = y; UI.fitH = innerHeight - dk; document.body.style.setProperty('--sch', (LS() ? Math.max(150, innerHeight - y) : Math.max(dk ? 200 : 270, innerHeight - y - $('cbar').offsetHeight - 6 - dk)) + 'px'); if (e.querySelector('svg.sch')) applyZ();
+    const sv = e.querySelector('svg.sch'), gb = sv && PL.U[UI.unit]?.graph, gr = gb && onGraph(gb, sv.getBoundingClientRect()); // the graph stays in the picture when the bars above it grow or shrink
+    UI.fitY = y; UI.fitH = innerHeight - dk; document.body.style.setProperty('--sch', (LS() ? Math.max(150, innerHeight - y) : Math.max(dk ? 200 : 270, innerHeight - y - $('cbar').offsetHeight - 6 - dk)) + 'px'); if (sv) { if (gr) graphView(true); else applyZ(); }
   }
   { const m = document.createElement('button'); m.id = 'hdrBtn'; m.textContent = '☰'; m.setAttribute('aria-label', 'Show or hide the site menu'); m.onclick = () => { document.body.classList.toggle('hdr'); fitScreen(); }; $('clock').before(m); let shape = `${PH()}${LS()}`; addEventListener('resize', () => { fitScreen(); const k = `${PH()}${LS()}`; if (k === shape) { if (!PH() && $('screen').querySelector('svg.sch')) { applyZ(); zCorner(); applyZ(); } return; } shape = k; setTimeout(() => { UI.fitY = -1; fitScreen(); if (document.body.dataset.view === 'control' && UI.view !== '3d') renderScreen(); lsView(); }, 80); }); /* the phone was turned: draw the board for its new shape */ setInterval(fitScreen, 1000); addEventListener('hashchange', () => { document.body.classList.remove('hdr'); setTimeout(fitScreen, 60); }); }
   { let was = 0, tm; addEventListener('dock:size', () => { if (!PH()) return; clearTimeout(tm); tm = setTimeout(() => { const h = Screens.height ? Screens.height() : 0; if (h === was) return; was = h; UI.fitY = -1; fitScreen(); if ($('v-control').classList.contains('on') && UI.view !== '3d') renderScreen(); }, 160); }); } // the pinned strip was opened, hidden or resized
+  function slimScn() { $('scnBar').classList.add('slim'); fitScreen(); } // phone: a question that has been read folds to one line, so that the drawing gets the room
   function renderScn() {
     const b = $('scnBar'), r = UI.run; document.body.classList.toggle('scnrun', !!r);
     { const p = $('almPanel'), side = document.querySelector('#v-control .side'), up = r && innerWidth > 1000; if (up !== (p.parentNode === side)) up ? side.prepend(p) : document.querySelector('#v-control .bot').append(p); } // wide screen: the alarm list stands next to the board during an assignment
-    if (!r) { b.classList.toggle('on', UI.random); b.innerHTML = UI.random ? '<h5>Free play with random faults</h5><span class="note">Faults strike every 15 to 30 simulated minutes.</span>' : ''; return; }
+    if (!r) { UI.statTx = ''; b.classList.toggle('on', UI.random); b.innerHTML = UI.random ? '<h5>Free play with random faults</h5><span class="note">Faults strike every 15 to 30 simulated minutes.</span>' : ''; return; }
     const d = r.def;
     const step = d.steps && r.step < d.steps.length ? d.steps[r.step].t : null;
     b.classList.add('on'); b.classList.toggle('busy', !!Board.statusHtml(r) && !d.steps);
@@ -583,6 +586,7 @@
     const key = html.split(tm).join('');
     if ((step || null) !== (UI.scnFocus || null)) { const adv = UI.scnFocus != null; UI.scnFocus = step; if (adv && PH()) document.body.classList.remove('fpopen'); if (step) setTimeout(() => focusTag(step), 50); else $('screen').querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt')); }
     if (key !== UI.scnKey) { UI.scnKey = key; b.innerHTML = html; } else b.querySelectorAll('.tm').forEach(t => t.textContent = tm);
+    if (stat !== UI.statTx) { UI.statTx = stat; UI.statAt = performance.now(); } b.classList.toggle('slim', performance.now() - UI.statAt > 9000);
     b.querySelectorAll('[data-bw]').forEach(e => { const t = S().tags[e.dataset.bw]; if (t) e.textContent = fixd(t.v, t.dec); });
     fitScreen();
   }

@@ -174,22 +174,6 @@
       { id: 'mix-asu', label: 'Air separation unit trips: oxygen pressure collapses', apply: S => { S.u.mix.asu = 1; S.u.mix.asuT = 1200; PL.log('radio', 'Air separation: our main air compressor just tripped. Oxygen pipeline pressure is falling; we are on liquid oxygen back-up for about 20 minutes at reduced pressure.', 'ASU'); } },
       { id: 'mix-c2h6', label: 'Cracker upset: ethane-rich ethylene', apply: S => { S.u.mix.ethE = 0.015; PL.log('radio', 'Cracker: our C2 splitter is upset. Ethylene to you will carry about 1.5 % ethane for the next hours.', 'Cracker'); } },
     ],
-    graph: [600, 316, 360, 212],
-    g: [
-      ['t', 20, 70, 'Ethylene from the cracker', 12],
-      ['L', '20,46 520,46 520,196', 'g', 'FI-101'], ['xv', 64, 46, 'XV-101'], ['cv', 128, 46, 'FV-101'], ['c', 170, 60, 'PIC-120'], ['v', 330, 64, 'FI-101'],
-      ['t', 20, 146, 'Oxygen from the air plant', 12],
-      ['L', '20,170 410,170 410,230 470,230', 'n', 'FI-102'], ['v', 20, 186, 'PI-110'], ['drum', 150, 154, 64, 32, null, 'F-102'], ['xv', 252, 170, 'XV-102'], ['cv', 320, 170, 'FV-102'], ['c', 230, 196, 'FIC-102'],
-      ['v', 20, 232, 'PDI-114'], ['v', 380, 252, 'PDI-113'],
-      ['t', 20, 318, 'Methane ballast (natural gas)', 12],
-      ['L', '20,350 560,350 560,262', 'f', 'FI-103'], ['cv', 120, 350, 'FV-103'], ['c', 170, 364, 'AIC-107'], ['v', 330, 364, 'FI-103'],
-      ['go', 87, 470, 'cyc', 'Cycle gas from K-301'], ['L', '75,456 75,430 470,430 470,262', 'g', 'PI-120'], ['v', 330, 440, 'PI-120'],
-      ['drum', 460, 196, 150, 66, null, 'MX-101'], ['t', 458, 186, 'Oxygen mixing station', 11],
-      ['L', '610,230 960,230 960,256', 'g', 'PI-120'], ['go', 935, 270, 'rx', 'To EO reactor'],
-      ['c', 632, 36, 'AIC-105'], ['v', 632, 100, 'AI-104'], ['v', 632, 150, 'AI-105'],
-      ['v', 792, 36, 'XI-108'], ['v', 792, 82, 'XI-109'], ['v', 792, 128, 'AI-106'], ['v', 792, 174, 'AI-107'],
-      ['t', 610, 322, 'Live flammability diagram (reactor feed)', 12], ['fig', 610, 332, 'flam'],
-    ],
     m: [
       { id: 'MX-101', t: 'drum', x: -180, z: -52, r: 1.8, len: 16, label: 'Oxygen mixing station MX-101', tags: ['AI-105', 'AI-104', 'XI-108', 'XI-109', 'PDI-113'], sel: { k: 'ctl', id: 'FIC-102' } },
       { id: 'F-102', t: 'col', x: -212, z: -88, r: 1.5, h: 7, label: 'Oxygen filters F-102A/B', tags: ['PDI-114', 'PI-110'] },
@@ -1034,16 +1018,6 @@
       steps: [{ bump: ['PIC-205', 0.4] }, { bump: ['FFIC-502', 1], wait: 260 }, { bump: ['FIC-606', 1], wait: 240 }, { undo: true, wait: 500 }],
       log: [[-1100, 'op', 'Night shift: PIC-205 drum pressure SP raised 0.4 bar to hold rate after the catalyst sample'], [-1100, 'op', 'Night shift: FFIC-502 water ratio SP raised to 21 for an evaporator test'], [-950, 'radio', 'Field: oxygen mixing station walk-round done, nozzle dP normal, no grease in the area'], [-840, 'op', 'Night shift: FIC-606 MEG reboiler steam +1 t/h for a UV test run'], [-600, 'op', 'Night shift: setpoints back to normal']],
     },
-    // oxygen against methane: everything above the curve can burn, the dot is the gas going to the reactor now
-    figs: { flam(S) {
-      const f = S.u.mix.feed; if (!f) return ''; const W = 330, H = 150, x0 = 30, x = m => x0 + (m - 30) / 40 * (W - x0), yy = o => H - o / 14 * H, y = f.y, m0 = y.M * 100, o0 = S.tags['AI-105'].v, rest = 1 - y.O - y.M, near = S.tags['XI-109'].v < 0.8;
-      let c = ''; for (let m = 30; m <= 70; m += 4) { const k = Math.max(0, 1 - y.O - m / 100 - y.E) / Math.max(1e-6, rest - y.E), q = { E: y.E, M: m / 100, O: y.O }; for (const g of ['H', 'C', 'A', 'N']) q[g] = (y[g] || 0) * k; c += `${c ? 'L' : 'M'}${x(m).toFixed(1)} ${yy(clamp(flamLim(q, f.Tin, f.Pl) * 100, 0, 14)).toFixed(1)}`; }
-      const X = clamp(x(m0), x0, W), Y = clamp(yy(o0), 0, H), col = near ? '#ff5a52' : '#7be3a2';
-      return `<rect x="${x0}" y="0" width="${W - x0}" height="${H}" rx="4" fill="#0a111e" stroke="#33486b"/><path d="${c}V0H${x0}Z" fill="#ff5a52" opacity=".16"/><path d="${c}" fill="none" stroke="#ff8a84" stroke-width="2"/>`
-        + [4, 8, 12].map(v => `<path d="M${x0} ${yy(v)}H${W}" stroke="#1d2a44"/><text class="sm" x="${x0 - 6}" y="${yy(v) + 4}" text-anchor="end" style="font-size:11px">${v}</text>`).join('')
-        + `<text class="sm" x="${x0 + 10}" y="18" style="font-size:12px;fill:#ff9c96">Can burn</text><text class="sm" x="${W - 8}" y="${H - 8}" text-anchor="end" style="font-size:12px">Safe: ${S.tags['XI-109'].v.toFixed(2)} % below the limit</text><path d="M${X} ${H}V${Y}M${x0} ${Y}H${X}" stroke="${col}" stroke-dasharray="3 4" opacity=".7"/><circle cx="${X}" cy="${Y}" r="6" fill="${col}" stroke="#0a111e" stroke-width="2"/>`
-        + `<text class="sm" x="${x0}" y="${H + 15}" style="font-size:11px">Oxygen % against methane 30 to 70 %</text>`;
-    } },
     id: 'chem', name: 'Halden Chemicals', allUnit: 'utl',
     ovsum: [['FI-213', 'EO made'], ['XI-211', 'Selectivity'], ['FI-616', 'MEG product'], ['XI-109', 'Flammability margin']],
     ovpens: ['AI-105', 'XI-108', 'TI-202', 'XI-211', 'AI-308', 'AI-403', 'XI-608'],
