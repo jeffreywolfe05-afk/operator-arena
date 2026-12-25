@@ -29,8 +29,8 @@
 
   // ================= shift and CO2 removal: why a little CO after the shift can trip the methanator
   Schem.crv['sh-met'] = { tag: 'TI-311', t: 'Methanator outlet (°C) against CO slip (%)', x: [0, 1.6, [0.4, 0.8, 1.2]], y: [260, 460, [300, 350, 400]], bad: [[0, 400, 1.6, 460]], lim: [[0, 370, 1.6, 370, 'o']], txt: [[0.04, 432, 'Methanator trips']],
-    cur: [['cu', () => `${Math.round(g('TI-310'))}/${Math.round(g('AI-308') / 100)}`, x => g('TI-310') + 74 * x + 60 * g('AI-308') / 10000]], now: () => [g('AI-305'), g('TI-311')], al: () => g('TI-311') > 370, off: S => S.vlv['XV-313'].pos < 5 ? 'XV-313 is shut' : '', leg: [['cu', 'At this inlet'], ['lim o', 'Alarm']] };
+    cur: [['cu', () => `${Math.round(g('TI-310'))}/${Math.round(g('AI-308') / 100)}`, x => g('TI-310') + 74 * x + 60 * g('AI-308') / 10000]], now: () => [g('AI-305'), g('TI-311')], al: () => g('TI-311') > 370, off: S => S.vlv['XV-313'].pos < 5 ? 'XV-313 is shut' : '', offAt: [0.8, 330], leg: [['cu', 'At this inlet'], ['lim o', 'Alarm']] };
   PL.U.shf.graph = [690, 4, 304, 170];
   { const q = PL.U.shf.g.find(e => e[0] === 'c' && e[3] === 'PIC-314'); q[1] = 532; q[2] = 20; }
-  PL.U.shf.g.push(['crv', 690, 4, 304, 170, 'sh-met']);
+  PL.U.shf.g.push(['crv', 690, 4, 304, 170, 'sh-met'], ['L', '605,310 605,250 640,250', 'g', 'FI-101']);
 })();

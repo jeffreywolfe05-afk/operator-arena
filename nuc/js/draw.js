@@ -48,7 +48,7 @@
   // the condenser, the feedwater system and the emergency cooling are in draw2.js
 
   // ---- power supply and service water: a single-line diagram above, the cooling loops below
-  D.pwr = { main: [30, 30, 290, 330], g: [
+  D.pwr = { main: [10, 40, 380, 330, 220, 4], g: [
     ['bus', 40, 40, 380, 'grid', 'SWYD'], ['t', 40, 26, 'Grid, 345 kV', 13], ['v', 434, 20, 'XI-702', 'n'],
     ['ele', '96,40 96,142', 'gen'], ['brk', 96, 72, 'gen', 'GEN', 'Generator breaker'], ['xfm', 96, 112, 'SWYD'], ['go', 96, 156, 'tg', 'Generator'],
     ['ele', '310,40 310,164', 'line'], ['brk', 310, 72, 'line', 'SWYD', 'Station breaker'], ['xfm', 310, 116, 'SWYD'], ['bus', 190, 164, 300, 'norm', 'SWYD'], ['t', 336, 154, 'Normal bus: feeds the big pumps', 13], ['v', 434, 68, 'JI-701', 'n'],

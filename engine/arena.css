@@ -587,8 +587,7 @@ svg.sch .tgt .eqp,svg.sch .tgt rect.frame{filter:drop-shadow(0 0 5px #ff8a3d)}
 #mvCut[aria-pressed=true],#mvAnim[aria-pressed=true]{border-color:#ff6a13!important}
 #mvCut[aria-pressed=true]::before,#mvAnim[aria-pressed=true]::before{background:#ff6a13;box-shadow:inset 12px 0 0 2px #ff6a13,inset 0 0 0 2px #ff6a13,inset -14px 0 0 0 #fff}
 .vbars u::after{right:auto!important;left:calc(100% + 3px)!important;top:auto!important;color:#ffd27a!important}
-.vbars u[data-l=HH]::after,.vbars u[data-l=L]::after{bottom:2px!important}
-.vbars u[data-l=H]::after,.vbars u[data-l=LL]::after{bottom:-10px!important}
+.vbars u[data-l]::after{bottom:var(--ly,-3px)!important}
 .vbars u.c::after{color:#ff8a80!important}
 .vbars u.c::before{left:100%!important;right:auto!important}
 @media(max-width:700px),(max-height:520px) and (max-width:1000px){

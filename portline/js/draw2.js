@@ -9,7 +9,7 @@
     now: S => [S.vlv['FV-202'].pos * S.u.cdu.fuel, get('TI-202')], al: () => get('TI-202') > 540, off: S => S.u.cdu.bms === 'fire' ? '' : 'Furnace is not firing', leg: [['cu', 'At this coil flow']] };
   Schem.crv['cd-nap'] = { tag: 'AI-205', t: 'Naphtha end point against top (°C)', x: [115, 155, [125, 135, 145]], y: [130, 190, [140, 160, 180]], bad: [[115, 172, 155, 190], [115, 130, 155, 148]], txt: [[117, 181, 'Too heavy'], [153, 139, 'Too light', 'end']],
     cur: [['cu', S => S.u.cdu.light || 0, (x, S) => 160 + 1.4 * (x - 135) + 6 * (S.u.cdu.light || 0)]], now: () => [get('TI-204'), get('AI-205')], al: () => get('AI-205') > 172 || get('AI-205') < 148, off: () => get('TI-204') < 115 ? 'Column is not up to heat' : '', leg: [['cu', 'This crude']] };
-  PL.U.cdu.main = [574, 8, 150, 380, 220]; PL.U.cdu.graph = [6, 410, 264, 188];
+  PL.U.cdu.main = [574, 30, 380, 340, 220, 4]; PL.U.cdu.graph = [6, 410, 264, 188];
   PL.U.cdu.g = [
     ['go', 72, 20, 'tt', 'Tank terminal'], ['L', '66,34 66,66', 'p', 'FI-120'], ['drum', 12, 66, 108, 50, 'LI-200', 'D-200'], ['v', 128, 64, 'LI-200'],
     ['L', '44,116 44,212 85,212', 'p', 'FI-201'], ['L', '44,212 44,290 85,290', 'p', 'P-201B'], ['pump', 100, 212, 'P-201A'], ['pump', 100, 290, 'P-201B'], ['L', '115,290 140,290', 'p', 'P-201B'], ['L', '115,212 140,212 140,376 360,376 360,298', 'p', 'FI-201'],
@@ -82,7 +82,7 @@
   const res = () => Math.max(0, get('FI-702') - get('FI-709') - get('FI-710')), m3 = f => () => `${f().toFixed(1)} m³/h`;
   Schem.brs['or-out'] = { tag: 'FI-709', t: 'What the used oil becomes', max: 8, rows: [['Base oil', '#e0a94a', () => get('FI-709'), m3(() => get('FI-709'))], ['Gasoil', '#b98a4a', () => get('FI-710'), m3(() => get('FI-710'))], ['Residue for fuel oil', '#7a5a34', res, m3(res)]],
     foot: S => { const p = get('PDI-708'), r = 0.36 * S.u.oru.frate * (get('FI-707') / 80) * (get('FI-702') / 8); return p > 2 ? ['Swap the leaf filter now', 'al'] : r < 0.02 ? ['No cake builds on the filter', ''] : [`Leaf filter is full in ${hrs((2 - p) / r)}`, (2 - p) / r < 1 ? 'al' : '']; } };
-  PL.U.oru.main = [440, 20, 302, 372, 220]; PL.U.oru.graph = [6, 410, 330, 188];
+  PL.U.oru.main = [440, 20, 302, 372, 220, -26]; PL.U.oru.graph = [6, 410, 330, 188];
   PL.U.oru.g = [
     ['t', 6, 40, 'Used oil from trucks', 13], ['L', '10,48 10,84 24,84', 'p', 'LI-701'], ['tank', 24, 66, 116, 112, 'LI-701', 'T-701'], ['v', 48, 184, 'LI-701'],
     ['L', '36,178 36,262 75,262', 'p', 'FI-702'], ['L', '36,262 36,336 75,336', 'p', 'P-702B'], ['pump', 90, 262, 'P-702A'], ['pump', 90, 336, 'P-702B'], ['L', '105,336 132,336', 'p', 'P-702B'], ['L', '105,262 132,262 132,388 372,388 372,270', 'p', 'FI-702'], ['cv', 214, 388, 'FV-702', 't'], ['c', 150, 280, 'FIC-702'],

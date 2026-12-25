@@ -84,7 +84,7 @@ window.PL = (() => {
         const hiSide = k[0] === 'h';
         const on = hiSide ? t.v >= lim : t.v <= lim;
         const off = hiSide ? t.v < lim - db : t.v > lim + db;
-        if (on) raise(key, `${t.desc} ${LIM[k][0]} ${lim} ${t.eu}`, LIM[k][1], { tag: t.id, unit: t.unit, crit: !!LIM[k][2], kind: LIM[k][0] });
+        if (on) raise(key, `${t.desc.replace(/ \([^)]*\)/, '')} ${LIM[k][0]} ${String(lim).replace('-', '−')} ${t.eu}`, LIM[k][1], { tag: t.id, unit: t.unit, crit: !!LIM[k][2], kind: LIM[k][0] });
         else if (off) clearAlm(key);
       }
     }
@@ -252,9 +252,10 @@ window.PL = (() => {
 
   function reset(opts = {}) {
     fresh();
+    const HIS = (window.PL && PL.MAP && PL.MAP.history) || null;
+    S.lead = opts.settle == null ? (HIS ? 1000 + HIS.steps.reduce((a, s) => a + (s.wait || 200), 0) : 900) : opts.settle; // seconds of history before the shift starts
     for (const u of UNITS) u.init(S, opts);
     initOps();
-    const HIS = (window.PL && PL.MAP && PL.MAP.history) || null;
     if (opts.settle == null && HIS) { // a calm-but-living shift history: a few routine setpoint moves the previous crew made
       settle(700);
       const bump = (id, d) => { const c = S.ctl[id]; if (c && c.mode !== 'MAN') { const o = c.sp; c.sp += d; return () => { c.sp = o; }; } return () => {}; };

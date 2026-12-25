@@ -50,6 +50,8 @@
   const etaAWE = (i, T) => { const im = i * 1000, f1 = 50 + 2.5 * T, f2 = 1 - 0.00025 * T; return im > 0.5 ? im * im / (f1 + im * im) * f2 : 0; };
 
   // ================= 1. RENEWABLE POWER AND GRID =================
+  // sun on the panels, W/m2: the height comes from the clock (u.hour0 is the hour the shift starts)
+  const sunAt = (u, t) => { const hr = (((u.hour0 + t / 3600) % 24) + 24) % 24, el = hr > 6 && hr < 18 ? Math.sin(Math.PI * (hr - 6) / 12) : 0; return 1000 * Math.pow(el, 1.2) * (1 - 0.8 * u.cloud); };
   const PWR = {
     id: 'pwr', main: [30, 60, 370, 440], tab: 'Power', name: 'Renewables and grid', short: 'PWR', hue: '#e0a526', pad: [250, -65, 140, 90],
     blurb: 'A 216 MW wind farm and a 150 MWp solar farm feed the 132 kV site substation, backed by a 50 MW / 100 MWh battery and a grid connection that may import 30 MW. The battery holds grid import on its setpoint second by second; the electrolyser load master slowly moves the electrolysers so the battery drifts back to zero. You keep the import inside the contract, the power factor above 0.95 and the rectifier transformers cool.',
@@ -61,8 +63,9 @@
       S.u.pwr = { hour0: o.hour ?? 11, windTgt: w, wind: w, gust: 0, wRamp: null, cloudTgt: o.cloud ?? 0.1, cloud: o.cloud ?? 0.1, cloudOsc: o.cloudOsc ?? 0, nT: 36, frArm: o.frArm ?? false, frOff: 0, fev: -1, fdip: 0, fnz: 0, statcom: true, caps: o.caps ?? 4, capT: 0, fan: true, bess: true, brk: true, brkT: 0, lim: 1, xtrip: false, imT: 0, pfT: 0, bop: 0.3, curt: 0, ren: 0 };
       T('XI-101', { desc: 'Wind speed at hub height', eu: 'm/s', hi: 35, v: w, alm: { h: 23 } });
       T('JI-101', { desc: 'Wind farm output', eu: 'MW', hi: 250, v: 90 });
-      T('XI-102', { desc: 'Solar irradiance (plane of array)', eu: 'W/m²', hi: 1200, dec: 0, v: 850 });
-      T('JI-102', { desc: 'Solar farm output', eu: 'MW', hi: 160, v: 110 });
+      const sun0 = sunAt(S.u.pwr, -S.lead);
+      T('XI-102', { desc: 'Solar irradiance (plane of array)', eu: 'W/m²', hi: 1200, dec: 0, v: sun0 });
+      T('JI-102', { desc: 'Solar farm output', eu: 'MW', hi: 160, v: 0.126 * sun0 });
       T('JI-103', { desc: 'Renewable power available', eu: 'MW', hi: 400, v: 200 });
       T('JI-104', { desc: 'Battery power (+ discharge, − charge)', eu: 'MW', lo: -60, hi: 60, v: 0 });
       T('XI-105', { desc: 'Battery state of charge', eu: '%', dec: 1, v: o.soc ?? 55, alm: { l: 12, ll: 6, h: 94 } });
@@ -97,10 +100,9 @@
       const pc = v < 3 ? 0 : v < 12.5 ? (v ** 3 - 27) / (12.5 ** 3 - 27) : 1, share = 1 - clamp((v - 24) / 3, 0, 1);
       st('JI-101', lag(g('JI-101'), 216 * u.nT / 36 * pc * share, 6, dt));
       // ---- sun: elevation from the clock, clouds pass in tens of seconds
-      const hr = (((u.hour0 + S.t / 3600) % 24) + 24) % 24, el = hr > 6 && hr < 18 ? Math.sin(Math.PI * (hr - 6) / 12) : 0;
       if (u.cloudOsc) u.cloudTgt = 0.15 + 0.7 * (Math.sin(S.t / u.cloudOsc * Math.PI * 2) > 0.2 ? 1 : 0);
       u.cloud = lag(u.cloud, u.cloudTgt, 35, dt);
-      st('XI-102', lag(g('XI-102'), 1000 * Math.pow(el, 1.2) * (1 - 0.8 * u.cloud), 3, dt));
+      st('XI-102', lag(g('XI-102'), sunAt(u, S.settling ? S.t - S.lead : S.t), 3, dt));
       st('JI-102', lag(g('JI-102'), 150 * g('XI-102') / 1000 * 0.84, 3, dt));
       const ren = g('JI-101') + g('JI-102'); st('JI-103', ren);
       // ---- battery inverter: +/- 50 MW, tapers near empty and full

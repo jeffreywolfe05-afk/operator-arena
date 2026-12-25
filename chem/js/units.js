@@ -903,7 +903,7 @@
       P('K-723B', { desc: 'EO refrigeration chiller B (standby)', rated: 120, kind: 'comp', partner: 'K-723A', auto: o.chillAuto ?? true });
       C('PIC-701', { desc: 'MP steam header (boiler firing)', pv: 'PI-701', out: 'FV-701', sp: 12, hi: 16, kp: 4, ti: 40, op: 45.4 });
       C('PIC-703', { desc: 'MP header vent', pv: 'PI-701', out: 'PV-703', sp: 13.8, hi: 16, kp: 5, ti: 10, dir: -1, op: 0 });
-      C('TIC-722', { desc: 'EO storage temperature (chiller duty)', pv: 'TI-722', out: 'TV-722', sp: 6, lo: -10, hi: 60, kp: 4, ti: 300, dir: -1, op: 69 });
+      C('TIC-722', { desc: 'EO storage temperature (chiller duty)', drv: ['K-723A', 'K-723B'], pv: 'TI-722', out: 'TV-722', sp: 6, lo: -10, hi: 60, kp: 4, ti: 300, dir: -1, op: 69 });
       C('LIC-720', { desc: 'EO tank level (send-out)', pv: 'LI-720', out: 'FV-721', sp: o.eoL ?? 50, kp: 2, ti: 600, dir: -1, op: 50 });
       C('PIC-726', { desc: 'EO tank nitrogen blanket', pv: 'PI-724', out: 'FV-726', sp: 2.8, hi: 6, kp: 2, ti: 60, op: 3 });
       C('PIC-727', { desc: 'EO tank vent to scrubber', pv: 'PI-724', out: 'PV-727', sp: 3.5, hi: 6, kp: 3, ti: 30, dir: -1, op: 0 });

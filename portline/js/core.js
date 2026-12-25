@@ -83,7 +83,7 @@ window.PL = (() => {
         const hiSide = k[0] === 'h';
         const on = hiSide ? t.v >= lim : t.v <= lim;
         const off = hiSide ? t.v < lim - db : t.v > lim + db;
-        if (on) raise(key, `${t.desc} ${LIM[k][0]} ${lim} ${t.eu}`, LIM[k][1], { tag: t.id, unit: t.unit, crit: !!LIM[k][2], kind: LIM[k][0] });
+        if (on) raise(key, `${t.desc.replace(/ \([^)]*\)/, '')} ${LIM[k][0]} ${String(lim).replace('-', '−')} ${t.eu}`, LIM[k][1], { tag: t.id, unit: t.unit, crit: !!LIM[k][2], kind: LIM[k][0] });
         else if (off) clearAlm(key);
       }
     }
