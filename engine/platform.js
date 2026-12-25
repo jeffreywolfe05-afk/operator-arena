@@ -1,6 +1,7 @@
 /* Operator Arena platform shell: extra views, "More" menu, run tracking, leaderboards (#ranks), score submission.
  * Map-agnostic: needs window.MAPKEY, PL, CONTENT, Profile, NET. Load after net.js and before app.js. */
 window.ArenaX = (() => {
+  let X = null;
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MAP = window.MAPKEY || 'arena-lng';
@@ -35,7 +36,7 @@ window.ArenaX = (() => {
     document.body.appendChild(m);
     const place = () => { const r = btn.getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; };
     const close = () => { m.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-    btn.addEventListener('click', e => { e.stopPropagation(); if (m.hidden) { place(); m.hidden = false; btn.setAttribute('aria-expanded', 'true'); m.querySelector('a').focus({ preventScroll: true }); } else close(); });
+    btn.addEventListener('click', e => { e.stopPropagation(); if (m.hidden) { place(); m.hidden = false; btn.setAttribute('aria-expanded', 'true'); [...m.querySelectorAll('a')].find(a => a.offsetParent)?.focus({ preventScroll: true }); } else close(); });
     document.addEventListener('click', e => { if (!m.hidden && !e.target.closest('#xmenu')) close(); }); ['hashchange', 'popstate'].forEach(k => addEventListener(k, () => { if (!m.hidden) close(); }));
     m.addEventListener('click', e => { if (e.target.closest('a')) close(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { close(); btn.focus(); } });
@@ -87,11 +88,11 @@ window.ArenaX = (() => {
     if (!rows.length) return `<p class="note">No entries yet. Finish ${SHOP ? 'a job' : 'an assignment'} to post a score.</p>`;
     return `<ol class="xboard">${rows.map(r => `<li class="${r.me ? 'me' : ''}${r.bot ? ' bot' : ''}"><span class="rk">${r.rank}</span><span class="cs">${esc(r.me ? NET.me.callsign : r.cs)}${r.bot ? botChip : ''}${r.me ? '<span class="xyou">you</span>' : ''}</span>${kind === 'map' ? `<span class="v"><b>${r.points}</b><small>${r.played} played · safety ${r.safety}</small></span>` : `<span class="v"><b>${RS.metric === 'time' ? fmtT(r.time) : RS.metric === 'safety' ? r.safety : r.score}</b><small>${RS.metric === 'score' ? `safety ${r.safety} · ${fmtT(r.time)}` : `score ${r.score}`} · ${fmtD(r.at)}</small></span>`}</li>`).join('')}</ol>`;
   }
-  async function customList() { return (await NET.kvGet('custom.' + MAP)) || []; }
+  async function customList() { const l = await NET.kvGet('custom.' + MAP); return Array.isArray(l) ? l.filter(s => s && typeof s === 'object').map(s => X && X.clean ? X.clean(s) : s) : []; }
   async function renderRanks(sub) {
     const root = $('ranksRoot'); if (!root) return; await NET.ready;
-    if (sub) { RS.tab = 'scn'; RS.scn = decodeURIComponent(sub); }
-    const all = scns(), cust = (await customList()).map(c => ({ id: c.id, title: c.title + ' (custom)', level: c.level, limit: c.limit * 60 }));
+    if (sub) { RS.tab = 'scn'; try { RS.scn = decodeURIComponent(sub); } catch { RS.scn = sub; } }
+    const all = scns(), cust = (await customList()).map(c => ({ id: c.id, title: c.ti + ' (custom)', level: c.l, limit: c.lim * 60 }));
     const list = all.concat(cust); if (!RS.scn || !list.some(s => s.id === RS.scn)) RS.scn = (list[0] || {}).id;
     const meta = list.find(s => s.id === RS.scn) || {};
     const B = RS.tab === 'map' ? await NET.mapBoard({ map: MAP, scns: all, period: RS.period }) : await NET.board({ map: MAP, scn: RS.scn, meta, period: RS.period, metric: RS.metric });
@@ -117,7 +118,7 @@ window.ArenaX = (() => {
     const sel = $('xScn'); if (sel) sel.onchange = () => { RS.scn = sel.value; history.replaceState(null, '', '#ranks/' + encodeURIComponent(sel.value)); renderRanks(); };
     $('xBots').onchange = e => { NET.showBots = e.target.checked; renderRanks(); };
     $('xCsNew').onclick = () => { $('xCs').value = NET.newCallsign(); };
-    $('xCsSave').onclick = async () => { try { await NET.setCallsign($('xCs').value); $('xCsErr').textContent = 'Saved.'; } catch (e) { $('xCsErr').textContent = e.message; } };
+    $('xCsSave').onclick = async () => { try { await NET.setCallsign($('xCs').value); $('xCsErr').textContent = NET.kept ? 'Saved.' : 'Used for this visit only: this browser does not let the site keep anything.'; } catch (e) { $('xCsErr').textContent = e.message; } };
     $('xExp').onclick = async () => { const t = $('xCode'); t.hidden = false; t.value = 'Packing…'; t.value = await NET.exportCode(); t.select(); try { await navigator.clipboard.writeText(t.value); $('xExp').textContent = 'Copied to clipboard'; } catch { $('xExp').textContent = 'Select and copy the code'; } };
     $('xImpGo').onclick = async () => { const m = $('xImpMsg'); try { const r = await NET.importCode($('xImp').value); const t = `Welcome back, ${r.callsign}. ${r.scores} score${r.scores === 1 ? '' : 's'} imported.`; await renderRanks(); if ($('xImpMsg')) { $('xImpMsg').textContent = t; $('xImpMsg').closest('details')?.setAttribute('open', ''); $('xImpMsg').scrollIntoView({ block: 'center' }); } } catch (e) { m.textContent = e.message || 'Could not read that code'; } };
   }
@@ -148,7 +149,7 @@ window.ArenaX = (() => {
       const top = D.find(open) || null; if (top === was) return; const from = was; was = top;
       for (const e of document.body.children) if (e !== top && !/^(SCRIPT|STYLE|LINK)$/.test(e.tagName) && e.id !== 'toast') e.inert = !!top;
       if (top) { top.inert = false; if (!top.contains(document.activeElement)) { const b = top.firstElementChild; if (b) { if (!b.hasAttribute('tabindex')) b.setAttribute('tabindex', '-1'); b.focus({ preventScroll: true }); } } }
-      else if (from && last && last.isConnected && last.getClientRects().length) last.focus({ preventScroll: true });
+      else if (from) { const p = $('pause'), b = last && last.isConnected && last.getClientRects().length ? last : document.body.dataset.view === 'control' && p; if (b) b.focus({ preventScroll: true }); } // a brief opens the board: go on from its Pause button
     };
     const ob = new MutationObserver(sync); for (const d of D) ob.observe(d, { attributes: true, attributeFilter: ['class', 'hidden'] }); sync();
   }
@@ -156,5 +157,5 @@ window.ArenaX = (() => {
   if (document.readyState !== 'loading') setTimeout(trap, 0);
   addEventListener('DOMContentLoaded', buildMenu);
   if (document.readyState !== 'loading') setTimeout(buildMenu, 0);
-  return { views, modal: (m, b) => { if (modals[m]) modals[m](b); }, modals, on, emit, view, esc, MAP, mapName, SHOP, scns, unitName, fmtT, fmtD, RT, safetyOf, customList };
+  return X = { views, modal: (m, b) => { if (modals[m]) modals[m](b); }, modals, on, emit, view, esc, MAP, mapName, SHOP, scns, unitName, fmtT, fmtD, RT, safetyOf, customList };
 })();

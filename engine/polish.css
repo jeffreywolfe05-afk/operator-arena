@@ -607,6 +607,8 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 
 
 /* ========== function fixes ========== */
+/* the instructor's radio call uses the width of the phone */
+@media(max-width:700px){.xcrewmsg{width:calc(100vw - 20px);box-sizing:border-box}}
 
 /* ---- end: function fixes ---- */
 

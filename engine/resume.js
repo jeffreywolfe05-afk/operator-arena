@@ -46,6 +46,7 @@
     let k = null; try { k = JSON.parse(sessionStorage.getItem(FREE)); } catch {} if (!k || k.v !== 1 || Date.now() - k.at > 12 * 36e5) return;
     try { const root = { S: PL.S }; dec(root, k.root); link(root, root); unhist(PL.S, k.h); APP.refresh(); if (k.random) APP.random = true; if (/^#(control|trends|alarms)/.test(location.hash)) { if (location.hash === '#trends') APP.renderTrends(); APP.toast('Free play goes on where you left it.'); } } catch (e) { console.error('free play', e); PL.reset({}); APP.refresh(); }
   }
+  const watching = () => { if (window.CREW && CREW.role) return CREW.role === 'instructor'; try { return (JSON.parse(sessionStorage.getItem('arena.crew.s')) || {}).role === 'instructor'; } catch { return false; } }; // the instructor's window: the shift belongs to the operator's
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, drop = () => { try { localStorage.removeItem(KEY); } catch {} };
   function save() {
     const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom && !r.src.spec || S.t < 1 || S.settling) return;
@@ -71,7 +72,7 @@
   b.innerHTML = '<div><small></small><b></b></div><button data-r="hold" aria-label="Pause the shift"></button><button class="pri" data-r="go"></button><button data-r="no">Drop</button>';
   const at = q => b.querySelector(q), min = s => Math.max(1, Math.round(s / 60)) + ' min left';
   function bar() {
-    const r = window.APP && APP.run, live = !!(r && r.src && !r.done), open = document.getElementById('modal').classList.contains('on'), k = live ? null : r ? null : read(), view = document.body.dataset.view;
+    const r = window.APP && APP.run, live = !!(r && r.src && !r.done), open = document.getElementById('modal').classList.contains('on'), k = live || r || watching() ? null : read(), view = document.body.dataset.view;
     b.hidden = live ? view === 'control' || open || PL.S.t < 1 : !(k && k.v === 1); if (b.hidden) { document.body.style.removeProperty('--rb'); return; } const ask = live && Board.openCall(r) >= 0;
     b.classList.toggle('live', live); b.classList.toggle('ask', ask); at('small').textContent = ask ? `Decision waiting · ${PL.clock(Math.max(0, r.src.limit - PL.S.t)).replace(/^00:/, '')} left` : live ? `${PL.S.paused ? 'Paused' : 'Running'} · ${PL.clock(Math.max(0, r.src.limit - PL.S.t)).replace(/^00:/, '')} left` : `Shift open · ${min(k.left)}`; at('b').textContent = live ? r.src.title : k.title;
     at('[data-r=hold]').hidden = !live; at('[data-r=hold]').textContent = PL.S.paused ? '▶' : '❚❚'; at('[data-r=hold]').setAttribute('aria-label', PL.S.paused ? 'Run the shift' : 'Pause the shift'); at('[data-r=no]').hidden = live; at('[data-r=go]').textContent = live ? 'To the board' : 'Resume'; document.body.style.setProperty('--rb', b.offsetHeight + 'px');
@@ -79,11 +80,13 @@
   b.onclick = e => { const q = e.target.closest('[data-r]'); if (!q) return; const a = q.dataset.r; if (a === 'hold') $('pause').click(); else if (a === 'no') drop(); else if (b.classList.contains('live')) location.hash = 'control'; else { const k = read(); if (k) resume(k); } bar(); };
   // ---------- on load ----------
   const k = read(), live = (() => { try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; } })();
-  if (k && (k.v !== 1 || Date.now() - k.at > 7 * 864e5)) drop(); else if (k && (live && /^#(control|trends)/.test(location.hash) || location.hash === '#resume')) resume(k);
+  const brief = (() => { try { return JSON.parse(sessionStorage.getItem(KEY + '.brief')); } catch { return null; } })(), bdef = brief && /^#control/.test(location.hash) && !watching() && (CONTENT.SCN.find(s => s.id === brief.id) || brief.spec && window.ArenaX && ArenaX.compile && ArenaX.compile(brief.spec));
+  if (bdef) APP.startScn(bdef, 0, true); // the page went away while its brief was being read
+  else if (k && (k.v !== 1 || Date.now() - k.at > 7 * 864e5)) drop(); else if (!watching() && k && (live && /^#(control|trends)/.test(location.hash) || location.hash === '#resume')) resume(k);
   if (!APP.run) goOn();
   bar(); setInterval(bar, 1000); addEventListener('hashchange', () => setTimeout(bar, 0));
-  const mark = () => { try { APP.run && !APP.run.done ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch {} };
-  { let id = null; setInterval(() => { const n = APP.run && !APP.run.done && APP.run.src ? APP.run.src.id : null; if (n === id || n && PL.S.t < 1) return; id = n; if (n) { save(); mark(); } }, 500); } // a shift is on this device from its first second
-  setInterval(() => { save(); saveFree(); try { APP.run && !APP.run.done ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch {} }, 5000);
+  let was = null; const mark = () => { const r = APP.run && !APP.run.done && APP.run.src, now = r ? PL.S.t < 1 ? JSON.stringify({ id: r.id, spec: r.custom ? r.spec : undefined }) : '1' : ''; if (now === was) return; was = now; try { now ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); now.length > 1 ? sessionStorage.setItem(KEY + '.brief', now) : sessionStorage.removeItem(KEY + '.brief'); } catch {} };
+  { let id = null; setInterval(() => { mark(); const n = APP.run && !APP.run.done && APP.run.src ? APP.run.src.id : null; if (n === id || n && PL.S.t < 1) return; id = n; if (n) save(); }, 500); } // a shift is on this device from its first second
+  setInterval(() => { save(); saveFree(); }, 5000);
   addEventListener('pagehide', () => { save(); saveFree(); mark(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); saveFree(); } });
 })();

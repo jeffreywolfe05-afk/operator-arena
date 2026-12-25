@@ -71,6 +71,7 @@ window.CREW = (() => {
     const was = C.peer; C.peer = { role: m.from, cs: m.cs, seen: Date.now() };
     if (m.type === 'hello') { send({ type: 'here' }); if (!was) APP.toast(`${m.from === 'instructor' ? 'Instructor' : 'Operator'} ${m.cs || ''} joined crew room ${C.room}`); }
     if (m.type === 'here' && !was) APP.toast(`Connected to ${m.from} ${m.cs || ''}`);
+    if (m.type === 'ping' && C.role === 'operator') tick(); // also when this window is covered and its own timers are slowed down
     if (m.type === 'bye') { C.peer = null; APP.toast('Your crew partner left the room'); }
     if (C.role === 'operator') {
       if (m.type === 'fault') { const u = PL.U[m.unit], f = u && u.faults.find(q => q.id === m.id); if (f) { f.apply(PL.S); PL.log('sys', 'Instructor scenario event'); } }
@@ -82,7 +83,7 @@ window.CREW = (() => {
       if (m.type === 'snap') applySnap(m);
       if (m.type === 'roger') { const s = C.sent.find(q => q.id === m.id); if (s) { s.roger = m.secs; } if (location.hash.startsWith('#crew')) status(); APP.toast(`Operator: roger (${m.secs} s)`); }
     }
-    if (location.hash.startsWith('#crew') && m.type !== 'snap') ui();
+    if (location.hash.startsWith('#crew') && (!was || !/^(snap|ping)$/.test(m.type))) ui();
   }
 
   // ---------- operator message banner ----------
@@ -101,8 +102,11 @@ window.CREW = (() => {
     el.innerHTML = m ? `<div><small>Plant clock</small><b>${PL.clock(m.t)}</b></div><div><small>Speed</small><b>${m.paused ? 'Paused' : m.speed + '×'}</b></div><div><small>Alarms</small><b>${Object.values(m.alarms || {}).filter(a => a.active).length}</b></div><div><small>Trips</small><b>${(m.stats || {}).trips || 0}</b></div><div class="w"><small>Operator is running</small><b>${m.run ? esc(m.run.title) + ' · ' + PL.clock(m.run.left) + ' left' : 'Free play'}</b></div>` : '<p class="note">Waiting for the operator tab to stream the plant…</p>';
     const sl = $('xCrewSent'); if (sl) sl.innerHTML = C.sent.slice(0, 8).map(s => `<li><span>${esc(s.text)}</span><em>${s.kind === 'msg' ? (s.roger != null ? `roger ${s.roger} s` : 'waiting for roger') : 'injected'}</em></li>`).join('');
   }
-  function ui() {
-    const root = $('crewRoot'); if (!root) return;
+  function ui() { // drawn again when the other side comes, goes or answers: what is typed, open and in focus stays
+    const root = $('crewRoot'); if (!root) return; const msg = $('xMsg'), text = msg && msg.value, at = msg && document.activeElement === msg, open = [...root.querySelectorAll('.xfg')].map(d => d.open);
+    paint(root); if ($('xMsg')) { if (text) $('xMsg').value = text; if (at) $('xMsg').focus(); } root.querySelectorAll('.xfg').forEach((d, i) => { d.open = !!open[i]; });
+  }
+  function paint(root) {
     const linked = !!C.peer, peerTxt = linked ? `${C.peer.role === 'instructor' ? 'Instructor' : 'Operator'} <b>${esc(C.peer.cs || '')}</b> connected` : 'Waiting for the other tab to join…';
     if (!C.role) {
       root.innerHTML = `<section class="pfirst crewh"><img src="../assets/units/${MAP.replace('arena-', '')}-site.jpg" alt=""><div><small>Two people, one plant</small><h3>One runs the board, the other makes trouble</h3><p>This window stays with the operator. A second one opens for the instructor, who watches the same board, sets off faults without a word and calls in on the radio. Both run on this device, so ${innerWidth > 700 ? 'put the second window on another monitor' : 'it works best on a computer with two monitors. On a phone you swap between two tabs'}.</p><button class="pri" data-crew="both">Open the instructor window</button><p class="note" id="xBoth"></p></div></section>
@@ -123,7 +127,7 @@ window.CREW = (() => {
     status();
   }
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-crew]'); if (!b) return; const a = b.dataset.crew;
+    const b = e.target.closest('button[data-crew]'); if (!b) return; /* not the page itself, which carries the role in the same attribute */ const a = b.dataset.crew;
     if (a === 'operator' || a === 'instructor') { const r = $('xRoom') ? $('xRoom').value : C.room; if (!r) return; ss.set('room', r); return join(a, r); }
     if (a === 'both') { const rc = code(), w = window.open(location.pathname + '#crew/instructor-' + rc, '', matchMedia('(pointer:coarse)').matches ? '' : `popup,width=${Math.min(1280, screen.availWidth - 80)},height=${Math.min(820, screen.availHeight - 80)}`); if (!w) { $('xBoth').textContent = 'The browser did not open a second window. Allow pop-ups for this site, or open the page in a second tab yourself and use the room code.'; return; } return join('operator', rc); }
     if (a === 'leave') return leave();
@@ -133,10 +137,11 @@ window.CREW = (() => {
     if (a === 'pause' || a === 'resume') send({ type: 'pause', v: a === 'pause' });
     if (a === 'speed') send({ type: 'speed', v: +b.dataset.v });
   });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'xMsg') document.querySelector('[data-crew=msg]').click(); });
   function boot() {
     if (!window.PL || !PL.S || !window.APP) return setTimeout(boot, 200);
     PL.on('sec', tick);
-    setInterval(() => { if (C.role === 'operator' && C.peer) tick(); if (C.peer && Date.now() - C.peer.seen > 8000 && C.role === 'instructor') { C.peer = null; if (location.hash.startsWith('#crew')) ui(); } if (C.role === 'instructor' && C.peer) send({ type: 'ping' }); }, 1000);
+    setInterval(() => { if (C.role === 'operator' && C.peer) tick(); if (C.peer && Date.now() - C.peer.seen > (C.role === 'instructor' ? 8000 : 70000)) { C.peer = null; if (location.hash.startsWith('#crew')) ui(); } if (C.role === 'instructor' && C.peer) send({ type: 'ping' }); }, 1000);
     PL.on('reset', () => { if (C.role === 'instructor') PL.S.paused = true; });
     const s = ss.get('s'); if (s && s.role && !(window.Mirror && Mirror.on)) join(s.role, s.room);
   }

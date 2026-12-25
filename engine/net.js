@@ -17,9 +17,11 @@
 window.NET = (() => {
   const PASS = window.MAPKEY === 'arena-inst' ? 50 : 65; // the pass mark of a job and of a shift
   const P = 'arena.net.';
+  const mem = {}; let kept = true; // storage off or full: everything still works for this visit, and the page can say so
   const ls = {
-    get(k, d) { try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch { return false; } },
+    get(k, d) { if (k in mem) return JSON.parse(mem[k]); try { const v = localStorage.getItem(P + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { const j = JSON.stringify(v); try { localStorage.setItem(P + k, j); delete mem[k]; return kept = true; } catch { mem[k] = j; return kept = false; } },
+    keys() { let a = []; try { a = Object.keys(localStorage); } catch { } return [...new Set(a.concat(Object.keys(mem).map(k => P + k)))]; },
   };
   const rid = n => { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(n)); for (const b of r) s += a[b % a.length]; return s; };
   const ADJ = ['Amber', 'Cobalt', 'Steady', 'Quiet', 'Rapid', 'Polar', 'Iron', 'Silver', 'Night', 'Early', 'Brisk', 'Calm', 'Copper', 'Frost', 'Harbor', 'Granite'];
@@ -38,7 +40,7 @@ window.NET = (() => {
     async queryScores(f = {}) { return ls.get('scores', []).filter(e => (!f.map || e.map === f.map) && (!f.scn || e.scn === f.scn) && (!f.uid || e.uid === f.uid) && (!f.since || e.at >= f.since)); },
     async kvGet(k) { return ls.get('kv.' + k, null); },
     async kvPut(k, v) { ls.set('kv.' + k, v); },
-    async dump() { const kv = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(P + 'kv.')) kv[k.slice(P.length + 3)] = ls.get(k.slice(P.length)); } return { me: ls.get('me', null), scores: ls.get('scores', []), kv }; },
+    async dump() { const kv = {}; for (const k of ls.keys()) if (k.startsWith(P + 'kv.')) kv[k.slice(P.length + 3)] = ls.get(k.slice(P.length)); return { me: ls.get('me', null), scores: ls.get('scores', []), kv }; },
     async load(d) {
       const a = ls.get('scores', []), ids = new Set(a.map(e => e.id));
       for (const e of d.scores || []) if (e && e.id && !ids.has(e.id)) a.push(e);
@@ -139,10 +141,11 @@ window.NET = (() => {
     if (k === 'j') return JSON.parse(new TextDecoder().decode(u));
     throw new Error('Not a recognised code');
   }
+  const BEST = /^(arena-[\w-]+|portline)\.best$/; // the best scores of every plant and of the shop
   async function exportCode() {
     await ready; const d = await B.dump();
     const scores = (d.scores || []).filter(e => e.uid === me.uid).slice(-400).map(e => { const c = Object.assign({}, e); if (c.x) c.x = { f: c.x.f, a: (c.x.a || []).slice(0, 12), fr: c.x.fr, fd: c.x.fd, rg: c.x.rg, al: c.x.al, tr: c.x.tr, cr: c.x.cr, h: c.x.h }; return c; });
-    const best = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^arena-[\w-]+\.best$/.test(k)) try { best[k] = JSON.parse(localStorage.getItem(k)); } catch { } }
+    const best = {}; for (const k of ls.keys()) { if (BEST.test(k)) try { best[k] = JSON.parse(localStorage.getItem(k)); } catch { } }
     const body = { v: 1, me, scores, kv: d.kv, best };
     body.ck = hash(JSON.stringify([body.me, body.scores.length])) % 99991;
     return 'OA1-' + await pack(body);
@@ -151,8 +154,9 @@ window.NET = (() => {
     code = String(code || '').replace(/\s+/g, ''); if (!code.startsWith('OA1-')) throw new Error('A career code starts with OA1-');
     let d; try { d = await unpack(code.slice(4)); } catch { throw new Error('That code is damaged or incomplete'); }
     if (!d || d.v !== 1 || !d.me || !d.me.uid || hash(JSON.stringify([d.me, (d.scores || []).length])) % 99991 !== d.ck) throw new Error('That code is damaged or incomplete');
+    d = JSON.parse(JSON.stringify(d).replace(/[<>]/g, '')); if (!Array.isArray(d.scores)) d.scores = []; d.scores = d.scores.filter(e => e && ['score', 'time', 'at', 'safety'].every(k => e[k] == null || typeof e[k] === 'number')); // a code can come from anywhere: numbers and plain text only
     await B.load(d);
-    for (const [k, v] of Object.entries(d.best || {})) { if (!/^arena-[\w-]+\.best$/.test(k)) continue; let cur = {}; try { cur = JSON.parse(localStorage.getItem(k)) || {}; } catch { } for (const [s, sc] of Object.entries(v || {})) if (cur[s] == null || sc > cur[s]) cur[s] = sc; try { localStorage.setItem(k, JSON.stringify(cur)); } catch { } }
+    for (const [k, v] of Object.entries(d.best || {})) { if (!BEST.test(k)) continue; let cur = {}; try { cur = JSON.parse(localStorage.getItem(k)) || {}; } catch { } for (const [s, sc] of Object.entries(v || {})) if (cur[s] == null || sc > cur[s]) cur[s] = sc; try { localStorage.setItem(k, JSON.stringify(cur)); } catch { } }
     me = await B.getMe();
     emit(); return { callsign: me.callsign, scores: (d.scores || []).length };
   }
@@ -161,7 +165,7 @@ window.NET = (() => {
   return {
     ready, weekStart, pack, unpack, METRIC,
     get me() { return me; }, get backend() { return { name: B.name, label: B.label, shared: B.shared }; },
-    get showBots() { return showBots; }, set showBots(v) { showBots = !!v; ls.set('bots', showBots); },
+    get kept() { return kept; }, get showBots() { return showBots; }, set showBots(v) { showBots = !!v; ls.set('bots', showBots); },
     async setCallsign(cs) { await ready; cs = cleanCs(cs); if (cs.length < 3) throw new Error('Use at least 3 letters or digits'); if (/^bot\b/i.test(cs) || BOTS.some(b => b.toLowerCase() === cs.toLowerCase())) throw new Error('That callsign is reserved for practice bots'); me = Object.assign({}, me, { callsign: cs }); await B.putMe(me); emit(); return me; },
     newCallsign,
     submit, board, mapBoard, personalBests, attempts, exportCode, importCode,
