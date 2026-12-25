@@ -1,12 +1,9 @@
 /* Northgate: the drawings of the reformers and of the ammonia loop, with the symbols only they need. The other units' drawings are in units.js. */
 (() => {
-  const K = Schem.kinds, X = window.Phys, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, under, q, set } = Schem.kit, g = id => PL.get(id);
+  const K = Schem.kinds, X = window.Phys, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, q, set, frame, axes } = Schem.kit, g = id => PL.get(id);
   // the colour of steel and catalyst at a temperature: dark, cherry red, orange, yellow
   const HOT = [[250, 58, 68, 92], [450, 84, 62, 78], [600, 122, 52, 54], [700, 158, 52, 38], [800, 204, 74, 34], [900, 246, 128, 48], [960, 255, 184, 92], [1060, 255, 226, 160]];
   const heat = t => { let i = 0; while (i < HOT.length - 2 && t > HOT[i + 1][0]) i++; const a = HOT[i], b = HOT[i + 1], k = cl((t - a[0]) / (b[0] - a[0]), 0, 1); return `rgb(${[1, 2, 3].map(n => Math.round(a[n] + (b[n] - a[n]) * k)).join(',')})`; };
-  const frame = (x, y, w, h) => ({ x0: x + 40, x1: x + w - 14, y0: y + 32, y1: y + h - 46 });
-  // a panel with axes: ax(id of the reading, x y w h, title, x ticks, y ticks, X, Y) gives the background and the grid
-  const axes = (x, y, w, h, title, F, X_, Y_, xt, yt) => { let gr = '', tx = ''; for (const v of xt) { gr += `M${X_(v)} ${F.y0}V${F.y1}`; tx += lbl(+X_(v), F.y1 + 16, v, 'sm'); } for (const v of yt) { gr += `M${F.x0} ${Y_(v)}H${F.x1}`; tx += `<text class="sm" x="${F.x0 - 6}" y="${+Y_(v) + 4.5}" text-anchor="end">${v}</text>`; } return `<rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">${title}</text><path class="gr" d="${gr}"/>${tx}`; };
 
   /* ================= the reformers ================= */
   // ---- the fired box: rfm x y w h cw. x y w h is the whole picture; the box takes the right part, the convection section (cw wide) hangs on its left foot.
@@ -48,7 +45,7 @@
     let dn = ''; for (const v of [0.05, 0.295, 0.335, 0.615, 0.655, 0.935]) for (const s of [0.3, 0.5, 0.7]) dn += `M${f1(x + w * s - 4)} ${f1(y + h * v - 3)}l4 5 4 -5`;
     return `<defs>${df}</defs>${hot('R-501', `<g class="cnv"><path class="eqp" ${G('v')} d="${d(0)}"/><path class="cga" d="${d(8)}"/><path class="bsk" d="${d(15)}"/>${b}<path class="dnf" d="${dn}"/><path class="edge" d="${d(0)}"/></g>`)}`; });
   // ---- the way of the gas through the beds, ammonia against temperature: cdia x y w h
-  const CA = 340, CB = 520, CY = 20;
+  const CA = 300, CB = 520, CY = 20;
   K.cdia = ([, x, y, w, h]) => { const F = frame(x, y, w, h), X_ = v => f1(F.x0 + (v - CA) / (CB - CA) * (F.x1 - F.x0)), Y_ = v => f1(F.y1 - v / CY * (F.y1 - F.y0));
     return `<g class="hot egr" data-k="tag" data-id="AI-506" data-cd="${x},${y},${w},${h}">${axes(x, y, w, h, 'Ammonia in the gas (%) against temperature (°C)', F, X_, Y_, [350, 400, 450, 500], [0, 5, 10, 15])}<path class="ovr" data-n="ov"/><path class="cu" data-n="cu"/><path class="pth3" data-n="p3"/><path class="pth2" data-n="p2"/>${[1, 2, 3].map(k => `<text class="sm" data-n="b${k}">Bed ${k}</text>`).join('')}<path class="ax" d="M${F.x0} ${F.y0}V${F.y1}H${F.x1}"/><circle class="pth" data-n="pt" r="6"/><text class="sm" data-n="lm" text-anchor="end">Chemistry allows no more</text>
       <path class="pth2" d="M${x + 16} ${y + h - 14}h20"/><text class="sm" x="${x + 42}" y="${y + h - 9.5}">Through a bed</text><path class="pth3" d="M${x + 142} ${y + h - 14}h20"/><text class="sm" x="${x + 168}" y="${y + h - 9.5}">Cooled between beds</text><circle class="pth" cx="${x + 312}" cy="${y + h - 14}" r="4.5"/><text class="sm" x="${x + 322}" y="${y + h - 9.5}">Out of the converter</text></g>`; };
@@ -65,20 +62,20 @@
     sc.querySelectorAll('.chm').forEach(n => show(q(n, 'pl'), S.pmp['K-206'].run && g('FI-204') > 0.4));
     sc.querySelectorAll('[data-ms]').forEach(n => { const F = frame(...n.dataset.ms.split(',').map(Number)), X_ = v => f1(F.x0 + (cl(v, TA, TB) - TA) / (TB - TA) * (F.x1 - F.x0)), Y_ = v => f1(F.y1 - cl(v, 0, MM) / MM * (F.y1 - F.y0));
       if (!(now - n._t < 900)) { n._t = now; const N = feed(S), ok = N.CH4 > 20 && N.H2O > 20, L = m => { let d = ''; for (let k = 0; k <= 20; k++) { const t = TA + (TB - TA) * k / 20; d += `${k ? 'L' : 'M'}${X_(t)} ${Y_(slip(m, t - (1 - R.act) * 60 - 8))}`; } return d; }; set(q(n, 'cu'), 'd', ok ? L(N) : ''); set(q(n, 'cn'), 'd', ok ? L(Object.assign({}, N, { H2O: N.H2O * 0.8 })) : ''); }
-      const p = q(n, 'pt'); set(p, 'cx', X_(g('TI-201'))); set(p, 'cy', Y_(g('AI-203'))); p.classList.toggle('al', g('AI-203') > 14 || g('TI-201') > 830); });
-    sc.querySelectorAll('[data-tl]').forEach(n => { const F = frame(...n.dataset.tl.split(',').map(Number)), t = g('TI-202'), y = life(t), p = q(n, 'pt'); set(p, 'cx', f1(F.x0 + (cl(t, UA, UB) - UA) / (UB - UA) * (F.x1 - F.x0))); set(p, 'cy', f1(F.y1 - LY(y) * (F.y1 - F.y0))); p.classList.toggle('al', t > 925); const x = t < 840 ? 'Now: too cool to matter' : `Now: about ${y < 10 ? y.toFixed(1) : y.toFixed(0)} years. 20 °C more halves it.`; if (n._x !== x) { n._x = x; q(n, 'tx').textContent = x; } });
+      const p = q(n, 'pt'); set(p, 'cx', X_(g('TI-201'))); set(p, 'cy', Y_(g('AI-203'))); n.classList.toggle('alx', g('AI-203') > 14 || g('TI-201') > 830); });
+    sc.querySelectorAll('[data-tl]').forEach(n => { const F = frame(...n.dataset.tl.split(',').map(Number)), t = g('TI-202'), y = life(t), p = q(n, 'pt'); set(p, 'cx', f1(F.x0 + (cl(t, UA, UB) - UA) / (UB - UA) * (F.x1 - F.x0))); set(p, 'cy', f1(F.y1 - LY(y) * (F.y1 - F.y0))); n.classList.toggle('alx', t > 925); const x = t < 840 ? 'Now: too cool to matter' : `Now: about ${y < 10 ? y.toFixed(1) : y.toFixed(0)} years. 20 °C more halves it.`; if (n._x !== x) { n._x = x; q(n, 'tx').textContent = x; } });
     sc.querySelectorAll('.cnv').forEach(n => { const d = n.parentNode.previousElementSibling, T = [g('TI-502'), g('TI-503'), g('TI-516'), g('TI-504'), g('TI-504') - 25, g('TI-505')]; ['0a', '0b', '1a', '1b', '2a', '2b'].forEach((k, m) => css(d.querySelector(`[data-bd="${k}"]`), heat(300 + (T[m] - 300) * 2.35))); });
     const run = S.pmp['K-401'].run && Y.ys, hn = cl(Y.hnL, 1.5, 6), P = Math.max(20, g('PI-501'));
     sc.querySelectorAll('[data-cd]').forEach(n => { const F = frame(...n.dataset.cd.split(',').map(Number)), X_ = v => f1(F.x0 + (cl(v, CA, CB) - CA) / (CB - CA) * (F.x1 - F.x0)), Y_ = v => f1(F.y1 - cl(v, 0, CY) / CY * (F.y1 - F.y0));
       if (!(now - n._t < 900)) { n._t = now; let d = '', x9 = 0, lx = 0; for (let k = 0; k <= 34; k++) { const t = CA + (CB - CA) * k / 34, y = 100 * X.nh3Eq(t, P, hn, Y.inert); if (y > CY) { x9 = t; continue; } d += `${d ? 'L' : `M${X_(x9 || t)} ${Y_(x9 ? CY : y)}L`}${X_(t)} ${Y_(y)}`; if (!lx && y < CY * 0.86) lx = t; } set(q(n, 'cu'), 'd', d); set(q(n, 'ov'), 'd', d ? `${d}V${F.y0}H${X_(x9 || CA)}Z` : ''); set(q(n, 'lm'), 'x', F.x1 - 8); set(q(n, 'lm'), 'y', F.y0 + 16); }
       const y = (Y.ys || [0, 0, 0, 0, 0]).map(v => v * 100), a = [[g('TI-502'), y[0]], [g('TI-503'), y[1]], [g('TI-516'), y[2]], [g('TI-504'), y[3]], [g('TI-504') - 25, y[3]], [g('TI-505'), y[4]]], s = (i, j) => `M${X_(a[i][0])} ${Y_(a[i][1])}L${X_(a[j][0])} ${Y_(a[j][1])}`;
-      set(q(n, 'p2'), 'd', run ? s(0, 1) + s(2, 3) + s(4, 5) : ''); set(q(n, 'p3'), 'd', run ? s(1, 2) + s(3, 4) : ''); [[0, 1], [2, 3], [4, 5]].forEach(([i, j], k) => { const b = q(n, 'b' + (k + 1)); show(b, run && Math.abs(a[j][0] - a[i][0]) > 8); set(b, 'x', +X_(a[i][0]) - 8); set(b, 'y', +Y_(a[i][1]) + (k ? 1 : 5)); b.setAttribute('text-anchor', 'end'); });
-      const p = q(n, 'pt'); set(p, 'cx', X_(a[5][0])); set(p, 'cy', Y_(run ? a[5][1] : 0)); p.classList.toggle('al', g('TI-503') < 430 || g('AI-506') < 11); });
+      set(q(n, 'p2'), 'd', run ? s(0, 1) + s(2, 3) + s(4, 5) : ''); set(q(n, 'p3'), 'd', run ? s(1, 2) + s(3, 4) : ''); [[0, 1], [2, 3], [4, 5]].forEach(([i, j], k) => { const b = q(n, 'b' + (k + 1)); show(b, run && Math.abs(a[j][0] - a[i][0]) > 8); const L = +X_(a[i][0]) - 8, ro = L > F.x0 + 48; set(b, 'x', ro ? L : F.x0 + 6); set(b, 'y', +Y_(a[i][1]) + (ro ? (k ? 1 : 5) : -9)); b.setAttribute('text-anchor', ro ? 'end' : 'start'); });
+      const p = q(n, 'pt'); set(p, 'cx', X_(a[5][0])); set(p, 'cy', Y_(run ? a[5][1] : 0)); n.classList.toggle('alx', g('TI-503') < 430 || g('AI-506') < 11); });
     sc.querySelectorAll('[data-lg]').forEach(n => { const w = +n.dataset.lg - 24, y0 = Y.y0 || 0.04, r = (1 - y0) * (1 - Y.inert), v = [r * hn / (1 + hn), r / (1 + hn), (1 - y0) * Y.inert, y0]; v.forEach((z, k) => { set(q(n, 'r' + k), 'width', f1(w * cl(z, 0, 1))); const t = (100 * z).toFixed(k < 2 ? 0 : 1) + ' %', e = q(n, 'v' + k); if (e._t !== t) { e._t = t; e.textContent = t; } }); const e = q(n, 'ps'), t = 'The purge keeps argon low'; if (e._t !== t) { e._t = t; e.textContent = t; } });
   });
 
   // ---- the reformers: gas and fuel in at the top of the box, hot gas out at the bottom, air burned in the secondary; then what heat buys and what it costs
-  PL.U.ref.main = [186, 14, 354, 330, 90]; PL.U.ref.graph = [6, 410, 356, 188];
+  PL.U.ref.main = [2, 30, 384, 350]; PL.U.ref.graph = [6, 410, 356, 188];
   PL.U.ref.g = [
     ['go', 84, 22, 'fds', 'Mixed feed'], ['L', '139,22 300,22', 'g', 'FI-101'], ['L', '160,110 270,110 270,40 300,40', 'f', 'FI-204'], ['cv', 222, 110, 'FV-204', 'b'], ['t', 239, 102, 'Fuel', 13], ['c', 6, 60, 'TIC-201'],
     ['rfm', 186, 14, 354, 330, 114], ['v', 160, 156, 'TI-202'], ['ld', 286, 176, 312, 176], ['t', 162, 212, 'Hottest tube wall', 13],
@@ -92,15 +89,15 @@
   ];
 
   // ---- the loop: three beds, chiller, separator and back; then the way through the beds and what goes round
-  PL.U.syn.main = [268, 44, 290, 340, 90]; PL.U.syn.graph = [6, 410, 480, 188];
+  PL.U.syn.main = [2, 40, 384, 340]; PL.U.syn.graph = [6, 410, 480, 188];
   PL.U.syn.g = [
-    ['go', 84, 22, 'sgc', 'From compressor'], ['L', '157,22 338,22 338,52', 'g', 'FI-402'], ['L', '190,22 190,170 268,170', 'g', 'FI-402'], ['L', '190,82 268,82', 'g', 'FI-402'], ['cv', 231, 82, 'TV-502', 'b'], ['cv', 231, 170, 'TV-515', 'b'], ['c', 6, 44, 'TIC-502'], ['c', 6, 126, 'TIC-515'],
-    ['v', 6, 192, 'PI-501'], ['ld', 132, 212, 188, 212], ['c', 6, 242, 'PIC-517'], ['L', '190,170 190,336 40,336', 'g', 'PV-517'], ['cv', 110, 336, 'PV-517'], ['ar', 36, 336, 'l'], ['t', 10, 362, 'To flare', 13],
+    ['go', 84, 22, 'sgc', 'From compressor'], ['L', '157,22 338,22 338,52', 'g', 'FI-402'], ['L', '172,22 172,170 268,170', 'g', 'FI-402'], ['L', '172,82 268,82', 'g', 'FI-402'], ['cv', 221, 82, 'TV-502', 'b'], ['cv', 221, 170, 'TV-515', 'b'], ['c', 6, 44, 'TIC-502'], ['c', 6, 126, 'TIC-515'],
+    ['v', 6, 192, 'PI-501'], ['ld', 132, 212, 170, 212], ['c', 6, 242, 'PIC-517'], ['L', '172,170 172,336 40,336', 'g', 'PV-517'], ['cv', 116, 336, 'PV-517', 'b'], ['ar', 36, 336, 'l'], ['t', 10, 362, 'To flare', 13],
     ['cnv', 268, 52, 140, 312], ['v', 420, 46, 'TI-502'], ['ld', 420, 72, 412, 86], ['v', 420, 104, 'TI-503'], ['ld', 420, 126, 412, 131], ['v', 420, 150, 'TI-516'], ['ld', 420, 170, 412, 168], ['v', 420, 212, 'TI-504'], ['ld', 420, 232, 412, 231], ['v', 420, 296, 'TI-505'], ['ld', 420, 322, 412, 334], ['v', 420, 342, 'AI-506'], ['ld', 440, 382, 440, 386],
     ['L', '338,364 338,388 554,388 554,226 563,226', 'g', 'FI-402'], ['hx', 580, 226, 'E-509'], ['c', 556, 40, 'TIC-509'], ['v', 560, 106, 'TI-509'], ['ld', 616, 146, 616, 224], ['t', 560, 200, 'Chiller', 13],
     ['L', '580,243 580,338 596,338', 'n', 'K-512'], ['comp', 620, 338, 'K-512'], ['L', '644,338 674,338 674,284 594,284 594,238', 'n', 'K-512'], ['t', 598, 304, 'Ammonia', 13],
     ['L', '597,226 634,226', 'g', 'FI-402'], ['drum', 634, 200, 120, 62, 'LI-510', 'D-510'], ['v', 768, 210, 'LI-510'], ['ld', 768, 230, 756, 230],
-    ['L', '718,200 718,22 812,22', 'g', 'FI-402'], ['go', 898, 22, 'sgc', 'Back to the circulator'], ['L', '718,84 868,84', 'g', 'FI-508'], ['cv', 790, 84, 'FV-508'], ['ar', 872, 84, 'r'], ['t', 882, 81, 'Purge, to hydrogen', 13], ['t', 882, 98, 'recovery', 13], ['c', 724, 102, 'FIC-508'], ['v', 876, 112, 'AI-507'], ['v', 876, 158, 'AI-512', 'n'],
+    ['L', '718,200 718,22 812,22', 'g', 'FI-402'], ['go', 898, 22, 'sgc', 'Back to the circulator'], ['L', '718,84 868,84', 'g', 'FI-508'], ['cv', 770, 84, 'FV-508'], ['ar', 872, 84, 'r'], ['t', 882, 81, 'Purge, to hydrogen', 13], ['t', 882, 98, 'recovery', 13], ['c', 724, 102, 'FIC-508'], ['v', 876, 112, 'AI-507'], ['v', 876, 158, 'AI-512', 'n'],
     ['L', '730,262 730,300 880,300', 'p', 'FI-511'], ['cv', 800, 300, 'LV-510'], ['go', 938, 300, 'sto', 'To storage'], ['c', 722, 320, 'LIC-510'], ['v', 874, 330, 'FI-511'], ['ld', 888, 330, 888, 318, 860, 302],
     ['cdia', 6, 410, 480, 188], ['lgas', 496, 410, 230, 188],
     ['grp', 736, 410, 262, 188, 'Why the beds are cooled'], ['t', 746, 450, 'Making ammonia gives heat, and', 13], ['t', 746, 467, 'hot gas can hold less ammonia.', 13], ['t', 746, 484, 'So the gas is cooled after each', 13], ['t', 746, 501, 'bed. Too cold and the catalyst', 13], ['t', 746, 518, 'stops working.', 13], ['t', 746, 547, 'Keep bed 1 inlet above 360 °C.', 13],

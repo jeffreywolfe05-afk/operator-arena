@@ -74,7 +74,8 @@
         if (Math.hypot(vx - (B[0] + B[2]) / 2, ay - (B[1] + B[3]) / 2) > 380) continue;
         if (ay > B[1] && ay < B[3]) { if (vx < B[0] || vx > B[2]) out.push(['sg', vx < B[0] ? B[0] : B[2], ay, vx < B[0] ? vx + 10 : vx - 10, ay]); continue; }
         const [X, y0] = vert(B, vx, ay); if (Math.abs(X - vx) < 10) { if (ay > B[3]) out.push(['sg', vx, y0, vx, e[2] - 27]); else out.push(['sg', vx > X ? X : X, y0, X, e[2] + 9]); } else out.push(['sg', X, y0, X, ay, X < vx ? vx - 10 : vx + 10, ay]); }
-      for (const id in cb) { const c = S().ctl[id], M = c && c.from && cb[c.from], B = cb[id]; if (!M) continue; const ox = [Math.max(M[0], B[0]), Math.min(M[2], B[2])], oy = [Math.max(M[1], B[1]), Math.min(M[3], B[3])];
+      for (const id in cb) { const c = S().ctl[id], M = c && c.from && cb[c.from], B = cb[id]; if (!M || Math.abs(M[0] - B[0]) > 600) continue; // too far apart for a line that can be followed: the drawing says it in words
+        const ox = [Math.max(M[0], B[0]), Math.min(M[2], B[2])], oy = [Math.max(M[1], B[1]), Math.min(M[3], B[3])];
         if (ox[1] - ox[0] > 12) { const x = (ox[0] + ox[1]) / 2, dn = B[1] > M[1]; out.push(['sg', x, dn ? M[3] : M[1], x, dn ? B[1] : B[3]], ['sa', x, dn ? B[1] : B[3], dn ? 'd' : 'u']); }
         else if (oy[1] - oy[0] > 12) { const y = (oy[0] + oy[1]) / 2, rt = B[0] > M[0]; out.push(['sg', rt ? M[2] : M[0], y, rt ? B[0] : B[2], y], ['sa', rt ? B[0] : B[2], y, rt ? 'r' : 'l']); }
         else { const y = (M[1] + M[3]) / 2, x = (B[0] + B[2]) / 2, rt = x > M[0], dn = B[1] > y; out.push(['sg', rt ? M[2] : M[0], y, x, y, x, dn ? B[1] : B[3]], ['sa', x, dn ? B[1] : B[3], dn ? 'd' : 'u']); } }

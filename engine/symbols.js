@@ -7,7 +7,10 @@
   const lbl = (x, y, s, c = 'lbl') => `<text class="${c}" x="${f1(x)}" y="${f1(y)}" text-anchor="middle">${s}</text>`;
   const ves = f => { f.ves = 1; return f; }, under = f => { f.under = 1; return f; };
   const q = (n, k) => n._q?.[k] || ((n._q ||= {})[k] = n.querySelector(`[data-n="${k}"]`)), set = (n, k, v) => { if (n && n['_' + k] !== v) { n['_' + k] = v; n.setAttribute(k, v); } };
-  Schem.kit = { hot, lbl, ves, under, q, set }; Schem.on = {}; Schem.mw = {};
+  // the plot area inside a panel, and a panel with axes: axes(x y w h, title, plot area, X, Y, x ticks, y ticks); X and Y turn a value into a place
+  const frame = (x, y, w, h) => ({ x0: x + 40, x1: x + w - 14, y0: y + 32, y1: y + h - 46 });
+  const axes = (x, y, w, h, title, F, X_, Y_, xt, yt) => { let gr = '', tx = ''; for (const v of xt) { gr += `M${X_(v)} ${F.y0}V${F.y1}`; tx += lbl(+X_(v), F.y1 + 16, v, 'sm'); } for (const v of yt) { gr += `M${F.x0} ${Y_(v)}H${F.x1}`; tx += `<text class="sm" x="${F.x0 - 6}" y="${+Y_(v) + 4.5}" text-anchor="end">${v}</text>`; } return `<rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">${title}</text><path class="gr" d="${gr}"/>${tx}`; };
+  Schem.kit = { hot, lbl, ves, under, q, set, frame, axes }; Schem.on = {}; Schem.mw = {};
 
   // a panel that holds readings which belong together: grp x y w h title
   K.grp = under(([, x, y, w, h, t]) => `<g class="ngrp"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 9}" y="${y + 17}">${t}</text></g>`);

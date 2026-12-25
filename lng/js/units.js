@@ -212,6 +212,8 @@
   };
 
   // ================= 3. LIQUEFACTION =================
+  // where the LNG temperature settles for a ratio of refrigerant to feed, with this precooling and this much ice in the cold box (the drawing shows it as a curve)
+  PL.COLD = { lng: (R, pre, ice) => clamp(-157 + 48 * (2.26 - R) / 2.26 + 0.35 * (pre + 33) + 7 * ice, -164, -95) };
   const LIQ = {
     id: 'liq', tab: 'Liquefaction', name: 'Liquefaction train', short: 'LIQ', hue: '#21a6c4', pad: [-40, 60, 170, 90],
     blurb: 'The heart of the plant. Dry gas is precooled to about −33 °C with propane, heavies are stripped out in a scrub column, then a spiral-wound main cryogenic heat exchanger (the cold box) uses mixed refrigerant to take it to −157 °C. You balance feed against refrigerant, change temperatures slowly, and keep anything that freezes out of the exchanger.',
@@ -265,7 +267,7 @@
       // cold box
       const R = g('FI-309') / Math.max(Fd, 50);
       st('XI-310', Fd > 30 ? R : 0);
-      const Tss = Fd > 50 ? clamp(-157 + 48 * (2.26 - R) / 2.26 + 0.35 * (g('TI-302') + 33) + 7 * u.ice, -164, -95) : g('FI-309') > 300 ? -162 : -100;
+      const Tss = Fd > 50 ? PL.COLD.lng(R, g('TI-302'), u.ice) : g('FI-309') > 300 ? -162 : -100;
       const T = lag(g('TI-305'), Tss, Fd > 50 ? 90 : 1200, dt);
       st('TI-305', T);
       u.rate = lag(u.rate, (T - u.T0) / dt * 60, 20, dt); u.T0 = T;

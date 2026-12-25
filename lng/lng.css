@@ -1,0 +1,10 @@
+/* Kestrel Bay: colours and movement of the symbols in js/draw.js */
+.sch .swe .sh{fill:#101a2c}.sch .swe .cl{fill:none;stroke-width:3;stroke-linecap:butt}.sch .swe .cb{fill:#0c1526}.sch .swe .mnd{fill:#55657f;stroke:#0e1829;stroke-width:1}.sch .swe .lay{stroke:#0b1322;stroke-width:1.6;fill:none}.sch .swe .rm{fill:none;stroke:#8ea1c4;stroke-width:1.2}
+.sch .swe .spb{stroke:#b592e8;stroke-width:4;stroke-linecap:round;fill:none}.sch .swe .upf{stroke:#7fe0d0;stroke-width:1.8;fill:none;opacity:.9}
+.sch .swe .drp path{stroke:#e0ccff;stroke-width:1.7;stroke-linecap:round;opacity:0}.sch .swe.on .drp path{animation:swdr var(--d,1.7s) linear infinite;animation-delay:calc(var(--k)*-1.7s)}
+@keyframes swdr{0%{transform:translateY(0);opacity:0}10%{opacity:.95}80%{opacity:.8}100%{transform:translateY(92px);opacity:0}}
+.sch .swe .frs{fill:#f2fbff;stroke:#bfe6ff;stroke-width:1}
+.sch .swe .rof rect{fill:#0c1526;fill-opacity:.94;stroke:#ff9a5c}.sch .swe .rof text{font-size:13px;font-weight:700;fill:#ffb98a;stroke:none;letter-spacing:.4px}
+.sch .egr .cg{stroke:#43c7ad;stroke-width:2.8;fill:none}.sch .egr .cr{stroke:#b592e8;stroke-width:2.4;fill:none}.sch .egr text.cgt{fill:#7fe0cb}.sch .egr text.crt{fill:#d0b6f7}
+.sch .egr .lgb{fill:#1c2942}.sch .egr .fzb{fill:#4aa8d8}.sch .egr .fzb.al{fill:#ff5a52}.sch .egr .fzl{stroke:#ffb040;stroke-width:2;fill:none}
+@media(prefers-reduced-motion:reduce){.sch .swe .drp path{animation:none!important;opacity:.6}}

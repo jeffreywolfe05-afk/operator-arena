@@ -1,6 +1,6 @@
 /* Saltmarsh: the drawings of the renewables and grid, the PEM and the alkaline unit, with the symbols only they need. The other units' drawings are in units.js. */
 (() => {
-  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, under, q, set } = Schem.kit;
+  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, under, q, set, frame } = Schem.kit;
 
   // ---- the wind farm: three of the 36 turbines in a landscape: wtg x y w h
   K.wtg = under(([, x, y, w, h], { N, i }) => { const g = N + 'g' + i, T = [[0.2, 0.93, 1], [0.52, 0.86, 0.8], [0.82, 0.95, 0.92]].map(([a, b, s], k) => { const cx = x + w * a, by = y + h * b, H = h * 0.62 * s, R = h * 0.33 * s, bl = `M0 0C${f1(R * 0.1)} ${f1(-R * 0.2)} ${f1(R * 0.06)} ${f1(-R * 0.7)} 0 ${f1(-R)}C${f1(-R * 0.05)} ${f1(-R * 0.6)} ${f1(-R * 0.04)} ${f1(-R * 0.2)} 0 0Z`;
@@ -68,7 +68,7 @@
       ${[[24, 'Oxygen', 'ox'], [98, a ? 'Diaphragm' : 'Membrane', ''], [173, 'Hydrogen', 'hy']].map(([c, t, k]) => `<text class="sm ${k}" x="${X(c)}" y="${B + 16}" text-anchor="middle">${t}</text>`).join('')}</g>`; });
 
   // ---- PEM: the voltage of a cell against its current. What lies above 1.48 V turns into heat: vcur x y w h
-  const V0 = 1.2, V1 = 2.3, I1 = 2.4, frame = (x, y, w, h) => ({ x0: x + 40, x1: x + w - 14, y0: y + 32, y1: y + h - 46 });
+  const V0 = 1.2, V1 = 2.3, I1 = 2.4;
   K.vcur = ([, x, y, w, h]) => { const F = frame(x, y, w, h), X = v => f1(F.x0 + v / I1 * (F.x1 - F.x0)), Y = v => f1(F.y1 - (v - V0) / (V1 - V0) * (F.y1 - F.y0)); let gr = '', tx = ''; for (const v of [0, 0.5, 1, 1.5, 2]) { gr += `M${X(v)} ${F.y0}V${F.y1}`; tx += lbl(+X(v), F.y1 + 16, v, 'sm'); } for (const v of [1.4, 1.6, 1.8, 2, 2.2]) { gr += `M${F.x0} ${Y(v)}H${F.x1}`; tx += `<text class="sm" x="${F.x0 - 6}" y="${+Y(v) + 4.5}" text-anchor="end">${v.toFixed(1)}</text>`; }
     return `<g class="hot egr" data-k="tag" data-id="EI-202" data-vc="${x},${y},${w},${h}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">Cell voltage (V) against current (A/cm²)</text><path class="gr" d="${gr}"/>${tx}<path class="ht" data-n="ht"/><path class="us" data-n="us"/><path class="tn" d="M${F.x0} ${Y(1.481)}H${F.x1}"/><path class="cn" data-n="cn"/><path class="cu" data-n="cu"/>
       <text class="sm" x="${F.x0 + 10}" y="${f1((+Y(1.481) + F.y1) / 2 + 4.5)}">Goes into the hydrogen</text><text class="sm" data-n="hl" x="${F.x0 + 10}" y="${f1(+Y(1.62))}">Becomes heat</text><path class="ax" d="M${F.x0} ${F.y0}V${F.y1}H${F.x1}"/><circle class="pth" data-n="pt" r="6"/>
@@ -96,16 +96,16 @@
     sc.querySelectorAll('.sch .bbo.sl,.sch .bbh.sl').forEach(n => n.classList.toggle('on', A.i > 0.02));
     sc.querySelectorAll('[data-vc]').forEach(n => { const F = frame(...n.dataset.vc.split(',').map(Number)), X = v => f1(F.x0 + cl(v, 0, I1) / I1 * (F.x1 - F.x0)), Y = v => f1(F.y1 - (cl(v, V0, V1) - V0) / (V1 - V0) * (F.y1 - F.y0)), TK = g('TI-205') + 273.15, Pc = g('PI-209') + 1.013, i = P.i, v = g('EI-202');
       if (!(now - n._t < 700)) { n._t = now; const L = deg => { let d = ''; for (let k = 0; k <= 32; k++) { const c = 0.004 + k / 32 * (I1 - 0.004); d += `${k ? 'L' : 'M'}${X(c)} ${Y(PL.H2.vPEM(c, TK, Pc, deg))}`; } return d; }; set(q(n, 'cu'), 'd', L(P.deg)); set(q(n, 'cn'), 'd', L(0)); }
-      const on = i > 0.02; set(q(n, 'us'), 'd', on ? `M${F.x0} ${F.y1}V${Y(1.481)}H${X(i)}V${F.y1}Z` : ''); set(q(n, 'ht'), 'd', on && v > 1.481 ? `M${F.x0} ${Y(1.481)}V${Y(v)}H${X(i)}V${Y(1.481)}Z` : ''); q(n, 'hl').style.display = on && v > 1.62 && i > 0.7 ? '' : 'none'; set(q(n, 'pt'), 'cx', X(i)); set(q(n, 'pt'), 'cy', Y(v)); q(n, 'pt').classList.toggle('al', v > 2.15); });
+      const on = i > 0.02; set(q(n, 'us'), 'd', on ? `M${F.x0} ${F.y1}V${Y(1.481)}H${X(i)}V${F.y1}Z` : ''); set(q(n, 'ht'), 'd', on && v > 1.481 ? `M${F.x0} ${Y(1.481)}V${Y(v)}H${X(i)}V${Y(1.481)}Z` : ''); q(n, 'hl').style.display = on && v > 1.62 && i > 0.7 ? '' : 'none'; set(q(n, 'pt'), 'cx', X(i)); set(q(n, 'pt'), 'cy', Y(v)); n.classList.toggle('alx', v > 2.15); });
     sc.querySelectorAll('[data-hc]').forEach(n => { const F = frame(...n.dataset.hc.split(',').map(Number)), X = v => f1(F.x0 + cl(v, 0, J1) / J1 * (F.x1 - F.x0)), Y = v => f1(F.y1 - cl(v, 0, H1) / H1 * (F.y1 - F.y0)), Tm = (g('TI-305') + g('TI-306')) / 2, xc = A.xc || 2.4e-5;
       if (!(now - n._t < 700)) { n._t = now; let d = ''; for (let k = 0; k <= 40; k++) { const c = 0.02 + k / 40 * (J1 - 0.02), o = c * 1e4 * PL.H2.etaAWE(c, Tm) / (4 * 96485.33), z = 100 * xc / (o + xc); if (z > H1) continue; d += `${d ? 'L' : 'M'}${X(c)} ${Y(z)}`; } set(q(n, 'cu'), 'd', d); }
-      set(q(n, 'pt'), 'cx', X(A.i)); set(q(n, 'pt'), 'cy', Y(g('AI-307'))); q(n, 'pt').classList.toggle('al', g('AI-307') > 1); });
+      set(q(n, 'pt'), 'cx', X(A.i)); set(q(n, 'pt'), 'cy', Y(g('AI-307'))); n.classList.toggle('alx', g('AI-307') > 1); });
     sc.querySelectorAll('[data-lt]').forEach(n => { const t = g(n.dataset.lt).toFixed(0) + ' %'; if (n._t !== t) { n._t = t; n.textContent = t; } });
     sc.querySelectorAll('[data-ld]').forEach(n => { const [y, h] = n.dataset.ld.split(',').map(Number), a = y + h * (1 - g('LI-310') / 100), b = y + h * (1 - g('LI-311') / 100); set(q(n, 'a'), 'transform', `translate(0 ${f1(a)})`); set(q(n, 'b'), 'transform', `translate(0 ${f1(b)})`); n.classList.toggle('al', Math.abs(g('LDI-312')) > 12); });
   });
 
   // ---- PEM: power in from the left, hydrogen out at the top, water and oxygen round the loop below; then one cell and what its voltage says
-  PL.U.pem.main = [186, 36, 306, 340, 90]; PL.U.pem.graph = [376, 410, 350, 188];
+  PL.U.pem.main = [2, 40, 384, 340]; PL.U.pem.graph = [376, 410, 350, 188];
   PL.U.pem.g = [
     ['go', 84, 22, 'pwr', 'From rectifiers'], ['pfl', '161,22 172,22 172,70 186,70', 'pem'], ['c', 6, 50, 'JIC-201'], ['v', 6, 118, 'JI-203'], ['ld', 132, 138, 186, 138], ['v', 6, 163, 'II-201'], ['ld', 132, 183, 186, 183], ['v', 6, 208, 'NI-216'], ['ld', 132, 228, 186, 228], ['v', 6, 253, 'XI-213', 'n'], ['t', 8, 309, 'Worst cell in the hall', 13],
     ['rack', 186, 36, 306, 202, 'S-PEM', 6, 4, 'p'], ['t', 188, 26, '24 stacks, S-201 to S-224, 400 cells each', 13],
@@ -121,7 +121,7 @@
   ];
 
   // ---- alkaline: the stacks, the two drums that must stay level, the lye loop below; then one cell and why low load is dangerous
-  PL.U.awe.main = [516, 170, 192, 170, 90]; PL.U.awe.graph = [376, 410, 350, 188];
+  PL.U.awe.main = [508, 60, 354, 320, 160]; PL.U.awe.graph = [376, 410, 350, 188];
   PL.U.awe.g = [
     ['go', 84, 22, 'pwr', 'From rectifiers'], ['pfl', '161,22 172,22 172,70 186,70', 'awe'], ['c', 6, 50, 'JIC-301'], ['v', 6, 118, 'JI-303'], ['ld', 132, 138, 186, 138], ['v', 6, 163, 'II-301'], ['ld', 132, 183, 186, 183], ['v', 6, 208, 'EI-302'], ['ld', 132, 228, 186, 228],
     ['rack', 186, 36, 290, 202, 'S-AWE', 2, 4, 'a'], ['t', 188, 26, '8 stacks of 360 cells in hot potash lye', 13],

@@ -198,6 +198,22 @@
   };
 
   // ================= 2. EO REACTOR AND STEAM DRUM =================
+  // the two reactions at a catalyst temperature: r1 makes EO, r2 burns ethylene, kmol/h. dlog: how strongly the rate follows the kinetics (1 = not limited by oxygen)
+  function rates(u, G, T) {
+    const y = G.y, P = G.P, FC = G.FC, TK = T + 273.15, pE = y.E * P, pO = y.O * P, pC = y.C * P;
+    if (!(FC > 2000 && y.O > 1e-4)) return { r1: 0, r2: 0, dlog: 1 };
+    const f1 = Math.exp(-0.45 * u.Z * u.Z), f2 = Math.exp(-1.2 * u.Z) * (1 + 0.008 * (u.age - D.age));
+    const r1k = u.A1 * Math.exp(-D.E1 / (R * TK)) * pE ** 0.6 * pO ** 0.5 * f1 * u.act / (1 + 1.2 * pC);
+    const r2k = u.A2 * Math.exp(-D.E2 / (R * TK)) * pE ** 0.4 * pO ** 0.8 * f2 * u.act / (1 + 0.6 * pC);
+    const Dk = 0.5 * r1k + 3 * r2k, Ain = FC * y.O, Xo = 1 - Math.exp(-Dk / Ain), s = Dk > 0 ? Xo * Ain / Dk : 0;
+    let r1 = r1k * s, r2 = r2k * s;
+    const eMax = 0.9 * FC * y.E; if (r1 + r2 > eMax) { const k = eMax / (r1 + r2); r1 *= k; r2 *= k; }
+    return { r1, r2, dlog: (Dk / Ain) * Math.exp(-Dk / Ain) / Math.max(Xo, 1e-6) };
+  }
+  const wetTubes = L => L > 18 ? 1 : 0.3 + 0.7 * Math.max(0, L) / 18; // the tubes start to dry out when the steam drum is empty
+  // the heat balance of the reactor at a catalyst temperature, in MW: what the reactions make, what boiling water and gas carry away (for the drawing)
+  PL.EO = { heat(S, T) { const u = S.u.rx, G = S.u.gas, k = rates(u, G, T); return [(k.r1 * 105 + k.r2 * 1323 + u.r3 * 1306) / 3600, (u.UA * wetTubes(g('LI-206')) * (T - g('TI-209')) + G.FC / 3600 * G.Cp * (T - 3 - g('TI-204'))) / 1000, k]; } };
+
   const RX = {
     id: 'rx', tab: 'EO reactor', name: 'EO reactor and steam drum', short: 'RX', hue: '#d9622b', pad: [-88, -65, 96, 90],
     blurb: 'Twelve thousand tubes packed with silver catalyst turn ethylene and oxygen into ethylene oxide at about 250 °C. Some ethylene always burns to CO₂ and water, releasing twelve times as much heat. Boiling water on the shell side carries the heat away as 30-bar steam. Hotter means faster but less selective; too hot and the reaction runs away. A few ppm of ethyl chloride moderator keeps it selective.',
@@ -269,25 +285,14 @@
       const P = G.P, FC = G.FC;
       // coolant: boiling water at drum pressure; tubes start to dry out when the drum level is lost
       const Pd = g('PI-205'), Tc = X.tsat(Pd + 1.013); st('TI-209', Tc);
-      const L = g('LI-206'), wet = L > 18 ? 1 : 0.3 + 0.7 * Math.max(0, L) / 18;
+      const L = g('LI-206'), wet = wetTubes(L);
       const UA = u.UA * wet;
       // moderator: ethyl chloride in the gas, then chloride on the silver (Z). Ethane strips chloride off the surface
       const dose = S.pmp['P-215'].run ? 4.0 * vf('FV-215') : 0;
       u.ecl = lag(u.ecl, dose, 300, dt); st('AI-215', u.ecl);
       u.Z = lag(u.Z, u.ecl / (1 + 2 * (y.H * 100)) / (2.0 / (1 + 2 * 0.52)), 1500, dt); st('XI-216', u.Z);
       // kinetics (Arrhenius, power law, CO2 inhibition, chloride moderation) with oxygen depletion along the tubes
-      const TK = u.T + 273.15, pE = y.E * P, pO = y.O * P, pC = y.C * P;
-      const f1 = Math.exp(-0.45 * u.Z * u.Z), f2 = Math.exp(-1.2 * u.Z) * (1 + 0.008 * (u.age - D.age));
-      const run = FC > 2000 && y.O > 1e-4;
-      let r1 = 0, r2 = 0;
-      if (run) {
-        const r1k = u.A1 * Math.exp(-D.E1 / (R * TK)) * pE ** 0.6 * pO ** 0.5 * f1 * u.act / (1 + 1.2 * pC);
-        const r2k = u.A2 * Math.exp(-D.E2 / (R * TK)) * pE ** 0.4 * pO ** 0.8 * f2 * u.act / (1 + 0.6 * pC);
-        const Dk = 0.5 * r1k + 3 * r2k, Ain = FC * y.O, Xo = 1 - Math.exp(-Dk / Ain), s = Dk > 0 ? Xo * Ain / Dk : 0;
-        r1 = r1k * s; r2 = r2k * s;
-        const eMax = 0.9 * FC * y.E; if (r1 + r2 > eMax) { const k = eMax / (r1 + r2); r1 *= k; r2 *= k; }
-        u.dlog = (Dk / Ain) * Math.exp(-Dk / Ain) / Math.max(Xo, 1e-6); // how strongly rate follows kinetics (1 = not O2 limited)
-      } else u.dlog = 1;
+      const TK = u.T + 273.15, run = FC > 2000 && y.O > 1e-4, k = rates(u, G, u.T), { r1, r2 } = k; u.dlog = k.dlog;
       const slip = S.u.eor ? S.u.eor.slip : 0.8, r3 = run ? 0.5 * slip : 0; // returning EO partly burns
       u.r1 = r1; u.r2 = r2; u.r3 = r3;
       u.O2c = 0.5 * r1 + 3 * r2 + 2.5 * r3; u.Ec = r1 + r2;
