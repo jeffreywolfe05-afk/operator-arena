@@ -385,7 +385,7 @@
       const u = S.u.gas, sp = S.u.sep;
       const run = S.pmp['K-501'].run; u.trip = !run;
       { const up = lag(g('SI-501'), run ? 6000 + 6000 * pos(S, 'SV-501') : 0, 5, dt); st('SI-501', run && g('SI-501') < 6000 ? Math.min(up, g('SI-501') + 90 * dt) : up); } // the gas turbine runs up in about a minute
-      if (!run) { const c = S.ctl['PIC-401']; c.op = 15; c.e1 = null; } PL.hold('PIC-401', run ? null : 'K-501 is stopped, the speed demand waits at minimum');
+      { const v = S.vlv['SV-501']; if (!run) v.force = 0; else if (v.force === 0) v.force = null; } if (!run) { const c = S.ctl['PIC-401']; c.op = 15; c.e1 = null; } PL.hold('PIC-401', run ? null : 'K-501 is stopped, the speed demand waits at minimum');
       S.tags['XI-503'].mute = !run || g('SI-501') < 6000; PL.hold('FIC-502', run ? null : 'K-501 is stopped, the recycle valve is held open for the next start');
       const s = g('SI-501') / 9300;
       const gin = sp.gas || 0; // MSm³/d

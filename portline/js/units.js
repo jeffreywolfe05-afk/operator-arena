@@ -498,7 +498,7 @@
       V('FV-503', { desc: 'Feedwater valve', pos: 47 });
       V('FV-506', { desc: 'Deaerator make-up valve', pos: 44 });
       C('PIC-502', { desc: 'Steam header pressure (master)', pv: 'PI-502', out: 'FV-502', sp: 40, hi: 60, kp: 2.5, ti: 50, op: 58 });
-      const fic = C('FIC-504', { desc: 'Feedwater flow (3-element)', pv: 'FI-504', sp: 70, hi: 150, kp: 0.4, ti: 6, op: 47, mode: o.threeEl ? 'CAS' : 'MAN', track: true,
+      const fic = C('FIC-504', { desc: 'Feedwater flow (3-element)', pv: 'FI-504', sp: 70, hi: 150, kp: 0.4, ti: 6, op: 47, mode: o.threeEl ? 'CAS' : 'MAN', track: true, manBy: 'LIC-503',
         from: 'LIC-503', cas: () => g('FI-505') + (S.ctl['LIC-503'].op - 50) * 0.8,
         outFn: op => { if (S.ctl['FIC-504'].mode !== 'MAN') S.vlv['FV-503'].cmd = op; } });
       C('LIC-503', { desc: 'Drum level', pv: 'LI-503', sp: 50, kp: o.threeEl ? 1 : 2.2, ti: o.threeEl ? 200 : 90, op: o.threeEl ? 50 : 47,
@@ -546,7 +546,7 @@
       if (u.o2) { const c = S.ctl['PIC-502']; c.op = Math.max(20, c.op - 0.5 * dt); if (g('AI-511') > 2 || u.boiler !== 'run') { u.o2 = false; PL.clearAlm('B-501.O2'); PL.log('sys', 'B-501 oxygen is back above 2 %. PIC-502 stays in MAN at the reduced fuel.'); } }
       const fw = run(S, 'P-504A', 'P-504B') && g('LI-506') > 1 ? 150 * pos(S, 'FV-503') : 0;
       S.pmp['P-504A'].load = S.pmp['P-504B'].load = fw / 150;
-      st('FI-504', lag(g('FI-504'), fw, 2, dt));
+      st('FI-504', lag(g('FI-504'), fw, 2, dt)); if (S.ctl['FIC-504'].mode === 'MAN') S.ctl['FIC-504'].op = S.vlv['FV-503'].cmd; // single-element control: the level controller has the valve
       u.inv = clamp(u.inv + (g('FI-504') - u.G) * 0.006 * dt, 0, 100);
       u.sw = lag(u.sw, clamp(-dPdt * 50, -20, 20), 15, dt);
       st('LI-503', clamp(u.inv + u.sw, 0, 100));
