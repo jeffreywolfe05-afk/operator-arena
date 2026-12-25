@@ -588,7 +588,7 @@
 
   // ================= 6. WATER TREATMENT =================
   const WWT = {
-    id: 'wwt', name: 'Water treatment', short: 'WWT', hue: '#1fa3b8',
+    id: 'wwt', main: [480, 340, 300, 190], name: 'Water treatment', short: 'WWT', hue: '#1fa3b8',
     blurb: 'Every drop of process water leaves the site through here. Oil is skimmed in a separator, pH is corrected with acid, bacteria eat the rest in an aerated basin and a clarifier settles the sludge. The permit sets the limits: pH 6 to 9, oil below 20 ppm.',
     kpis: ['FI-601', 'LI-602', 'AI-604', 'AI-606', 'AI-605', 'LI-607'],
     pens: ['AI-603', 'AI-604', 'FV-604p', 'AI-606', 'LI-602', 'AI-605'],

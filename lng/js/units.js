@@ -17,7 +17,7 @@
 
   // ================= 1. INLET RECEPTION =================
   const INL = {
-    id: 'inl', tab: 'Inlet', name: 'Inlet reception', short: 'INL', hue: '#3f86d6', pad: [250, -65, 140, 90],
+    id: 'inl', main: [600, 40, 290, 240], tab: 'Inlet', name: 'Inlet reception', short: 'INL', hue: '#3f86d6', pad: [250, -65, 140, 90],
     blurb: 'Feed gas arrives from the offshore field through a 30-inch subsea pipeline. A finger-type slug catcher knocks out the liquids, a pressure control valve holds the plant header, and a mercury guard bed protects the aluminium cold box downstream. Condensate is pumped to storage for export.',
     kpis: ['FI-101', 'PI-101', 'PI-104', 'LI-102', 'AI-107', 'LI-106'],
     pens: ['PI-101', 'PI-104', 'FI-101', 'LI-102', 'FI-103', 'AI-107'],
@@ -562,7 +562,7 @@
 
   // ================= 6. JETTY AND SHIP LOADING =================
   const JTY = {
-    id: 'jty', main: [30, 120, 440, 270], tab: 'Jetty', name: 'Jetty and ship loading', short: 'JTY', hue: '#c9a227', pad: [-280, 150, 190, 60],
+    id: 'jty', main: [370, 110, 400, 260], tab: 'Jetty', name: 'Jetty and ship loading', short: 'JTY', hue: '#c9a227', pad: [-280, 150, 190, 60],
     blurb: 'An LNG carrier is moored alongside with four loading arms: three for liquid and one for vapour return. You cool the line down before you ramp up, load at up to 12,000 m³/h, keep the ship\'s tank pressure in check through the vapour return, slow down to top off, and stop before the wind or the ship\'s movement does it for you.',
     kpis: ['LC-SHIP', 'FI-601', 'PI-602', 'PI-603', 'TI-605', 'XI-607'],
     pens: ['FI-601', 'PI-602', 'PI-603', 'TI-605', 'XI-606', 'XI-607'],
