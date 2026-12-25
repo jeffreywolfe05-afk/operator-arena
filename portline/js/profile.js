@@ -95,7 +95,7 @@ window.Profile = (() => {
     ['First shift', 'Finish a graded assignment', X => X.played.length >= 1],
     ['Clean shift', 'Score 90 or more', X => X.played.some(s => X.B[s.id] >= 90)],
     ['Five down', 'Play five different assignments', X => X.played.length >= 5],
-    ['Every plant', 'Play an assignment on all seven plants', X => new Set(X.played.map(s => s.unit)).size >= 7],
+    ['Every unit', 'Play an assignment on all seven units', X => new Set(X.played.map(s => s.unit)).size >= 7],
     ['Quick hands', 'Median alarm acknowledge under 30 s (10+ alarms)', () => D.acks.length >= 10 && median(D.acks) < 30],
     ['Steady hand', '2 h of plant time with no trips', () => D.simSec >= 7200 && D.trips === 0],
     ['Engineer', 'Explore 25 different 3D models', X => X.seenModels >= 25],

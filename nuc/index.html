@@ -9,7 +9,8 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#0a0f1c">
 <meta name="apple-mobile-web-app-title" content="Operator Arena">
-<meta name="claude:search" content="Operator Arena: Cape Harrow Nuclear is a browser-based operator simulator of an offshore drilling and production platform: drilling with a top drive and autodriller, the mud system, well control with a subsea BOP and choke manifold (kicks, shut-in, driller's method), three-phase separation, gas compression and flare, oil export and produced water, power and weather.">
+<meta name="description" content="Run a 1,100 MW nuclear power plant from the control room, in your browser: reactor power, water level, turbine, condenser, feedwater, emergency cooling and power supply. A simplified teaching model.">
+<meta name="claude:search" content="Operator Arena: Cape Harrow Nuclear is a browser-based operator simulator of a nuclear power plant with a boiling water reactor (3,300 MW heat, 1,100 MW electricity): control rods and recirculation flow, xenon, reactor water level and pressure, turbine and generator, condenser and cooling towers, condensate and feedwater, emergency cooling, containment, decay heat, loss of the grid and diesel generators. A simplified teaching model.">
 <link rel="preload" href="../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../engine/arena.css">
@@ -29,8 +30,8 @@
 <section id="v-home" class="view">
   <div class="hero"><div class="wrap">
     <div>
-      <h1>Drill a well <em>4 km under the North Sea</em> and keep it under control</h1>
-      <p>One rig drills a new well while six others produce oil and gas. Read the pits, catch a kick, shut the well in and kill it through the choke, with the rest of the platform still running.</p>
+      <h1>Hold <em>3,300 megawatts</em> of nuclear heat steady</h1>
+      <p>Rods and pumps set the power, feedwater keeps the fuel covered, and 1,100 MW goes out to the grid. When something trips, the chain reaction stops in seconds, but the fuel goes on making heat. You keep it cooled.</p>
       <div class="cta"><a class="pri" href="#control">Take the control room</a><a class="ghost" href="#assignments">Pick an assignment</a></div>
     </div>
     <div class="hero-gl" id="heroGl"><div class="tip3d" hidden></div><span class="livechip"><i></i>LIVE<b>· plant running</b></span><span class="cap">Live model: drag to orbit, scroll to zoom, click any equipment</span><button class="nightbtn" data-night>☾<span> Night</span></button><a class="herocta" href="#control">▶ Control room</a></div>
@@ -38,8 +39,8 @@
   <div class="hero-stats" id="heroStats"></div>
 
   <div class="band"><div class="wrap">
-    <h2>Seven units, one platform</h2>
-    <p class="lead">The derrick and mud pumps drill the new well, the BOP and choke manifold keep it under control, the production wells feed the separator, gas goes to the compressor and the pipeline, oil and water are treated and exported, and three gas turbines power it all, 200 km from shore.</p>
+    <h2>Seven units, one loop of steam and water</h2>
+    <p class="lead">The core boils water, the vessel sends the steam to the turbine, and the condenser turns it back into water with the help of two cooling towers. The feedwater pumps return it to the reactor. Emergency cooling and the power supply stand by all day, so that the fuel has water even when the rest of the plant has stopped.</p>
     <div class="units" id="homeUnits"></div>
   </div></div>
 
@@ -47,10 +48,10 @@
     <h2>How a shift works</h2>
     <p class="lead">You sit where a board operator sits. The plant runs itself until something changes, and then it's on you.</p>
     <div class="steps">
-      <div><b>Read the board</b><p>Start on the site overview. Grey means normal; colour only appears when something needs you.</p></div>
-      <div><b>Watch the trends</b><p>Up to eight pens on every screen, and a full trend workspace with as many charts and pens as you like. Most upsets show on a trend minutes before an alarm.</p></div>
-      <div><b>Act through faceplates</b><p>Change setpoints, switch MAN, AUTO and CASCADE, tune Kp and Ti, start standby pumps, reset trips.</p></div>
-      <div><b>Request field tasks</b><p>Hand valves, bed changes, arm checks and heater relights: request the job from the faceplate and the field reports back over the radio when it is done.</p></div>
+      <div><b>Read the board</b><p>Start on the site overview. Grey means normal; colour only appears when something needs you. Three readings come first: reactor power, water level and pressure.</p></div>
+      <div><b>Watch the trends</b><p>Up to eight pens on every screen, and a full trend workspace with as many charts and pens as you like. Xenon, pool and pressure move slowly, so a trend shows where the plant is heading well before an alarm does.</p></div>
+      <div><b>Act through faceplates</b><p>Move the rods, change the load target, switch MAN, AUTO and CASCADE, start standby pumps, scram the reactor when you have to.</p></div>
+      <div><b>Request field tasks</b><p>Filter changes, instrument checks, a diesel that will not start: request the job from the faceplate and the field reports back over the radio when it is done.</p></div>
       <div><b>Get the debrief</b><p>Every assignment ends with a score and the reason behind each point won or lost.</p></div>
     </div>
   </div></div>
@@ -119,7 +120,7 @@
 <section id="v-library" class="view"><div class="band"><div class="wrap">
   <h2>Equipment library</h2>
   <p class="lead">Every machine on the site, and the wider process industry beyond it. Tap any model to turn it, take it apart, cut it open and watch it run, with what each part does, what the operator watches and how it goes wrong. Procedures and the site cause-and-effect matrix are at the end.</p>
-  <div class="search"><input id="libq" type="search" placeholder="Search BOP, kick, separator…" aria-label="Search the library"><div class="seg" id="libwhere" role="group" aria-label="Where it is used"><button data-w="all">Everything</button><button data-w="site">On this site</button><button data-w="ref">Wider industry</button></div><div class="afilter" id="libcat" style="margin:0"></div></div>
+  <div class="search"><input id="libq" type="search" placeholder="Search reactor, scram, condenser…" aria-label="Search the library"><div class="seg" id="libwhere" role="group" aria-label="Where it is used"><button data-w="all">Everything</button><button data-w="site">On this site</button><button data-w="ref">Wider industry</button></div><div class="afilter" id="libcat" style="margin:0"></div></div>
   <p class="libsum" id="libsum"></p>
   <div class="lib" id="lib"></div>
 </div></div></section>
@@ -127,7 +128,7 @@
 
 <footer><div class="wrap">
   <div><b style="color:#fff;font-size:18px">Operator Arena · Cape Harrow Nuclear</b><br>An original process operator training simulator. <a href="../index.html" style="color:#9fd0ff">All plants</a></div>
-  <div style="max-width:46em">The plant models are simplified teaching models: the cause and effect is realistic, the numbers are not design data. Never use them to operate a real plant.</div>
+  <div style="max-width:46em">This is a simplified teaching model of a made-up nuclear power plant: the cause and effect is realistic, the numbers are not design data. It must never be used to operate, or to prepare work on, a real plant.</div>
 </div></footer>
 
 <div class="mv" id="mv" hidden role="dialog" aria-modal="true" aria-labelledby="mvName">

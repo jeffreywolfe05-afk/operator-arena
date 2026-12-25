@@ -169,7 +169,7 @@ window.LABS = (() => {
   // ================= 3. loop checks =================
   const LV = { range: 'DCS range is wrong', sqrt: 'Square root missing in the DCS', swap: 'Wired to the wrong channel', alarm: 'High alarm set wrong', pol: 'Wires reversed, no signal', rev: 'Valve moves backwards' };
   function loops(J) {
-    const R = J.R, n = J.cfg.n, site = Object.keys(SITES)[Math.floor(R() * 6)], pool = SITES[site].tags.filter(t => t[7] && /^[FPLT]I-/.test(t[0])).sort(() => R() - .5), flows = pool.filter(t => t[0][0] === 'F' && t[3] === 0), W = J.w = { site, plant: SITES[site].name, id: '', unit: '', ctl: 'the loops' };
+    const R = J.R, n = J.cfg.n, site = Object.keys(SITES)[Math.floor(R() * Object.keys(SITES).length)], pool = SITES[site].tags.filter(t => t[7] && /^[FPLT]I-/.test(t[0])).sort(() => R() - .5), flows = pool.filter(t => t[0][0] === 'F' && t[3] === 0), W = J.w = { site, plant: SITES[site].name, id: '', unit: '', ctl: 'the loops' };
     const kinds = J.cfg.kinds.slice(), L = []; let used = new Set(); const take = p => { const t = p.find(q => !used.has(q[0])) || pool.find(q => !used.has(q[0])); used.add(t[0]); return t; };
     if (kinds.includes('swap')) { const a = take(pool), b = take(pool); L.push({ t: a, k: 'swap', mate: 1 }, { t: b, k: 'swap', mate: 0 }); kinds.splice(kinds.indexOf('swap'), 1); }
     for (const k of kinds) L.push({ t: take(k === 'sqrt' ? flows : pool), k, ao: k === 'rev' || k === 'aook' }); while (L.length < n) L.push({ t: take(pool), k: 'ok' });

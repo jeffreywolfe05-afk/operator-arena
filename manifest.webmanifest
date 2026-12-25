@@ -1,7 +1,7 @@
 {
  "name": "Operator Arena",
  "short_name": "Operator Arena",
- "description": "A process operator simulator with six plants.",
+ "description": "A process operator simulator with seven plants.",
  "start_url": "index.html",
  "scope": "./",
  "display": "standalone",

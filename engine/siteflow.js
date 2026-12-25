@@ -16,7 +16,10 @@ window.SiteFlow = (() => {
     h2: { cols: 5, u: { pwr: ['Wind, solar, grid', 'JI-103', [0, 0], [0, 0]], pem: ['PEM stacks', 'FI-204', [1, 0], [1, 0]], awe: ['Alkaline stacks', 'FI-304', [1, 1], [1, 1]], gtu: ['Purification', 'FI-411', [2, 0], [2, 0]], cmp: ['Compression', 'FI-503', [3, 0], [2, 1]], sto: ['Storage and use', 'FI-601', [4, 0], [2, 2]], utl: ['Water, cooling', 'FI-707', [0, 1], [0, 1]] },
       l: [['pwr', 'pem', 'p', 'Power', 'JI-203', 's-', 's-'], ['pwr', 'awe', 'p', '', 'JI-303', 'gut-', 'gut-'], ['utl', 'awe', 'w', 'Water', 'FI-316', 's+', 's+'], ['utl', 'pem', 'w', '', 'FI-211', 'gut+', 'gut+'], ['pem', 'gtu', 'g', 'Hydrogen', 'FI-204'], ['awe', 'gtu', 'g', 'Hydrogen', 'FI-304', 'hv', 'gut'], ['gtu', 'cmp', 'g', 'Dry gas', 'FI-411'], ['cmp', 'sto', 'g', '70 bar', 'FI-503']] },
     off: { cols: 5, u: { mud: ['Mud pumps, pits', 'FI-201', [0, 0], [0, 0]], drl: ['Drill floor', 'ZI-104', [1, 0], [1, 0]], wct: ['Well control', 'PI-311', [1, 1], [2, 0]], sep: ['Separation', 'FI-400', [2, 0], [0, 1]], gas: ['Gas compression', 'FI-505', [3, 0], [1, 1]], exp: ['Oil and water', 'FI-602', [3, 1], [0, 2]], utl: ['Power', 'JI-702', [4, 0], [2, 1]] },
-      l: [['mud', 'drl', 'o', 'Mud', 'FI-201'], ['drl', 'wct', 'o', 'Returns', 'FI-207'], ['wct', 'mud', 'o', 'Mud to pits', 'FI-207', 'hv', 'u'], ['sep', 'gas', 'g', 'Gas', 'FI-505'], ['sep', 'exp', 'p', 'Oil and water', 'FI-404', 'vh', 's'], ['gas', 'utl', 'f', 'Fuel gas', 'JI-702']] }
+      l: [['mud', 'drl', 'o', 'Mud', 'FI-201'], ['drl', 'wct', 'o', 'Returns', 'FI-207'], ['wct', 'mud', 'o', 'Mud to pits', 'FI-207', 'hv', 'u'], ['sep', 'gas', 'g', 'Gas', 'FI-505'], ['sep', 'exp', 'p', 'Oil and water', 'FI-404', 'vh', 's'], ['gas', 'utl', 'f', 'Fuel gas', 'JI-702']] },
+    // the steam loop runs round the outside: reactor, vessel, turbine, condenser, feedwater and back. A link with several tags flows when any of them does.
+    nuc: { cols: 5, u: { rx: ['Reactor core', 'NI-101', [1, 0], [0, 0]], vsl: ['Vessel and steam', 'PI-201', [2, 0], [1, 0]], tg: ['Turbine', 'JI-301', [3, 0], [2, 0]], cnd: ['Condenser', 'PI-401', [4, 0], [2, 1]], fw: ['Feedwater', 'FI-205', [2.5, 1], [1, 1]], saf: ['Emergency cooling', 'TI-602', [0, 0], [0, 2]], pwr: ['Power supply', 'XI-702', [0, 1], [1, 2]] },
+      l: [['rx', 'vsl', 's', 'Steam', 'FI-204'], ['vsl', 'tg', 's', 'To turbine', 'FI-303'], ['tg', 'cnd', 's', 'Exhaust', 'FI-303'], ['cnd', 'fw', 'w', 'Condensate', 'FI-502', 'vh', 's'], ['fw', 'rx', 'w', 'Feedwater back to the reactor', 'FI-205', 'hv', 'hv'], ['saf', 'rx', 'a', 'If needed', 'FI-606 FI-607 FI-608', 's', 's-'], ['pwr', 'saf', 'p', 'Safe power', 'XI-703 XI-704']] }
   };
   const key = () => window.MAPKEY === 'portline' || !window.MAPKEY ? 'portline' : String(window.MAPKEY).replace('arena-', '');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -51,7 +54,7 @@ window.SiteFlow = (() => {
   function upd(sc) {
     const X = PL.S; if (!sc.querySelector('.sflow')) return;
     sc.querySelectorAll('[data-sfv]').forEach(n => { const v = APP.fmtv(n.dataset.sfv), i = v.indexOf(' '); if (n._v === v) return; n._v = v; n.innerHTML = i < 0 ? esc(v) : `${esc(v.slice(0, i))}<tspan class="sfe" dx="4">${esc(v.slice(i + 1))}</tspan>`; });
-    sc.querySelectorAll('.sflow [data-flow]').forEach(n => { const t = X.tags[n.dataset.flow]; n.classList.toggle('on', !!t && !X.paused && t.v > (t.hi - t.lo) * 0.02); });
+    sc.querySelectorAll('.sflow [data-flow]').forEach(n => { n.classList.toggle('on', !X.paused && n.dataset.flow.split(' ').some(id => { const t = X.tags[id]; return !!t && t.v > (t.hi - t.lo) * 0.02; })); });
     sc.querySelectorAll('[data-sf]').forEach(n => { let a = 0; for (const q of Object.values(X.alarms)) if (q.active && q.unit === n.dataset.sf) a = a === 1 || q.prio === 1 ? 1 : 2; n.classList.toggle('a1', a === 1); n.classList.toggle('a2', a === 2); });
   }
   const go = e => { const n = e.target.closest && e.target.closest('[data-sf]'); if (n) { e.preventDefault(); APP.setUnit(n.dataset.sf); } };

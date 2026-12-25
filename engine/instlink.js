@@ -3,7 +3,7 @@
      over the plant with that tag on the bench, the plant is paused, and a stuck transmitter that you repair there comes back to life here.
    - "Learn it hands-on" on the library entries that have a lesson, and a shop link in the footer. */
 (() => {
-  const SITE = (location.pathname.match(/(portline|lng|nh3|chem|h2|off)\/[^/]*$/) || [])[1], ROOT = '../inst/index.html';
+  const SITE = (location.pathname.match(/(portline|lng|nh3|chem|h2|off|nuc)\/[^/]*$/) || [])[1], ROOT = '../inst/index.html';
   if (!SITE || !window.PL) return;
   const $ = id => document.getElementById(id), S = () => PL.S;
   const LESSON = { 'Control valve': 'vlv', 'Orifice flow meter': 'cal', 'PID controller': 'lp', 'Concept: the feedback control loop': 'lp', 'Three-element drum level': 'sig' };
@@ -18,7 +18,7 @@
   // ---------- faceplate button ----------
   function tagOf() {
     const id = ($('fpTitle')?.querySelector('.fpid') || {}).textContent, st = S(); if (!id) return null;
-    const t = st.tags[id] || (st.ctl[id] && st.tags[st.ctl[id].pv]); return t && /^[FPLT]I-\d/.test(t.id) ? t : null;
+    const t = st.tags[id] || (st.ctl[id] && st.tags[st.ctl[id].pv]); return t && /^[FPLT]I-\d/.test(t.id) && !(SITE === 'nuc' && /^TI-11[01]$/.test(t.id)) ? t : null; // fuel temperatures are calculated, there is nothing to put on a bench
   }
   function addButton() {
     const fp = $('fp'); if (!fp || fp.querySelector('.instb')) return; const t = tagOf(); if (!t) return;
