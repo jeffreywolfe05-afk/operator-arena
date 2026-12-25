@@ -439,7 +439,7 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 /* ---------- computer: the shift is one calm line; goals and brief hang under the title when asked for ---------- */
 .gdots,.scbr{display:none}
 @media(min-width:701px) and (min-height:521px){
-.scn.on.busy,.scn.on:not(.idle):has(.sco){display:grid!important;grid-template-columns:minmax(210px,270px) minmax(0,1fr) auto auto!important;grid-template-rows:auto!important;column-gap:14px!important;align-items:center!important;padding:7px 12px!important}
+.scn.on.busy,.scn.on:not(.idle):has(.sco){display:grid!important;grid-template-columns:minmax(170px,auto) minmax(0,1fr) auto auto!important;grid-template-rows:auto!important;column-gap:14px!important;align-items:center!important;padding:7px 12px!important}
 .scn .sco,.scn .bst,.scn .hint,.scn .bwr,.scn .scr{grid-row:1!important;margin:0!important}.scn .sco{grid-column:1!important;position:relative;min-width:0}.scn .bst,.scn .hint{grid-column:2!important}.scn .bwr{grid-column:3!important}.scn .scr{grid-column:4!important}
 .scn.ask .hint{display:none!important}
 .scn .sct{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}.scn .sct h5{font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scn .sct .sca,.scn .sct .tmp{display:none!important}
@@ -478,7 +478,25 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 
 
 /* ========== control room and drawings ========== */
+.sch .abg{display:none}.sch .val.a1 .abg,.sch .val.a2 .abg{display:block}
+.sch .val .abg rect,.sch .val.a1 .abg rect,.sch .val.a2 .abg rect{fill:rgba(0,0,0,.34);stroke:none}.sch .val .abg text,.sch .val.a2 .abg text{font-size:11.5px;font-weight:800;fill:#fff}
+.sch .val .mv{fill:#ffffff;stroke:none;opacity:.85}.sch .val.a2 .mv{fill:#1a1000}
+.sch .val.una .frame{animation:una 1.3s ease-in-out infinite}
+@keyframes una{0%,100%{stroke:#ffffff;stroke-width:3.4}50%{stroke:rgba(255,255,255,.25);stroke-width:1.4}}
+.sch .tpl{display:none;pointer-events:none}.sch .mch.trip~.tpl{display:block}.sch .mch.trip~.imp,.sch .mch.trip~.imp2{display:none}
+.sch .tpl rect{fill:#6d0c0c;stroke:#ffb4b4;stroke-width:1.2}.sch .tpl text{font:800 11.5px Archivo,sans-serif;fill:#fff;stroke:none}
+.mmap .al1{fill:#ff4d4d}.mmap .al2{fill:#ffb020}
+@media(prefers-reduced-motion:reduce){.sch .val.una .frame{animation:none;stroke:#fff;stroke-width:3}}
 
+/* the drawing gets all the room there is: full width, as tall as it needs, and larger lettering where it is drawn small */
+@media(min-width:1001px){.screen.schm svg.sch:not(.mini){width:100%!important;margin-left:0!important}.screen.schm.zside svg.sch:not(.mini){width:calc(100% - 52px)!important;margin-left:52px!important}
+#v-control .screen:not(.auto),body.scnrun #v-control .screen:not(.auto){height:clamp(420px,min(calc((100vw - 366px)*.59),calc(100vh - 290px)),720px)!important}
+.screen .zctl{background:#0d1524;border-radius:9px}}
+@media(min-width:1001px) and (max-width:1250px){#v-control .screen:not(.auto),body.scnrun #v-control .screen:not(.auto){height:clamp(420px,min(calc((100vw - 330px)*.59),calc(100vh - 270px)),720px)!important}}
+.screen.tsm .sch .sm{font-size:14.1px!important}.screen.tsm .sch .val .tid{font-size:14.1px!important}.screen.tsm .sch .val .cid{font-size:14.5px}.screen.tsm .sch .val .n{font-size:16px}.screen.tsm .sch .val .u,.screen.tsm .sch .val .k{font-size:13.5px}.screen.tsm .sch .val .csp.lg{font-size:12.9px}.screen.tsm .sch .val .csp:not(.lg){font-size:13.2px}.screen.tsm .sch .val .cm{font-size:13.5px}.screen.tsm .sch .eqb text{font-size:13.6px}.screen.tsm .sch .abg text{font-size:12.8px!important}.screen.tsm .sch .go text{font-size:14.3px}
+.fpp .big .runs{color:#7ee2a0}.fpp tr[data-act=sel] td:last-child::after{content:' ›';color:#7f93b6}.fpp tr[data-act=sel]:hover td{color:#fff}
+.fpp .tune summary .note{white-space:nowrap;flex:none}.fpp .tune summary::after{flex:none}@media(min-width:1001px) and (max-width:1250px){.fpp .row:has(input) button{flex:none}.fpp .tune summary{font-size:13.5px;line-height:1.25}.fpp .tune summary .note{font-size:11.5px}}#almPanel h4>span:first-child{white-space:nowrap}@media(min-width:1001px) and (max-width:1250px){#almPanel h4 button{padding-left:7px;padding-right:7px}}.job>span:first-child{text-wrap:pretty}
+@media(max-width:700px){.aban span#abTxt{-webkit-line-clamp:3!important}#scnBar .bwr .bw{flex:1 1 auto!important;width:auto!important}}
 /* ---- end: control room and drawings ---- */
 
 

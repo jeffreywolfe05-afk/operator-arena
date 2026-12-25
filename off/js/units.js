@@ -178,7 +178,7 @@
 
   // ================= 3. WELL CONTROL =================
   const WCT = {
-    id: 'wct', main: [180, 30, 380, 330], tab: 'Well control', name: 'BOP and choke manifold', short: 'WCT', hue: '#d9463a', pad: [90, -34, 60, 56],
+    id: 'wct', main: [200, 30, 350, 330], tab: 'Well control', name: 'BOP and choke manifold', short: 'WCT', hue: '#d9463a', pad: [90, -34, 60, 56],
     blurb: 'The blowout preventer on the sea bed is the last barrier. If formation pressure beats the mud, gas flows into the well: a kick. Shut in fast, read the shut-in pressures, then circulate the gas out through the choke while holding bottom-hole pressure just above the formation, and weight the mud up to kill the well.',
     kpis: ['PI-311', 'PI-307', 'PI-202', 'XI-309', 'FI-310', 'XI-211'],
     pens: ['PI-311', 'PI-307', 'PI-202', 'XI-211', 'FI-310', 'XI-312'],
@@ -283,7 +283,7 @@
 
   // ================= 4. PRODUCTION SEPARATION =================
   const SEP = {
-    id: 'sep', tab: 'Separation', name: 'Wells and separation', short: 'SEP', hue: '#3f86d6', pad: [-75, 34, 80, 56],
+    id: 'sep', main: [345, 180, 350, 250], tab: 'Separation', name: 'Wells and separation', short: 'SEP', hue: '#3f86d6', pad: [-75, 34, 80, 56],
     blurb: 'Six platform wells produce oil, gas and water through a production manifold into a three-phase separator. Gas leaves from the top, oil spills over a weir, water settles to the bottom. Hold the pressure, the oil level and the water interface and everything downstream stays happy.',
     kpis: ['FI-400', 'PI-401', 'LI-402', 'LI-403', 'FI-404', 'XI-407'],
     pens: ['FI-400', 'PI-401', 'LI-402', 'LI-403', 'FI-404', 'FI-405'],

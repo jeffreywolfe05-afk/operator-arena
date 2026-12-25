@@ -799,7 +799,7 @@
   const STV = 600, TRV = 41, TRCAP = 880; // m³ storage water volume, m³ trailer, kg trailer at 300 bar 15 °C
   const zP = (m, V, TK) => { const a = 0.08314 / 2.016 * TK / V, b = 0.00062; return a * m / Math.max(0.05, 1 - a * b * m) - 1.013; }; // barg, Z = 1 + bP
   const STO = {
-    id: 'sto', main: [30, 285, 440, 260], tab: 'Storage & dispatch', name: 'Storage and dispatch', short: 'STO', hue: '#3aa17e', pad: [-260, 65, 150, 90],
+    id: 'sto', main: [30, 285, 350, 260], tab: 'Storage & dispatch', name: 'Storage and dispatch', short: 'STO', hue: '#3aa17e', pad: [-260, 65, 150, 90],
     blurb: 'Hydrogen leaves the hub three ways: into the regional hydrogen pipeline at the nominated rate, into 300 barg tube storage, and into road tube trailers. A 10 MW fuel cell turns stored hydrogen back into power when the wind drops. Storage is the shock absorber: the export header controller tops it up when production runs ahead of the pipeline, and lets it down to keep the pipeline whole when the wind fails. Filling a trailer fast heats the gas; the composite tubes must stay below 85 °C.',
     kpis: ['FI-601', 'PI-601', 'XI-602', 'TI-606', 'XI-607', 'JI-610'],
     pens: ['FI-601', 'PI-601', 'FI-603', 'FI-605', 'TI-606', 'PI-605'],
