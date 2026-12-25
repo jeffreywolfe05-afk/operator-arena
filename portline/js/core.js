@@ -43,6 +43,7 @@ window.PL = (() => {
 
   // ---------- messages & alarms ----------
   function log(kind, text, who) {
+    if (who && text.startsWith(who + ': ')) { const t = text.slice(who.length + 2); text = t.charAt(0).toUpperCase() + t.slice(1); } // the name stands in front of it already
     S.log.push({ t: S.t, kind, text, who });
     if (S.log.length > 300) S.log.shift();
     emit('log');

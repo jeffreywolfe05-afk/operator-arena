@@ -8,3 +8,6 @@
 .sch .egr .cg{stroke:#43c7ad;stroke-width:2.8;fill:none}.sch .egr .cr{stroke:#b592e8;stroke-width:2.4;fill:none}.sch .egr text.cgt{fill:#7fe0cb}.sch .egr text.crt{fill:#d0b6f7}
 .sch .egr .fzb{fill:#4aa8d8}.sch .egr .fzb.al{fill:#ff5a52}.sch .egr .fzl{stroke:#ffb040;stroke-width:2;fill:none}
 @media(prefers-reduced-motion:reduce){.sch .swe .drp path{animation:none!important;opacity:.6}}
+
+/* the jetty: the carrier cut open and the arms */
+.sch .lam .lar{stroke-width:7}.sch .lam.off{opacity:.35}.sch .lch{fill:#23456f;stroke:#a9bbd8;stroke-width:1.6}.sch .lck{fill:#51617f;stroke:#a9bbd8;stroke-width:1}.sch .lci{fill:#c9b48a;stroke:#5d5138;stroke-width:1}.sch .lct{fill:#101a2d;stroke:#dfe8f7;stroke-width:1.4}.sch .lcl{fill:#63b3ee}.sch .lcp{stroke:#dfe8f7;stroke-width:3;fill:none;opacity:.7}

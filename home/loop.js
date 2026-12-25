@@ -49,7 +49,7 @@
   }
   const turn = () => `${(k.turn || ['Open', 'Close'])[(s.x > s.sp) === (k.dir > 0) ? 1 : 0]} the ${k.what} a little.`; // which way brings the reading back
   function upset(hand) { if (s.trip) return; const on = !s.d; s.d = on ? DIST : 0; s.ev = { at: s.t, peak: s.sp, ok: 0, hand }; s.done = false;
-    say((on ? k.hit : k.hit2) + (hand ? ` You have the ${k.what}.` : ''), hand ? 'warn' : ''); paint(); }
+    say((hand || used ? '' : 'Demo: ') + (on ? k.hit : k.hit2) + (hand ? ` You have the ${k.what}.` : ''), hand ? 'warn' : ''); paint(); }
   function say(t, c) { const m = q('.lmsg'); m.textContent = t; m.className = 'lmsg ' + (c || ''); }
   function paint() {
     box.classList.toggle('man', s.man); box.classList.toggle('trip', s.trip);

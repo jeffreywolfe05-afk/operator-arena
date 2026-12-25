@@ -1,0 +1,8 @@
+/* Portline: the tank terminal and the water treatment (js/draw.js) */
+.sch .thl{fill:#7a2f2a;stroke:#d8b0a8;stroke-width:1.4}.sch .tch{fill:#141d30;stroke:#0c1424;stroke-width:1}.sch .tbk{stroke:#c3d0e8;stroke-width:2.4;fill:none}
+.sch .ljt{stroke:#7f92b4;stroke-width:5;fill:none}
+.sch .frpp{stroke:#33476a;stroke-width:9;fill:none}.sch .frf{fill:#a9b8d2;stroke:#0f1a2d;stroke-width:1}.sch .fsl{stroke:#ffb454;stroke-width:3;fill:none}.sch .fhh{stroke:#ff6a5e;stroke-width:3;fill:none}.sch .fha{stroke:#ffb454;stroke-width:2.4;fill:none}
+.sch .wtr{fill:#24598f}.sch .apl{stroke:#9fb3d2;stroke-width:2;fill:none;opacity:.8}.sch .ask{fill:#33476a;stroke:#e6eefb;stroke-width:1.6}.sch .aod{fill:#d9a05a;opacity:0}.sch .on>.aod{animation:aod 4s linear infinite}@keyframes aod{0%{opacity:0}15%{opacity:.9}90%{opacity:.9}100%{transform:translateY(-58px);opacity:0}}
+.sch .adf{stroke:#c3d0e8;stroke-width:2;fill:none}.sch .sld{fill:#7a6238}.sch .sbl{stroke:#d3b277;stroke-width:2.4;fill:none}.sch .cwl{stroke:#c3d0e8;stroke-width:3;fill:none}.sch .crk{stroke:#a9b8d2;stroke-width:2.4;fill:none}.sch .cwr{stroke:#c3d0e8;stroke-width:2;fill:none}
+.sch .hcr{stroke:#5f7396;stroke-width:3;fill:none}.sch .phw{transition:fill .6s}
+@media(prefers-reduced-motion:reduce){.sch .on>.aod{animation:none}}

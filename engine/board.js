@@ -190,7 +190,7 @@ window.Board = (() => {
   function watchHtml(r) { const s = S(); return r.tags.slice(0, 5).map(id => { const t = s.tags[id], o = r.def.obj.find(q => String(q.f).includes(`'${id}'`)), bad = o && o.k === 'keep' && !o.f(s), lm = o ? lim(o, id) : ''; return `<button class="bw${bad ? ' bad' : ''}${id.length + lm.replace(/<[^>]*>/g, '').length > 11 ? ' tight' : ''}" data-sc="tag" data-id="${id}"><small>${id}</small><b><span data-bw="${id}">${fixd(t.v, t.dec)}</span> ${esc(t.eu)}</b><small>${lm || '&nbsp;'}</small></button>`; }).join(''); }
   function statusHtml(r) {
     const i = openCall(r); if (i >= 0) return `<button class="bc-go" data-sc="call" data-i="${i}"><b>Decide</b><span>${esc(r.calls[i].c.q)}</span></button>`;
-    const w = r.crew.find(c => !c.done && (r.evT.length || !(r.def.events || []).length)); if (w) return `<div class="bc-crew"><b>Outside crew on the job</b><span>${esc(S().field[w.id]?.label || 'Repair')}, about ${Math.max(1, Math.ceil((w.t - S().t) / 60))} min. You hold the plant.</span></div>`;
+    const w = r.crew.find(c => !c.done && (r.evT.length || !(r.def.events || []).length)); if (w) { const mn = Math.max(1, Math.ceil((w.t - S().t) / 60)); return `<div class="bc-crew job" data-mn="Crew ${mn} min"><b>Outside crew on the job</b><span>${esc(S().field[w.id]?.label || 'Repair')}, about ${mn} min. You hold the plant.</span></div>`; }
     if (r.held > 0) { const left = Math.ceil(((r.def.hold ?? 180) - r.held) / 15) * 15; return `<div class="bc-crew ok"><b>${r.st.includes('bad') ? 'Back under control' : 'Goals met'}</b><span>${left > 0 ? `Hold it steady for ${mmss(left)} and the shift is done.` : 'The shift is done.'}</span></div>`; }
     return '';
   }

@@ -38,15 +38,6 @@
   K.boom = ([, x1, y1, x2, y2]) => { const n = 7, L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, wd = k => 11 - 7 * k / n, P = (k, s) => `${f1(x1 + ux * L * k / n - uy * s * wd(k))} ${f1(y1 + uy * L * k / n + ux * s * wd(k))}`; let d = `M${P(0, 1)}L${P(n, 1)}M${P(0, -1)}L${P(n, -1)}`; for (let k = 0; k < n; k++) d += `M${P(k, k % 2 ? 1 : -1)}L${P(k + 1, k % 2 ? -1 : 1)}M${P(k + 1, 1)}L${P(k + 1, -1)}`;
     return `<path class="lat bm" d="${d}"/><g class="flm" data-flm="1" transform="translate(${x2} ${y2})"><path class="o" d="M-4 2C-14 -14 2 -20 0 -36C12 -24 18 -10 6 2Z"/><path class="i" d="M-1 1C-6 -8 2 -12 2 -21C8 -12 9 -5 4 1Z"/></g>`; };
 
-  // ---- a gas turbine generator: gtg x y machine; y is the shaft
-  K.gtg = ([, x, y, id], { G, trip }) => `<g class="hot" data-k="pmp" data-id="${id}"><path class="eqp" ${G('v')} d="M${x} ${y - 46}H${x + 34}V${y - 20}H${x}Z"/><path class="det" d="M${x + 5} ${y - 40}H${x + 29}M${x + 5} ${y - 34}H${x + 29}M${x + 5} ${y - 28}H${x + 29}"/><path class="eqp" ${G('v')} d="M${x + 106} ${y - 18}V${y - 52}H${x + 122}V${y - 18}Z"/>
-      <path class="eqp mch" data-pmp="${id}" d="M${x + 4} ${y - 24}L${x + 48} ${y - 13}V${y - 19}H${x + 74}V${y - 12}L${x + 124} ${y - 25}V${y + 25}L${x + 74} ${y + 12}V${y + 19}H${x + 48}V${y + 13}L${x + 4} ${y + 24}Z"/><path class="imp2" d="M${x + 14} ${y - 19}V${y + 19}M${x + 23} ${y - 17}V${y + 17}M${x + 32} ${y - 15}V${y + 15}M${x + 41} ${y - 13}V${y + 13}M${x + 88} ${y - 14}V${y + 14}M${x + 100} ${y - 17}V${y + 17}M${x + 112} ${y - 20}V${y + 20}"/>${trip(x + 61, y)}
-      <path class="nsh" d="M${x + 124} ${y}H${x + 136}"/><rect class="eqp" ${G('h')} x="${x + 136}" y="${y - 21}" width="48" height="42" rx="7"/>${lbl(x + 160, y + 5, 'G')}<text class="sm" x="${x + 58}" y="${y + 43}" text-anchor="middle">${id}</text><text class="sm gst" x="${x + 58}" y="${y + 59}" text-anchor="middle" data-gst="${id}"></text></g>`;
-  K.gtg.pmp = 1;
-
-  // ---- running capacity against demand: pbal x y w
-  K.pbal = ([, x, y, w]) => { const s = (w - 8) / 3; let c = ''; for (let k = 0; k < 3; k++) c += `<rect class="cap" data-cap="${k}" x="${f1(x + k * (s + 4))}" y="${y}" width="${f1(s)}" height="26" rx="4"/>`; return `<g class="hot pbal" data-k="tag" data-id="XI-709" data-pb="${x},${w}">${c}<rect class="dem" data-n="dem" x="${x}" y="${y + 7}" width="0" height="12" rx="3"/><text class="sm" data-n="t" x="${x}" y="${y + 43}"></text></g>`; };
-
   /* ---- the platform at sea: sea x y w h, water line at y + 96. It rides on the waves; sky and sea follow the weather. */
   K.sea = under(([, x, y, w, h], { N, i }) => { const g = N + 'q' + i, W = y + 96, sw = w / 72, wv = (a, o) => { let d = `M${x} ${W + a}`; for (let k = 0; k < 36; k++) d += `q${f1(sw / 2)} ${(k + o) % 2 ? 6 : -6} ${f1(sw)} 0t${f1(sw)} 0`; return d + `V${y + h}H${x}Z`; };
     return `<defs><linearGradient id="${g}s" x2="0" y2="1"><stop offset="0" stop-color="#16263f"/><stop offset="1" stop-color="#31557c"/></linearGradient><linearGradient id="${g}w" x2="0" y2="1"><stop offset="0" stop-color="#2f7fb8" stop-opacity=".9"/><stop offset="1" stop-color="#0f2f4e"/></linearGradient><clipPath id="${g}c"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/></clipPath></defs>
@@ -59,7 +50,7 @@
   K.staff = ([, x, y, h]) => { const Y = m => f1(y + h - m / 8 * h); let d = ''; for (let m = 0; m <= 8; m += 1) d += `M${x} ${Y(m)}h${m % 2 ? 6 : 11}`; return `<g class="hot stf" data-k="tag" data-id="XI-706" data-st="${y},${h}"><rect x="${x - 10}" y="${y - 6}" width="92" height="${h + 12}" fill="#000" fill-opacity="0"/><path class="ax" d="M${x} ${y}V${y + h}${d}"/><rect class="col" data-n="col" x="${x - 7}" y="${y + h}" width="5" height="0"/><path class="lm" d="M${x - 9} ${Y(4.5)}h24"/><text class="sm" x="${x + 19}" y="${+Y(4.5) + 4.5}">4.5 m: alarm</text><text class="sm" x="${x + 16}" y="${+Y(8) + 5}">8 m</text><text class="sm" x="${x + 16}" y="${+Y(0) + 4}">0</text></g>`; };
 
   K.sea.map = 1; // shown on the small map
-  Object.assign(Schem.on, { ga: S => S.pmp['GTG-701A'].run && S.u.utl.rt['GTG-701A'] >= 90, gb: S => S.pmp['GTG-701B'].run && S.u.utl.rt['GTG-701B'] >= 90, gc: S => S.pmp['GTG-701C'].run && S.u.utl.rt['GTG-701C'] >= 90, hv: S => ['A', 'B', 'C'].some(k => S.pmp['GTG-701' + k].run), drl: S => Schem.on.hv(S) && !S.u.utl.tdShed });
+  Schem.gens = { mw: () => 14, low: 3 }; Object.assign(Schem.on, { drl: S => Schem.on.hv(S) && !S.u.utl.tdShed });
 
   Schem.live.push((sc, S) => {
     if (!S.u.wct) return; const g = PL.get, u = S.u.wct;
@@ -76,9 +67,6 @@
       set(q(n, 'ps'), 'cx', X(ms)); set(q(n, 'ps'), 'cy', Y(SHOE)); set(q(n, 'pb'), 'cx', X(mb)); set(q(n, 'pb'), 'cy', Y(T)); q(n, 'ps').classList.toggle('al', ms - fa / GR / SHOE > FRAC); q(n, 'pb').classList.toggle('al', mb < u.pore || mb > FRAC);
       const m = (+Y(SHOE) + +Y(T)) / 2 + 5; set(q(n, 'tg'), 'y', f1(m)); set(q(n, 'tr'), 'y', f1(m)); set(q(n, 'ts'), 'y', f1(+Y(SHOE) - 7)); });
     // power and sea
-    const L = u2 => S.u.utl.rt[u2] || 0;
-    sc.querySelectorAll('[data-gst]').forEach(n => { const id = n.dataset.gst, p = S.pmp[id], s = p.trip ? 'tripped' : !p.run ? 'standby' : L(id) < 90 ? `synchronising, ${Math.ceil(90 - L(id))} s` : `${(p.load * 14).toFixed(1)} of 14 MW`; if (n.textContent !== s) n.textContent = s; });
-    sc.querySelectorAll('.pbal').forEach(n => { const [x, w] = n.dataset.pb.split(',').map(Number), up = ['ga', 'gb', 'gc'].filter(k => Schem.on[k](S)).length, d = g('JI-701'); n.querySelectorAll('[data-cap]').forEach((c, k) => c.classList.toggle('on', k < up)); set(q(n, 'dem'), 'width', f1(cl(d / 42, 0, 1) * w)); q(n, 'dem').classList.toggle('al', d > up * 14 - 3); const s = `Demand ${d.toFixed(1)} of ${up * 14} MW running`; if (q(n, 't').textContent !== s) q(n, 't').textContent = s; });
     sc.querySelectorAll('.wx').forEach(n => { const a = g('XI-706'), wi = g('WI-707'), st = cl((wi - 24) / 24, 0, 1); n.style.setProperty('--hv', f1(1 + a * 1.9) + 'px'); set(q(n, 'gl'), 'opacity', f1(st * 0.8)); set(q(n, 'rn'), 'opacity', f1(st * 0.7)); set(q(n, 'sk'), 'transform', `rotate(${f1(80 - cl(wi / 40, 0, 1) * 78)})`); });
     sc.querySelectorAll('.stf').forEach(n => { const [y, h] = n.dataset.st.split(',').map(Number), v = cl(g('XI-706') / 8, 0, 1) * h; set(q(n, 'col'), 'y', f1(y + h - v)); set(q(n, 'col'), 'height', f1(v)); q(n, 'col').classList.toggle('al', g('XI-706') > 4.5); });
   });

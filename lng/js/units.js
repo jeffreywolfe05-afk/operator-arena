@@ -426,7 +426,7 @@
       st('FI-412', lag(g('FI-412'), (K.run ? 0.25 * g('JI-403') : 0) + (K2.run ? 0.22 * 45 * (0.6 + 0.4 * fr) : 0), 5, dt));
     },
     faults: [
-      { id: 'mrc-gtf', label: 'GT-401 inlet air filters blocking (dust storm)', apply: S => { S.u.mrc.gtfRate = 1 / 700; PL.log('radio', 'Security: a dust storm is coming in from the desert side. Visibility dropping.', 'Gate'); } },
+      { id: 'mrc-gtf', label: 'GT-401 inlet air filters blocking (dust storm)', apply: S => { S.u.mrc.gtfRate = 1 / 700; PL.log('radio', 'Security: a dust storm is coming in from the desert side. Visibility dropping.', 'Security'); } },
       { id: 'mrc-lube', label: 'Lube oil filter clogging on K-401', apply: S => { S.u.mrc.filtRate = 1 / 900; } },
       { id: 'mrc-heat', label: 'Hot afternoon: ambient climbs to 38 °C', apply: S => { S.u.mrc.ambTgt = 38; } },
       { id: 'mrc-k402', label: 'Propane compressor K-402 trips', apply: S => PL.tripPump('K-402', 'dry gas seal primary vent high') },

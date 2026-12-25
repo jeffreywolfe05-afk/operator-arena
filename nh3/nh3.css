@@ -12,3 +12,7 @@
 .sch .egr .ovr{fill:#c23b3b;opacity:.16}.sch .egr .pth2{stroke:#ffc15a;stroke-width:3.2;fill:none;stroke-linecap:round}.sch .egr .pth3{stroke:#8fd0ff;stroke-width:2;fill:none;stroke-dasharray:5 4}
 .sch .egr .rgd{fill:#2f9c86}.sch .egr .rnd{fill:#4be08a;stroke:#07101f;stroke-width:1.2}.sch .egr.alx .rnd{fill:#ff5a52}
 @media(prefers-reduced-motion:reduce){.sch .flm,.sch .rfm .flu{animation:none}}
+
+/* the steam drum and the waste heat boiler */
+.sch .scy{fill:#4b5e80;stroke:#c3d0e8;stroke-width:1.1}.sch .sbb{fill:#dcecff;opacity:0}.sch .on>.sbb{animation:sbb 1.6s linear infinite}@keyframes sbb{0%{opacity:0}15%{opacity:.75}85%{opacity:.75}100%{transform:translateY(var(--r,-30px));opacity:0}}.sch .wbw{fill:#2b66a6}.sch .wgf.on{stroke:#ffe0b0}
+@media(prefers-reduced-motion:reduce){.sch .on>.sbb{animation:none}}

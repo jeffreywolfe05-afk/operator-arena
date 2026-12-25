@@ -340,12 +340,12 @@ header.site{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--plant) 55%,transpa
 .sflow .sfe{font-size:.78em;font-weight:500;fill:#a9b8d2}
 .hero-gl .herocta.herofs{right:auto!important;left:10px!important;border:0;min-height:0;cursor:pointer}.hero-gl:has(.herofs) .herocta:not(.herofs){background:#0c1730e6!important;color:#fff!important;box-shadow:0 0 0 1px #ffffff3d}
 .rp-m i.lim,.rp-k .lim::before{background:#ff8a5c!important;color:#241000}.rp-v s.lim{border-left-color:#ff8a5c99}.rp-r .lim b{color:#ff9a72}
-#libcat.fits{-webkit-mask-image:none;mask-image:none}
+#libcat.fits,#libcat:not(:has(:nth-child(2))){-webkit-mask-image:none!important;mask-image:none!important}
 .screen.schm .zctl.sm .mmap{display:none!important}
 @media(min-width:701px) and (max-width:1000px) and (min-height:521px){.tbar .tabs:has(button:nth-child(8)){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)!important;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)!important;padding-right:24px!important}}
 @media(max-width:700px),(max-height:520px) and (max-width:1000px){body.docked .toast{top:auto!important;bottom:calc(var(--dock) + 84px + env(safe-area-inset-bottom))!important}body[data-view=control].docked .toast{top:auto!important;bottom:calc(var(--dock) + 142px + env(safe-area-inset-bottom))!important}body[data-view].docked.fpopen .toast,body[data-view].docked:has(.modal.on) .toast{top:calc(8px + env(safe-area-inset-top))!important;bottom:auto!important}}
 @media(max-height:520px) and (max-width:1000px){body[data-view=control].docked:not(.fpopen) .toast{bottom:calc(var(--dock) + 66px)!important}}
-@media(min-width:701px) and (max-width:1000px){.sflow .sfc{font-size:13.5px}.sflow .sfv{font-size:16px}.sflow .sft{font-size:11.5px}.sflow .sfw{font-size:12px}}
+@media(min-width:701px) and (max-width:1000px){.sflow .sfc{font-size:12.8px}.sflow .sfv{font-size:16px}.sflow .sft{font-size:11.5px}.sflow .sfw{font-size:12px}}
 @media(max-width:700px){.scn.on:not(.open) .hint.stp{height:auto!important;min-height:38px;-webkit-line-clamp:5!important}.site nav .jn{margin-left:5px}}
 .xpbs{align-self:start}
 @media(min-width:701px) and (max-width:1000px) and (min-height:521px) and (orientation:portrait){.screen svg.sch:not(.mini){width:100%!important;margin-left:0!important}.screen .zctl{flex-direction:row!important}.screen.schm{box-sizing:border-box;height:506px!important;min-height:0!important;max-height:none!important;padding-bottom:50px!important}}
@@ -663,3 +663,21 @@ body.fpopen .toast{left:0!important;right:0!important;width:auto!important;max-w
 .sch .evq{fill:#285c93}.sch .evt{stroke:#c98a4e;stroke-width:2.6;fill:none}.sch .cnd{stroke:#c7b592;stroke-width:4.5;stroke-linecap:round;fill:none;opacity:.8}
 @keyframes falq{to{stroke-dashoffset:-20}}@keyframes vapq{to{stroke-dashoffset:-26.2}}
 @media(prefers-reduced-motion:reduce){.sch .fal.on,.sch .vap.on{animation:none}}
+.sch .bft{fill:#dfe8f7}.sch .bft.al{fill:#ff8a7e}
+/* the compressor symbol cut open */
+.sch .imp2.cbo{fill:#0f1a2d;stroke:none}.sch .imp2.cwh{fill:#c4d0e6;fill-opacity:1;stroke:#0f1a2d;stroke-width:.7;stroke-opacity:1}.sch .imp2.cbl{stroke:#5a6c8e;stroke-width:1.8;stroke-opacity:1;stroke-dasharray:2.2 2.2;stroke-linecap:butt}.sch .imp2.csh{stroke:#8fa0be;stroke-width:3.4;stroke-opacity:1}.sch .mch.run~.cbl{animation:cbl .5s linear infinite}@keyframes cbl{to{stroke-dashoffset:-8.8}}
+@media(prefers-reduced-motion:reduce){.sch .mch.run~.cbl{animation:none}}
+.sch .gst{fill:#a9b8d2}.sch .cap{fill:#16223a;stroke:#44567a;stroke-width:1.2;stroke-dasharray:4 3}.sch .cap.on{fill:#1f6a3d;stroke:#7fd9a0;stroke-dasharray:none}.sch .dem{fill:#ffc95c;stroke:#0d1524;stroke-width:1}.sch .dem.al{fill:#ff6a5c}
+/* a boiler cut open: coil at the top, wall tubes at the sides, flames that follow the firing */
+.sch .bbx{fill:#151d2e;stroke:#a8643c;stroke-width:2;stroke-opacity:.6}.sch .on>.bbx{fill:#4a2419}.sch .bwt{stroke:#7fb4ea;stroke-width:2.6;fill:none}.sch .bco{stroke:#dfe8f7;stroke-width:3;fill:none;stroke-linejoin:round}.sch .bfl{fill:#ff8a2a;opacity:0;transform:scaleY(var(--s,1))}.sch .bfl.i{fill:#ffe08a}.sch .on>g>.bfl{opacity:.95;animation:bfl .45s ease-in-out infinite alternate}@keyframes bfl{to{transform:scaleY(calc(var(--s,1)*1.13)) skewX(-4deg)}}
+.sch .imp2.cbl.tb{stroke:#a9b9d6;stroke-width:4;stroke-dasharray:3.4 1.6}
+@media(prefers-reduced-motion:reduce){.sch .on>g>.bfl{animation:none}}
+.sch .nsh{stroke:#c9d4e8;stroke-width:5;fill:none}
+/* crude, water and stirrers in cut-open tanks and basins */
+.sch .soil{fill:#8a5a28}.sch .swr{stroke:#e6eefb;stroke-width:4;fill:none}.sch .psh{stroke:#a9b8d2;stroke-width:3;fill:none}.sch .pmo{fill:#51617f;stroke:#c3d0e8;stroke-width:1}.sch .pad{fill:#a9b8d2;animation:pads 1.1s ease-in-out infinite alternate}@keyframes pads{from{transform:scaleX(1)}to{transform:scaleX(.25)}}
+.sch .oai{fill:#13213a}.sch .ose{fill:#1d568a}.sch .osf{stroke:#bfe3ff;stroke-width:2;fill:none}.sch .oca{fill:#5a6a86;stroke:#c3d0e8;stroke-width:1.2}.sch .odt circle{fill:#d9a05a}.sch .osh{stroke:#e0a25a;stroke-width:5;stroke-linecap:round;fill:none}
+@media(prefers-reduced-motion:reduce){.sch .pad{animation:none}}
+.sch .wxf{fill:none;stroke:#2c3c59;stroke-width:1.2}
+.sch .lar{stroke:#e0a526;stroke-width:9;fill:none;stroke-linejoin:round}.sch .laj{fill:#33476a;stroke:#e6eefb;stroke-width:1.6}.sch .tsp{fill:#dfe6f2;stroke:#51617f;stroke-width:1.2}.sch .twn{stroke:#2a3956;stroke-width:3;stroke-dasharray:4 2.6;fill:none}.sch .twt{fill:#1d568a;fill-opacity:.72}
+/* iPhone on its side: the crew message folds to the minutes, so that all the readings stay in the bar */
+@media(max-height:520px) and (max-width:1000px) and (orientation:landscape){.scn.on:not(.open) .bst:has(.bc-crew.job){flex:none!important;width:auto}.scn.on:not(.open) .bst .bc-crew.job{display:flex!important;align-items:center;width:auto;padding:0 10px!important;height:38px!important}.scn.on:not(.open) .bst .bc-crew.job>*{display:none}.scn.on:not(.open) .bst .bc-crew.job::before{content:attr(data-mn);font-weight:600;color:#ffcf9a;white-space:nowrap}}

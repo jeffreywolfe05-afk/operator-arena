@@ -1,6 +1,6 @@
 /* Kestrel Bay: the drawing of the liquefaction train, with the symbols only it needs. The other units' drawings are in units.js. */
 (() => {
-  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, q, set, frame, axes, spot } = Schem.kit, g = id => PL.get(id);
+  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { under, hot, lbl, ves, q, set, frame, axes, spot } = Schem.kit, g = id => PL.get(id);
   // the colour of the gas on its way to -160 °C: green, blue, pale ice
   const COLD = [[-165, 205, 236, 255], [-140, 140, 200, 245], [-100, 62, 134, 208], [-60, 44, 140, 178], [-30, 58, 178, 150], [20, 120, 170, 110]];
   const tint = t => { let i = 0; while (i < COLD.length - 2 && t > COLD[i + 1][0]) i++; const a = COLD[i], b = COLD[i + 1], k = cl((t - a[0]) / (b[0] - a[0]), 0, 1); return `rgb(${[1, 2, 3].map(n => Math.round(a[n] + (b[n] - a[n]) * k)).join(',')})`; };
@@ -81,5 +81,50 @@
     ['L', '372,408 372,362 292,362', 'r', 'FV-408'], ['cv', 332, 362, 'FV-408', 'b'], ['c', 404, 322, 'PIC-409'], ['L', '550,408 590,408 590,462', 'r'], ['drum', 536, 462, 108, 40, null, 'D-408'], ['L', '590,502 590,520', 'r'], ['go', 590, 534, 'liq', 'To chillers'],
     ['v', 142, 390, 'PI-409'], ['ld', 268, 410, 290, 410], ['v', 6, 400, 'LI-415', 'n'], ['v', 402, 474, 'PI-413', 'n'], ['v', 402, 520, 'TI-414', 'n'],
     ['smap', 668, 322, 330, 188, 'K-402'], ['v', 668, 518, 'XI-408', 'n'], ['t', 668, 578, 'Less feed means less flow. Left of the red', 13], ['t', 668, 595, 'line the gas runs backwards: surge.', 13],
+  ];
+
+  // ---- power, fuel gas, hot oil and flare
+  Schem.gens = { mw: () => 44 * (1 - 0.006 * (PL.get('TI-410') - 15)), low: 8 };
+  Object.assign(Schem.on, { ness: S => Schem.on.hv(S) && !S.u.utl.neShed });
+  PL.U.utl.main = [24, 20, 390, 250, 60]; PL.U.utl.graph = [684, 8, 308, 282];
+  PL.U.utl.g = [
+    ['L', '134,340 664,340 664,22 82,22 82,74', 'f', 'PI-704'], ['L', '282,22 282,74', 'f', 'GTG-701B'], ['L', '482,22 482,74', 'f', 'GTG-701C'],
+    ['gtg', 20, 94, 'GTG-701A'], ['gtg', 220, 94, 'GTG-701B'], ['gtg', 420, 94, 'GTG-701C'],
+    ['ele', '180,115 180,206', 'ga'], ['brk', 180, 168, 'ga', 'GTG-701'], ['ele', '380,115 380,206', 'gb'], ['brk', 380, 168, 'gb', 'GTG-701'], ['ele', '580,115 580,206', 'gc'], ['brk', 580, 168, 'gc', 'GTG-701'],
+    ['bus', 20, 206, 620, 'hv', 'GTG-701'], ['t', 24, 196, '33 kV switchboard', 13],
+    ['ele', '90,206 90,262', 'hv'], ['brk', 90, 236, 'hv', 'GTG-701'], ['go', 90, 278, 'liq', 'Process train'], ['ele', '250,206 250,262', 'hv'], ['brk', 250, 236, 'hv', 'GTG-701'], ['go', 250, 278, 'tnk', 'Boil-off, loading'], ['ele', '400,206 400,262', 'hv'], ['brk', 400, 236, 'hv', 'GTG-701'], ['t', 364, 282, 'Site pumps', 13], ['ele', '550,206 550,262', 'ness'], ['brk', 550, 236, 'ness', 'GTG-701'], ['t', 490, 282, 'Buildings, spare fans', 13],
+    ['grp', 684, 8, 308, 282, 'Power balance'], ['pbal', 698, 38, 280], ['v', 698, 100, 'JI-701', 'n'], ['t', 834, 125, 'Power asked for', 13], ['v', 698, 148, 'JI-702', 'n'], ['t', 834, 173, 'Power made', 13], ['v', 698, 196, 'XI-709', 'n'], ['t', 834, 221, 'Spare on the machines', 13], ['t', 698, 260, 'With less spare than one machine makes, a', 13], ['t', 698, 277, 'trip sheds load. The third one takes 90 s.', 13],
+    ['go', 74, 340, 'tnk', 'BOG fuel'], ['go', 74, 396, 'inl', 'Make-up gas'], ['L', '133,396 330,396 330,340', 'f', 'FV-704'], ['cv', 176, 396, 'FV-704'], ['c', 180, 416, 'PIC-704'], ['v', 346, 354, 'PI-704'], ['ld', 366, 354, 366, 342],
+    ['L', '500,340 500,506 580,506', 'f', 'FV-705'], ['cv', 540, 506, 'FV-705', 'b'], ['c', 340, 446, 'TIC-705'], ['furn', 580, 384, 118, 156, 'H-705'],
+    ['L', '639,384 639,364 780,364', 'o', 'FI-706'], ['go', 872, 364, 'agr', 'Regenerator, dryers'], ['t', 756, 344, 'Hot oil out', 13], ['v', 720, 382, 'TI-705'], ['ld', 740, 382, 740, 366],
+    ['L', '990,500 845,500', 'o', 'FI-706'], ['L', '815,500 698,500', 'o', 'FI-706'], ['L', '900,500 900,564 845,564', 'o', 'P-706B'], ['L', '815,564 760,564 760,500', 'o', 'P-706B'], ['pump', 830, 500, 'P-706A'], ['pump', 830, 564, 'P-706B'], ['t', 908, 490, 'Cool oil back', 13], ['v', 720, 440, 'FI-706'], ['ld', 740, 480, 740, 498],
+    ['L', '6,472 72,472 72,502', 'g', 'FI-FLR'], ['t', 84, 484, 'Flare header', 13], ['drum', 24, 502, 150, 52, 'LI-708', 'D-708'], ['v', 24, 418, 'FI-FLR'], ['ld', 72, 458, 72, 472], ['v', 190, 494, 'LI-708'], ['ld', 190, 524, 174, 528],
+    ['L', '99,554 99,578 225,578', 'p', 'P-708'], ['pump', 240, 578, 'P-708', 'u'], ['L', '255,578 330,578', 'p', 'P-708'], ['ar', 334, 578, 'r'], ['t', 344, 583, 'To condensate', 13],
+  ];
+
+  // ================= the jetty
+  // a loading arm: lam x y drop flow. It swings down to the manifold of the ship and hangs up when the arms are released
+  K.lam = ([, x, y, y2, tag, id]) => `<g class="lam" data-lam="1"><path class="lar" d="M${x} ${y}V${y - 30}L${x + 18} ${y - 58}L${x + 38} ${y - 8}V${y2}"/><path class="fl n" data-flow="${tag}" d="${id === 'v' ? `M${x + 38} ${y2}V${y - 8}L${x + 18} ${y - 58}L${x} ${y - 30}V${y}` : `M${x} ${y}V${y - 30}L${x + 18} ${y - 58}L${x + 38} ${y - 8}V${y2}`}"/><circle class="laj" cx="${x + 18}" cy="${y - 58}" r="5"/><circle class="laj" cx="${x}" cy="${y - 30}" r="4"/><circle class="laj" cx="${x + 38}" cy="${y - 8}" r="4"/></g>`;
+  // the carrier cut open at the berth: lcr x y. Four insulated tanks; it moves with the drift from the berth
+  K.lcr = under(([, x, y], { N, i }) => { const W = y + 104; let t = '', wv = `M${x - 30} ${W}`; for (let k = 0; k < 40; k++) wv += 'q5 -4 10 0t10 0'; for (let k = 0; k < 4; k++) { const a = x + 112 + k * 128, b = y + 18, w = 114, h = 104, d = v => `M${a + 14 + v} ${b + v}H${a + w - 14 - v}L${a + w - v} ${b + 14 + v}V${b + h - 14 - v}L${a + w - 14 - v} ${b + h - v}H${a + 14 + v}L${a + v} ${b + h - 14 - v}V${b + 14 + v}Z`, c = N + 'l' + i + k; t += `<path class="lci" d="${d(0)}"/><path class="lct" d="${d(6)}"/><clipPath id="${c}"><path d="${d(6)}"/></clipPath><g clip-path="url(#${c})"><rect class="lcl" data-lcl="${b + h - 6}" data-h="${h - 12}" x="${a}" width="${w}"/></g><path class="lcp" d="M${a + w / 2} ${b - 10}V${b + h - 12}"/>`; }
+    return hot('SHIP', `<g data-lcr="1"><path class="lch" d="M${x} ${y + 10}H${x + 640}L${x + 700} ${y - 4}L${x + 672} ${y + 134}H${x + 22}Q${x + 2} ${y + 120} ${x} ${y + 10}Z"/><path class="lck" d="M${x + 100} ${y + 10}V${y}H${x + 632}V${y + 10}Z"/><path class="tsp" d="M${x + 14} ${y + 10}V${y - 44}H${x + 72}V${y + 10}ZM${x + 26} ${y - 44}V${y - 58}H${x + 46}V${y - 44}Z"/><path class="twn" d="M${x + 20} ${y - 34}h46M${x + 20} ${y - 22}h46M${x + 20} ${y - 10}h46"/>${t}</g><path class="twt" d="${wv}V${y + 150}H${x - 30}Z"/><path class="osf" d="${wv}"/>`); });
+  K.lcr.map = [690, 124]; // its size on the small map
+  Schem.live.push((sc, S) => { const L = cl(PL.get('LC-SHIP') / 100, 0, 1), d = PL.get('XI-606');
+    sc.querySelectorAll('[data-lcl]').forEach(n => { const h = +n.dataset.h * L; set(n, 'y', f1(+n.dataset.lcl - h)); set(n, 'height', f1(h)); });
+    sc.querySelectorAll('[data-lcr]').forEach(n => set(n, 'transform', `translate(${f1(Math.max(0, d - 0.3) * 5)} ${f1(5 * L)})`));
+    sc.querySelectorAll('[data-lam]').forEach(n => { const o = !!(S.u.jty && S.u.jty.ers); if (n._o !== o) { n._o = o; n.classList.toggle('off', o); } }); });
+  const J = () => PL.get('FI-601'), hr = h => h >= 1 ? `${Math.floor(h)} h ${String(Math.floor(h % 1 * 60)).padStart(2, '0')} min` : `${Math.max(1, Math.round(h * 60))} min`;
+  Schem.crv['jt-arm'] = { tag: 'PI-602', t: 'Arm pressure (barg) against loading rate (m³/h)', x: [0, 14500, [4000, 8000, 12000]], y: [0, 14, [0, 4, 8, 12]], bad: [[0, 11, 14500, 14]], lim: [[0, 9, 14500, 9, 'o']], txt: [[300, 12.5, 'Pumps trip']], cur: [['cu', () => 1, x => 1 + 6 * (x / 12000) ** 2]], now: () => [J(), PL.get('PI-602')], al: () => PL.get('PI-602') > 9, leg: [['cu', 'Cold line, valves still'], ['lim o', 'Alarm']] };
+  const vd = () => 1.5 + J() * 0.0012;
+  Schem.brs['jt-vap'] = { tag: 'PI-603', t: 'Vapour in the ship’s tanks (t/h)', max: 20, rows: [['Made while loading', '#7fd1ff', vd, () => vd().toFixed(1)], ['Taken back to shore', '#3ecfa0', () => PL.get('FI-604'), () => PL.get('FI-604').toFixed(1)]], foot: () => { const r = (vd() - PL.get('FI-604')) / 40 * 60, P = PL.get('PI-603'); return Math.abs(r) < 0.4 ? ['In balance, the pressure holds', ''] : r > 0 ? [`Pressure up ${r.toFixed(1)} mbar a minute, vents in ${hr(Math.max(0, 230 - P) / r / 60)}`, (230 - P) / r < 10 ? 'al' : ''] : [`Pressure down ${(-r).toFixed(1)} mbar a minute`, '']; } };
+  Schem.brs['jt-lim'] = { tag: 'LC-SHIP', t: 'How close to a shutdown', max: 125, rows: [['Cargo tanks', '#63b3ee', () => PL.get('LC-SHIP') / 98.5 * 100, () => `${PL.get('LC-SHIP').toFixed(1)} of 98.5 %`, 100], ['Drift from the berth', '#ffb454', () => PL.get('XI-606') / 3 * 100, () => `${PL.get('XI-606').toFixed(1)} of 3 m`, 100], ['Wind', '#9fb3d2', () => PL.get('XI-607') / 38 * 100, () => `${PL.get('XI-607').toFixed(0)} of 38 kn`, 100]],
+    foot: S => S.u.jty.ers ? ['The arms have let go', 'al'] : J() > 100 ? [`Full in ${hr(Math.max(0, 98 - PL.get('LC-SHIP')) / 100 * 174000 / J())} at this rate`, PL.get('LC-SHIP') > 97 ? 'al' : ''] : ['Not loading', ''] };
+  PL.U.jty.main = [296, 20, 345, 360, 220]; PL.U.jty.graph = [6, 410, 330, 188];
+  PL.U.jty.g = [
+    ['lcr', 130, 236], ['go', 80, 28, 'tnk', 'From LNG tanks'], ['L', '56,42 56,130 424,130', 'n', 'FI-601'], ['xv', 118, 130, 'XV-601', 't'], ['cv', 216, 130, 'FV-601', 'b'], ['c', 160, 20, 'FIC-601'], ['v', 6, 150, 'FI-601'], ['ld', 74, 150, 74, 132], ['v', 6, 196, 'TI-605'], ['v', 142, 160, 'PI-602'], ['ld', 256, 160, 256, 132],
+    ['lam', 320, 130, 238, 'FI-601'], ['lam', 372, 130, 238, 'FI-601'], ['lam', 424, 130, 238, 'FI-601'], ['lam', 500, 130, 238, 'FI-604', 'v'], ['eqb', 330, 16, 'ARMS', 'ESD-1 and loading arms', 186], ['t', 560, 206, 'Three arms carry liquid, the fourth', 13], ['t', 560, 223, 'brings the vapour back to shore', 13],
+    ['L', '500,130 830,130', 'g', 'FI-604'], ['xv', 572, 130, 'XV-604'], ['cv', 656, 130, 'FV-603', 'b'], ['c', 676, 36, 'PIC-603'], ['go', 903, 130, 'tnk', 'Vapour to tanks'], ['v', 700, 146, 'FI-604'], ['ld', 720, 146, 720, 132],
+    ['v', 868, 176, 'PI-603', 'n'], ['v', 868, 222, 'LC-SHIP', 'n'], ['v', 868, 292, 'XI-606', 'n'], ['v', 868, 338, 'XI-607', 'n'], ['t', 868, 284, 'At the berth', 13],
+    ['crv', 6, 410, 330, 188, 'jt-arm'], ['brs', 346, 410, 330, 188, 'jt-vap'], ['brs', 686, 410, 306, 188, 'jt-lim'],
   ];
 })();

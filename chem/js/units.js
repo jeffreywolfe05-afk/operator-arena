@@ -114,7 +114,7 @@
       const u = S.u.mix, G = S.u.gas, y = G.y;
       const Pl = G.P, Pg = Pl - 1.013;
       // oxygen supply from the air separation unit
-      if (u.asuT > 0) { u.asuT -= dt; if (u.asuT <= 0) { u.asu = 0; PL.log('radio', 'Air separation: main air compressor back on line, oxygen pressure recovering.', 'ASU'); } }
+      if (u.asuT > 0) { u.asuT -= dt; if (u.asuT <= 0) { u.asu = 0; PL.log('radio', 'Air separation: main air compressor back on line, oxygen pressure recovering.', 'Air separation'); } }
       const hdr = lag(g('PI-110'), u.asu ? 21.5 : 32, u.asu ? 40 : 120, dt); st('PI-110', hdr);
       // fouling of the mixing nozzle by particles from the oxygen line
       u.foul = clamp(u.foul + u.foulRate * dt, 0, 0.85);
@@ -171,7 +171,7 @@
     faults: [
       { id: 'mix-foul', label: 'Rust from the oxygen line fouls the mixing nozzle', apply: S => { S.u.mix.foulRate = 1 / 4000; } },
       { id: 'mix-ftx', label: 'Oxygen flow transmitter FT-102 drifts low', apply: S => { S.u.mix.drift = 0.10; } },
-      { id: 'mix-asu', label: 'Air separation unit trips: oxygen pressure collapses', apply: S => { S.u.mix.asu = 1; S.u.mix.asuT = 1200; PL.log('radio', 'Air separation: our main air compressor just tripped. Oxygen pipeline pressure is falling; we are on liquid oxygen back-up for about 20 minutes at reduced pressure.', 'ASU'); } },
+      { id: 'mix-asu', label: 'Air separation unit trips: oxygen pressure collapses', apply: S => { S.u.mix.asu = 1; S.u.mix.asuT = 1200; PL.log('radio', 'Air separation: our main air compressor just tripped. Oxygen pipeline pressure is falling; we are on liquid oxygen back-up for about 20 minutes at reduced pressure.', 'Air separation'); } },
       { id: 'mix-c2h6', label: 'Cracker upset: ethane-rich ethylene', apply: S => { S.u.mix.ethE = 0.015; PL.log('radio', 'Cracker: our C2 splitter is upset. Ethylene to you will carry about 1.5 % ethane for the next hours.', 'Cracker'); } },
     ],
     m: [
@@ -851,6 +851,7 @@
       ['L', '755,470 755,520 840,520', 'o', 'FI-617'], ['ar', 842, 520, 'r'], ['t', 848, 524, 'DEG / TEG', 11],
       ['pump', 650, 250, 'P-606A'], ['pump', 650, 190, 'P-606B'], ['L', '665,190 720,190', 'o'], ['L', '665,250 720,250', 'o'], ['t', 628, 156, 'Reflux', 11],
       ['v', 596, 420, 'TI-609'], ['v', 596, 466, 'FI-617'],
+      ['L', '585,100 585,84 486,84', 's', 'AI-603'], ['L', '755,38 717,38', 'g', 'PI-605'], ['hx', 700, 38, 'E-605', 'u'], ['L', '700,55 700,130 622,130 622,250 635,250', 'o', 'FI-616'], ['L', '622,190 635,190', 'o'],
     ],
     m: [
       { id: 'E-601', t: 'col', x: -112, z: 52, r: 3.0, h: 17, twin: 9, label: 'Evaporator effects E-601/602/603', tags: ['FI-601', 'XI-602', 'XI-618', 'AI-603'], sel: { k: 'ctl', id: 'FIC-601' } },
