@@ -6,6 +6,7 @@ window.PortlineExtra = H => {
   const glass = c => m(c, { transparent: true, opacity: 0.35, roughness: 0.1 });
   const lathe = (pts, mt, seg = 40) => mesh(new T.LatheGeometry(pts.map(([a, b]) => new T.Vector2(a, b)), seg), mt);
   const ann = (ri, ro, t, mt) => { const g = mesh(new T.LatheGeometry([[ri, -t], [ro, -t], [ro, t], [ri, t], [ri, -t]].map(([a, b]) => new T.Vector2(a, b)), 48), mt); g.rotation.z = -PI / 2; return g; };
+  const ring = (ri, ro, t, mt, x, y, z, ax = 'y') => { const g = mesh(new T.LatheGeometry([[ri, -t / 2], [ro, -t / 2], [ro, t / 2], [ri, t / 2], [ri, -t / 2]].map(([a, b]) => new T.Vector2(a, b)), 40), mt); at(g, x, y, z); if (ax === 'x') g.rotation.z = -PI / 2; if (ax === 'z') g.rotation.x = PI / 2; return g; };
   const bladeRow = (rh, rt, n, chord, twist, mt, hubMt) => { const g = new T.Group(); g.add(cyl('x', rh, rh, chord * 1.05, hubMt || mt, 0, 0, 0)); for (let b = 0; b < n; b++) { const a = b / n * 2 * PI, bl = box(chord, rt - rh + 0.04, 0.035, mt, 0, Math.cos(a) * (rt + rh) / 2, Math.sin(a) * (rt + rh) / 2); bl.rotation.x = -a; bl.rotation.y = twist; g.add(bl); } return g; };
   const X = {};
 
@@ -243,18 +244,22 @@ window.PortlineExtra = H => {
 
   // ===== Cyclone =====
   X.cyclone = () => {
-    const k = make(), { part } = k; k.cutDefault = true;
+    const k = make(), { part } = k; k.cutDefault = true; const sh = () => m(0x3f7f9c, { metalness: 0.35, roughness: 0.45 }), li = () => m(C.refr, { roughness: 1, metalness: 0 });
     let p = part('Cylinder and tangential inlet', 'Gas laden with dust or catalyst enters sideways at high speed and is forced into a spinning vortex.', [0, 0, -5], { cut: true });
-    p.add(cyl('y', 1.8, 1.8, 3.4, m(C.grey), 0, 7, 0, { open: true })); p.add(box(1.4, 1.4, 3, m(C.grey), 1.5, 8, -1.6));
+    p.add(cyl('y', 1.8, 1.8, 3.4, sh(), 0, 7, 0, { open: true })); p.add(cyl('y', 1.66, 1.66, 3.36, li(), 0, 7, 0, { open: true })); p.add(ring(1.66, 1.8, 0.02, li(), 0, 5.31, 0)); p.add(ring(0.72, 1.8, 0.14, sh(), 0, 8.72, 0)); for (const y of [5.45, 7, 8.5]) p.add(tor(1.83, 0.06, sh(), 0, y, 0, 'y'));
+    p.add(box(3.4, 1.5, 0.12, sh(), -2.2, 7.85, -1.74)); p.add(box(3.1, 1.5, 0.12, sh(), -2.6, 7.85, -0.72)); p.add(box(3.3, 0.12, 1.1, sh(), -2.4, 8.6, -1.23)); p.add(box(3.3, 0.12, 1.1, sh(), -2.4, 7.1, -1.23)); p.add(box(0.16, 1.95, 1.55, sh(), -4.05, 7.85, -1.23)); p.add(box(0.05, 1.3, 0.9, m(0x1a1f26), -4.15, 7.85, -1.23));
     p = part('Cone', 'The vortex spirals down the cone. Particles are flung to the wall by centrifugal force and slide down; FCC units use cyclones like this to keep catalyst in the reactor.', [0, -3, -4], { cut: true });
-    p.add(cyl('y', 0.35, 1.8, 4.6, m(C.grey), 0, 3, 0, { open: true }));
+    p.add(cyl('y', 1.8, 0.45, 4.6, sh(), 0, 3, 0, { open: true })); p.add(cyl('y', 1.66, 0.33, 4.6, li(), 0, 3, 0, { open: true })); p.add(tor(1.05, 0.05, sh(), 0, 2.72, 0, 'y')); p.add(tor(0.5, 0.06, sh(), 0, 0.75, 0, 'y'));
     p = part('Vortex finder', 'The central outlet tube. Clean gas turns and rises up the middle in an inner vortex and leaves through it.', [0, 4, 0]);
-    p.add(cyl('y', 0.7, 0.7, 4.2, m(C.steel), 0, 8.6, 0, { open: true }));
+    p.add(cyl('y', 0.7, 0.7, 4.6, m(C.orange, { side: T.DoubleSide }), 0, 8.4, 0, { open: true })); p.add(tor(0.7, 0.05, m(C.orange), 0, 6.1, 0, 'y')); p.add(flange('y', 1.05, m(C.orange), 0, 10.7, 0));
     p = part('Dipleg and flapper valve', 'Collected solids drop down the dipleg. A flapper at the bottom stops gas short-circuiting up it.', [0, -5, 0]);
-    p.add(cyl('y', 0.32, 0.32, 2.4, m(C.grey), 0, -0.4, 0)); p.add(box(0.8, 0.08, 0.8, m(C.dark), 0.2, -1.7, 0));
-    const pts = []; for (let i = 0; i <= 40; i++) { const f = i / 40, r = 1.6 - 1.2 * f, a = f * 9 * PI; pts.push([Math.cos(a) * r, 8.5 - f * 7.5, Math.sin(a) * r]); }
-    k.flow(pts, 0xc8a060, 30, 0.2, 0.09);
-    k.flow([[0, 2.5, 0], [0, 7, 0], [0, 11.2, 0]], 0xdfe7ef, 14, 0.3, 0.1);
+    p.add(cyl('y', 0.4, 0.4, 2.6, glass(0xbfe0ee), 0, -0.6, 0, { open: true })); p.add(cyl('y', 0.34, 0.34, 1.1, m(0xc8a060, { roughness: 1, metalness: 0 }), 0, -1.3, 0)); p.add(flange('y', 0.62, m(C.steel), 0, 0.5, 0)); const fp = new T.Group(); fp.add(box(0.95, 0.09, 0.9, m(C.red), 0.42, 0, 0)); fp.add(cyl('z', 0.07, 0.07, 1, m(C.dark), 0, 0, 0)); fp.add(box(0.2, 0.3, 0.3, m(C.dark), -0.25, 0.05, 0)); fp.position.set(-0.45, -1.95, 0); p.add(fp);
+    p.add(cyl('y', 1.5, 1.1, 0.5, m(0xc8a060, { roughness: 1, metalness: 0 }), 0, -3.3, 0)); p.add(cyl('y', 1.55, 1.55, 0.7, m(C.dark), 0, -3.35, 0, { open: true }));
+    k.anims.push(t => { const q = t % 6; fp.rotation.z = q > 4.6 ? -0.9 * Math.sin((q - 4.6) / 1.4 * PI) : 0; });
+    const pts = []; for (let i = 0; i <= 64; i++) { const f = i / 64, r = f < 0.35 ? 1.52 : 1.52 - (f - 0.35) / 0.65 * 1.2, a = -PI / 2 - f * 11 * PI; pts.push([Math.cos(a) * r, 8.1 - f * 7.4, Math.sin(a) * r]); }
+    k.flow([[-4.6, 7.9, -1.23], [-1.6, 7.9, -1.3], ...pts, [0, 0.4, 0], [0, -1.8, 0], [0.2, -3, 0]], 0xf0b860, 54, 0.12, 0.09);
+    const up = []; for (let i = 0; i <= 48; i++) { const f = i / 48, a = -f * 9 * PI; up.push([Math.cos(a) * 0.36, 1.6 + f * 9.4, Math.sin(a) * 0.36]); }
+    k.flow(up, 0x9fdcff, 26, 0.16, 0.08);
     return k;
   };
 
@@ -323,15 +328,17 @@ window.PortlineExtra = H => {
     return k;
   };
   X.checkv = () => {
-    const k = make(), { part } = k; k.cutDefault = true;
-    let p = part('Body', 'A swing check body. Check valves need no operator: flow opens them and reverse flow shuts them.', [0, -2.5, 0]);
-    p.add(cyl('x', 1, 1, 5, m(C.grey), 0, 2, 0, { open: true })); p.add(sph(1.5, m(C.grey), 0, 2.4, 0)); p.add(flange('x', 1.6, m(C.grey), -2.5, 2, 0)); p.add(flange('x', 1.6, m(C.grey), 2.5, 2, 0));
+    const k = make(), { part } = k; k.cutDefault = true; const bd = () => m(0x2f7f8f, { metalness: 0.4, roughness: 0.42 });
+    let p = part('Body', 'A swing check body. Check valves need no operator: flow opens them and reverse flow shuts them.', [0, -2.5, 0], { cut: true });
+    for (const s of [-1, 1]) { p.add(cyl('x', 1.12, 1.12, 1.9, bd(), s * 1.75, 2, 0, { open: true })); p.add(cyl('x', 0.95, 0.95, 1.9, m(0xc9d2da, { metalness: 0.6 }), s * 1.75, 2, 0, { open: true })); p.add(ring(0.95, 1.12, 0.02, bd(), s * 2.7, 2, 0, 'x')); p.add(flange('x', 1.7, bd(), s * 2.62, 2, 0)); }
+    p.add(cyl('x', 1.62, 1.12, 0.7, bd(), -0.72, 2, 0, { open: true })); p.add(cyl('x', 1.12, 1.62, 0.7, bd(), 0.72, 2, 0, { open: true })); { const b = cyl('x', 1.62, 1.62, 0.8, bd(), 0, 2, 0, { open: true }); p.add(b); } p.add(cyl('y', 1.12, 1.2, 1.1, bd(), 0, 3.75, 0, { open: true })); p.add(flange('y', 1.55, bd(), 0, 4.3, 0));
+    p.add(tor(0.93, 0.13, m(C.brass, { metalness: 0.75, roughness: 0.3 }), -0.86, 2, 0, 'x')); p.add(cyl('x', 0.93, 0.93, 5.2, m(C.water, { transparent: true, opacity: 0.32, roughness: 0.1 }), 0, 2, 0));
     p = part('Clapper', 'Hinged at the top. Forward flow swings it open; when the pump stops it falls shut so the line does not drain back and the pump does not spin backwards. A slamming check valve causes water hammer.', [0, 0, 3.5]);
-    const cl = new T.Group(); const disc = cyl('x', 0.9, 0.9, 0.15, steel(), 0, -0.9, 0); cl.add(disc); cl.position.set(-0.4, 2.9, 0); p.add(cl);
+    const cl = new T.Group(); cl.add(cyl('x', 1.02, 1.02, 0.16, m(C.orange, { metalness: 0.45 }), 0, -1.3, 0)); cl.add(tor(0.93, 0.06, m(C.rubber), -0.08, -1.3, 0, 'x')); cl.add(box(0.14, 1.35, 0.34, m(C.orange), 0.16, -0.65, 0)); cl.add(cyl('x', 0.16, 0.16, 0.42, m(C.brass), 0.22, -1.3, 0, { seg: 6 })); cl.add(cyl('z', 0.2, 0.2, 0.6, m(C.orange), 0.05, 0, 0)); cl.position.set(-0.66, 3.3, 0); p.add(cl);
     p = part('Hinge pin and cover', 'The cover bolts on top so the clapper can be inspected. Worn hinge pins let it flutter and wear.', [0, 3, 0]);
-    p.add(cyl('z', 0.1, 0.1, 1.8, steel(), -0.4, 2.9, 0)); p.add(cyl('y', 1, 1, 0.3, m(C.grey), 0, 3.9, 0));
-    const f = k.flow([[-4, 2, 0], [4, 2, 0]], C.water, 16, 0.3);
-    k.anims.push(t => { const on = (t % 8) < 5; cl.rotation.z += ((on ? 1.1 : 0) - cl.rotation.z) * 0.08; f.open = on; }); f.on = () => f.open !== false;
+    p.add(cyl('z', 0.1, 0.1, 2.1, steel(), -0.62, 3.3, 0)); p.add(cyl('y', 1.5, 1.5, 0.3, bd(), 0, 4.78, 0)); p.add(cyl('y', 0.7, 0.8, 0.18, bd(), 0, 5, 0)); p.add(tor(0.3, 0.07, m(C.yellow), 0, 5.28, 0, 'z')); for (let i = 0; i < 10; i++) { const a = (i + 0.5) / 10 * 2 * PI; p.add(cyl('y', 0.1, 0.1, 0.22, steel(), Math.cos(a) * 1.27, 5, Math.sin(a) * 1.27, { seg: 6 })); }
+    const f = k.flow([[-4, 2, 0], [-0.9, 2, 0], [0, 1.7, 0], [4, 2, 0]], 0x8fd0ff, 18, 0.3);
+    k.anims.push(t => { const on = (t % 8) < 5; cl.rotation.z += ((on ? 1.12 : 0) - cl.rotation.z) * 0.08; f.open = on; }); cl.rotation.z = 0.55; f.on = () => f.open !== false;
     return k;
   };
 
@@ -352,18 +359,18 @@ window.PortlineExtra = H => {
 
   // ===== Knock-out drum with demister =====
   X.kod = () => {
-    const k = make(), { part } = k; k.cutDefault = true;
+    const k = make(), { part } = k; k.cutDefault = true; const sh = () => m(0xd9dee3, { metalness: 0.35, roughness: 0.45 }), gas = () => m(0x2f9e86, { metalness: 0.3 }), oil = () => m(C.yellow);
     let p = part('Vessel', 'A vertical drum in front of every compressor and at the foot of every flare. Liquid in a compressor wrecks it in seconds, so the drum has a high-high level trip.', [0, 0, -5], { cut: true });
-    p.add(cyl('y', 1.8, 1.8, 7, m(C.grey), 0, 5, 0, { open: true })); p.add(head('y', 1, 1.8, m(C.grey), 0, 8.5, 0)); p.add(head('y', -1, 1.8, m(C.grey), 0, 1.5, 0)); p.add(cyl('y', 1.85, 1.85, 1.4, m(C.dark), 0, 0.4, 0, { open: true }));
-    p.add(nozzle('x', 0.45, 1, m(C.grey), 1.8, 5.2, 0)); p.add(nozzle('y', 0.4, 1, m(C.grey), 0, 9.3, 0)); p.add(nozzle('y', 0.3, 0.8, m(C.grey), 0, 0.6, 0, -1));
+    p.add(cyl('y', 1.8, 1.8, 7, sh(), 0, 5, 0, { open: true })); p.add(head('y', 1, 1.8, sh(), 0, 8.5, 0)); p.add(head('y', -1, 1.8, sh(), 0, 1.5, 0)); p.add(cyl('y', 1.85, 1.85, 1.4, m(C.dark), 0, 0.4, 0, { open: true })); p.add(ring(1.85, 2.2, 0.12, m(C.dark), 0, -0.25, 0)); for (const y of [1.6, 5, 8.4]) p.add(tor(1.82, 0.05, sh(), 0, y, 0, 'y'));
+    p.add(nozzle('x', 0.45, 1, gas(), 1.8, 5.2, 0)); p.add(nozzle('y', 0.4, 1, gas(), 0, 9.3, 0)); p.add(pipe([[0, 0.75, 0], [0, 0.25, 0], [2.9, 0.25, 0]], 0.24, oil())); p.add(flange('x', 0.45, oil(), 2.95, 0.25, 0));
     p = part('Inlet vane device', 'Spreads the incoming gas and drops the bulk liquid out before it reaches the mesh.', [3, 0, 0]);
-    for (let i = 0; i < 5; i++) { const v = box(0.08, 0.9, 1.6, m(C.steel), 1.1 - i * 0.2, 5.2, 0); v.rotation.y = 0.5; p.add(v); }
+    for (let i = 0; i < 6; i++) { const v = cyl('y', 0.62, 0.62, 1.05, m(C.orange, { side: T.DoubleSide }), 1.25 - i * 0.38, 5.2, -0.62, { open: true, ts: -0.2, tl: 1.25, seg: 10 }); p.add(v); } for (const y of [4.66, 5.74]) p.add(box(2.5, 0.06, 1.2, m(C.orange), 0.45, y, -0.3));
     p = part('Wire-mesh demister', 'Fine droplets hit the wires, merge and drain back. Pressure drop across the pad rises if it fouls or floods.', [0, 4, 0]);
-    p.add(cyl('y', 1.75, 1.75, 0.5, m(0xb8c1ca, { roughness: 0.95 }), 0, 7.4, 0));
+    p.add(cyl('y', 1.74, 1.74, 0.5, m(0x7fb3c8, { roughness: 0.95, transparent: true, opacity: 0.75 }), 0, 7.4, 0)); for (let i = 0; i < 9; i++) for (const y of [7.13, 7.67]) { const x = -1.6 + i * 0.4, h = 2 * Math.sqrt(Math.max(0.05, 3.02 - x * x)); p.add(box(0.05, 0.05, h, m(C.dark), x, y, 0)); } p.add(tor(1.72, 0.06, m(C.dark), 0, 7.1, 0, 'y'));
     p = part('Liquid level and boot', 'Collected liquid is drained on level control. The level bridle carries a gauge, a transmitter and the independent high-high switch.', [-3, 0, 0]);
-    p.add(cyl('y', 1.75, 1.75, 1.6, m(C.oil, { transparent: true, opacity: 0.7 }), 0, 2.6, 0)); p.add(cyl('y', 0.15, 0.15, 3.6, m(C.steel), -2.3, 3.6, 0)); p.add(box(0.4, 0.5, 0.4, m(C.blue), -2.3, 5.6, 0));
-    k.flow([[3.2, 5.2, 0], [1, 5.2, 0], [0, 6, 0], [0, 7.6, 0], [0, 10, 0]], 0xdfe7ef, 18, 0.3, 0.1);
-    for (let i = 0; i < 3; i++) k.flow([[0.8 - i * 0.6, 5, 0.4], [0.8 - i * 0.6, 3.4, 0.4]], C.oil, 4, 0.3, 0.08);
+    p.add(cyl('y', 1.74, 1.74, 1.6, m(0xa8672a, { transparent: true, opacity: 0.85, roughness: 0.25 }), 0, 2.55, 0)); p.add(cyl('y', 0.14, 0.14, 4, m(C.steel), -2.5, 3.6, 0)); for (const y of [1.9, 5.3]) p.add(pipe([[-1.75, y, 0], [-2.5, y, 0]], 0.09, m(C.steel))); p.add(cyl('y', 0.1, 0.1, 2.4, glass(0xffffff), -2.95, 3.6, 0)); p.add(cyl('y', 0.08, 0.08, 1.3, m(0xa8672a), -2.95, 3.05, 0)); for (const y of [2.35, 4.85]) p.add(pipe([[-2.5, y, 0], [-2.95, y, 0]], 0.06, m(C.steel))); p.add(cyl('y', 0.32, 0.32, 0.6, m(C.blue), -2.5, 5.9, 0)); p.add(box(0.42, 0.5, 0.42, m(C.red), -2.5, 4.6, 0.42));
+    k.flow([[3.2, 5.2, 0], [1, 5.2, 0], [0, 6, 0], [0, 7.6, 0], [0, 10.4, 0]], 0x8ff0d8, 20, 0.3, 0.1);
+    for (let i = 0; i < 3; i++) k.flow([[0.8 - i * 0.6, 5, 0.4], [0.8 - i * 0.6, 3.4, 0.4]], 0xd08a3a, 4, 0.3, 0.08); k.flow([[0, 1.6, 0], [0, 0.25, 0], [3, 0.25, 0]], 0xd08a3a, 6, 0.25, 0.09);
     return k;
   };
 

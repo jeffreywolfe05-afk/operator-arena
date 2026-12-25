@@ -39,7 +39,7 @@
     g.building(-41.6, 12, 11, 6.4, 6.4, { fl: 2, lit: 1, stripe: 'green' }); for (let i = 0; i < 5; i++) g.car(-46 + i * 2.4, 18.6, PI / 2, ['red', 'white', 'blue', 'dark', 'white'][i]); g.box(-41, .02, 18.6, 15, .06, 5, 'dark');
     { const r = GP.rnd(41); for (let i = 0; i < 46; i++) { const x = -60 + r() * 84, z = -40 + r() * 6; g.tree(x, Math.abs(x + 50) < 4 || Math.abs(x + 14) < 4 || Math.abs(x - 20) < 4 ? z - 0 : z, .7 + r() * .8, r() * 6 | 0); } for (let i = 0; i < 200; i++) { const t = r(), x = -61 + t * 34, z = 24 + t * 17 + (r() - .5) * 13; if (z > 40.6 || Math.abs(x + 41) < 9 && z < 24) continue; const h = .8 + r() * 1.3; for (let k = 0; k < 3; k++) g.beam([x + k * .22, 0, z], [x + k * .3 + .2, h, z + .1 * k], .14, k % 2 ? [0xb7a45c, 0, 1] : [0x7f8c42, 0, 1]); } for (let i = 0; i < 10; i++) g.tree(-26 + r() * 22, 30 + r() * 9, .7 + r() * .7, r() * 6 | 0); }
     for (let x = -22; x < 60; x += 16) g.pole(x, 21.4, 7.6, -PI / 2);
-    return S.finish({ yaw: -.4, pitch: .47, dist: 250, t: [0, 7.5, 1] });
+    return S.finish({ yaw: -.4, pitch: .47, dist: 256, t: [0, 8.8, 1] });
   };
 
   // ================= SKERRY DEEP ALPHA =================

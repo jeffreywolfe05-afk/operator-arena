@@ -193,10 +193,44 @@
   window.Schem.almIds = (a, key) => [a.tag, a.pump, AT[key], ...(`${key} ${a.desc}`.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || [])].filter(Boolean);
 })();
 
-/* On a phone the drawing is cropped. A tag that is less than two thirds in the picture, a link button that the top or bottom edge slices, and a name whose machine is out of the picture are left out until they can be read. A tag in alarm always stays. */
-Schem.trim = (sv, on) => {
-  if (!sv._cut) { if (!on) return; const A = sv.getScreenCTM(); if (!A || !sv.getBoundingClientRect().width) return; const box = e => { try { const b = e.getBBox(), m = A.inverse().multiply(e.getScreenCTM()); return b.width && [b.x * m.a + m.e, b.y * m.d + m.f, (b.x + b.width) * m.a + m.e, (b.y + b.height) * m.d + m.f]; } catch (q) { return null; } };
-    sv._cut = [...sv.querySelectorAll('.go')].map(e => ({ e, b: box(e) })); sv.querySelectorAll('.val').forEach(e => { const f = e.querySelector('.frame'); if (f) sv._cut.push({ e, b: box(f), v: 1 }); }); sv.querySelectorAll('.hot:not(.val):not(.go)').forEach(g => { const m = g.querySelector('.mch, .eqp'), t = g.querySelector('text.sm, text.lbl'); if (m && t) sv._cut.push({ e: t, b: box(t), m: box(m) }); }); sv.querySelectorAll('text.sm').forEach(e => { if (!e.closest('.hot, .egr, [data-fig]')) sv._cut.push({ e, b: box(e), s: 1 }); }); sv._cut = sv._cut.filter(q => q.b && (!('m' in q) || q.m)); }
-  const v = sv.viewBox.baseVal, r = sv.getBoundingClientRect(), h = r.width ? v.width * r.height / r.width : v.height, y0 = v.y + v.height / 2 - Math.max(h, v.height) / 2, y1 = y0 + Math.max(h, v.height), x0 = v.x, x1 = v.x + v.width, part = (a, b, lo, hi) => Math.max(0, Math.min(b, hi) - Math.max(a, lo)) / (b - a);
-  for (const q of sv._cut) { const cut = on && (q.v ? part(q.b[1], q.b[3], y0, y1) * part(q.b[0], q.b[2], x0, x1) < 0.7 : part(q.b[1], q.b[3], y0, y1) < 0.85 || (q.m || q.s) && part(q.b[0], q.b[2], x0 + 6, x1 - 6) < 0.9 || q.m && part(q.m[1], q.m[3], y0, y1) * part(q.m[0], q.m[2], x0, x1) < 0.3); if (cut !== !!q.c) { q.c = cut; q.e.classList.toggle('cutb', cut); } }
+/* On a phone the drawing is cropped, and nothing on it may be sliced by the edge.
+   A tag that stands partly outside slides in, as long as it covers nothing there; else it waits until it can be read whole. A tag in alarm always stays.
+   The title of a graph slides along with the edge. Every other text, link button or paragraph is whole or it is not there. */
+Schem.trim = (sv, on, cover = 0) => { // cover: how much of the lower part an open faceplate covers, in pixels
+  if (!sv._cut) { if (!on) return; if (!Schem.trimSet(sv)) return; }
+  const v = sv.viewBox.baseVal, r = sv.getBoundingClientRect(); if (on && !r.width) return;
+  const h = r.width ? v.width * r.height / r.width : v.height, u = r.width ? v.width / r.width : 1, y0 = v.y + v.height / 2 - Math.max(h, v.height) / 2, y1 = y0 + Math.max(h, v.height) - cover * u, x0 = v.x, x1 = v.x + v.width, C = sv._cut;
+  const part = (b, m = 0) => Math.max(0, Math.min(b[2], x1 - m) - Math.max(b[0], x0 + m)) * Math.max(0, Math.min(b[3], y1) - Math.max(b[1], y0)) / ((b[2] - b[0]) * (b[3] - b[1]));
+  const hide = (q, c) => { if (c !== !!q.c) { q.c = c; q.e.classList.toggle('cutb', c); } }, move = (q, x, y) => { const k = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : ''; if (k !== (q.k || '')) { q.k = k; q.e.style.translate = k; } };
+  if (!on) { for (const q of C.tags.concat(C.txt, C.go, C.gr)) { hide(q, false); move(q, 0, 0); } return; }
+  // tags: the whole ones keep their place, then the ones in alarm, then the ones that are nearly in
+  const hit = (a, b) => a[0] < b[2] + 3 && a[2] > b[0] - 3 && a[1] < b[3] + 3 && a[3] > b[1] - 3, at = [], late = [], lay = [], over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), X = [x0 + 7 * u, x1 - 7 * u], Y = [y0 + 12 * u, y1 - 5 * u], slide = b => [b[0] < X[0] ? X[0] - b[0] : Math.min(0, X[1] - b[2]), b[1] < Y[0] ? Y[0] - b[1] : Math.min(0, Y[1] - b[3])], by = (b, d) => [b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]];
+  const own = cover && C.tags.find(q => q.e.classList.contains('sel')); if (own) { const d = slide(own.b); hide(own, false); move(own, ...d); at.push(by(own.b, d)); } // the loop that is open stays beside its valve, however far apart they are drawn
+  for (const q of C.tags) { if (q === own) continue; q.p = part(q.b, 5 * u); if (own && q.p > 0.985 && hit(q.b, at[0])) q.p = 0; if (q.p > 0.985) { hide(q, false); move(q, 0, 0); at.push(q.b); } else if (q.p < 0.02) { hide(q, true); move(q, 0, 0); } else { q.hot = /\b(a[123]|sel|tgt)\b/.test(q.e.getAttribute('class')); late.push(q); } }
+  for (const q of late.sort((a, b) => b.hot - a.hot || b.p - a.p)) {
+    const b = q.b, [dx, dy] = slide(b), n = by(b, [dx, dy]);
+    const free = q.p > (q.hot ? 0.3 : 0.5) && !(q.pan && (n[0] < q.pan.b[0] || n[2] > q.pan.b[2] || n[1] < q.pan.b[1] || n[3] > q.pan.b[3])) && !at.some(o => hit(n, o)) && !C.obs.some(o => q.hot ? hit(n, o) && !hit(b, o) : over(n, o) - over(b, o) > 0.04 * (b[2] - b[0]) * (b[3] - b[1])); if (free) { hide(q, false); move(q, dx, dy); at.push(n); if (q.hot) lay.push(n); } else { move(q, 0, 0); hide(q, q.p < 0.93); if (q.p >= 0.93 || q.hot) at.push(b); }
+  }
+  if (own) lay.push(at[0]);
+  for (const q of C.go) hide(q, part(q.b, 3 * u) < 0.93);
+  for (const q of C.gr) hide(q, part(q.b) < 0.45 || !!q.pan && q.pan.c); // the first lines of a graph say nothing
+  const off = new Set();
+  for (const q of C.txt) { const t = q.e.textContent.length; if (!q.b || q.n !== t) { q.n = t; q.b = t ? C.box(q.e) : null; } if (!q.b) continue;
+    let c = part(q.b, 9 * u) < 0.985 || q.b[1] < y0 + 7 * u && q.b[3] > y0 /* under the unit's name */, dx = 0; if (c && q.title && q.b[1] > y0 && q.b[3] < y1 && q.b[0] < x0 + 6 * u) { dx = x0 + 12 * u - q.b[0]; c = q.b[2] + dx > Math.min(q.title[2] - 6, x1 - 6 * u); if (c) dx = 0; }
+    if (lay.some(o => over(o, q.b) > 0) || q.m && part(q.m) < 0.3 || q.t && (q.t.c || q.t.k)) c = true; q.w = c; move(q, dx, 0); if (c && q.g) off.add(q.g); }
+  for (const q of C.txt) if (q.b) hide(q, q.w || !!q.g && off.has(q.g));
+};
+Schem.trimSet = sv => {
+  const A = sv.getScreenCTM(); if (!A || !sv.getBoundingClientRect().width) return false;
+  const box = e => { try { const b = e.getBBox(), B = sv.getScreenCTM().inverse().multiply(e.getScreenCTM()); return b.width && b.height && [b.x * B.a + B.e, b.y * B.d + B.f, (b.x + b.width) * B.a + B.e, (b.y + b.height) * B.d + B.f]; } catch (q) { return null; } }, C = { box, tags: [], go: [], txt: [], gr: [], obs: [] };
+  sv.querySelectorAll('.val').forEach(e => { const f = e.querySelector('.frame'), b = f && box(f); if (b) C.tags.push({ e, b }); });
+  sv.querySelectorAll('.go').forEach(e => { const b = box(e); if (b) { C.go.push({ e, b }); C.obs.push(b); } });
+  sv.querySelectorAll('.hot:not(.val):not(.go)').forEach(e => { const b = box(e); if (b && b[2] - b[0] < 420) C.obs.push(b); });
+  sv.querySelectorAll('.egr, .ngrp').forEach(e => { const b = box(e); if (b) C.gr.push({ e, b }); });
+  C.gr.sort((a, b) => b.e.classList.contains('ngrp') - a.e.classList.contains('ngrp'));
+  for (const q of [...C.tags, ...C.gr]) q.pan = C.gr.find(g => g !== q && g.e.classList.contains('ngrp') && q.b[0] >= g.b[0] - 2 && q.b[2] <= g.b[2] + 2 && q.b[1] >= g.b[1] - 2 && q.b[3] <= g.b[3] + 2); // a tag stays in its own frame, and a graph goes when its frame goes
+  let l = null, g = 0; sv.querySelectorAll('text').forEach(e => { if (e.closest('.val, .go, .tpv, .tpl, .ttp, [data-fig]')) return; const G = e.closest('.egr'), H = !G && e.closest('.hot'), q = { e, b: box(e), n: e.textContent.length };
+    if (G) { if (G !== (l && l.G)) q.title = box(G); q.G = G; } else if (H) { const m = H.querySelector('.mch, .eqp'); q.m = m && box(m); } else if (q.b) { C.obs.push(q.b); q.t = C.tags.find(t => t.b[1] < q.b[3] - 4 && t.b[3] > q.b[1] + 4 && Math.max(t.b[0] - q.b[2], q.b[0] - t.b[2]) < 18 && Math.max(t.b[0] - q.b[2], q.b[0] - t.b[2]) > -4); /* the name beside a tag goes with it */ if (l && l.b && !l.G && !l.H && Math.abs(l.b[0] - q.b[0]) < 2 && q.b[1] - l.b[1] > 0 && q.b[1] - l.b[1] < 32) q.g = l.g = l.g || ++g; }
+    q.H = H; C.txt.push(q); l = q; });
+  sv._cut = C; return true;
 };

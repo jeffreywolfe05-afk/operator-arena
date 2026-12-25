@@ -13,19 +13,19 @@ window.PortlineExtra3 = H => {
 
   // ===== Spiral-wound main cryogenic heat exchanger =====
   X.mche = () => {
-    const k = make(), { part } = k;
+    const k = make(), { part } = k; k.cutDefault = true;
     let p = part('Pressure shell', 'An aluminium or stainless pressure shell up to 60 m tall and 5 m across. Mixed refrigerant boils on the shell side, falling as a film over the tube bundles and pulling heat out of everything inside the tubes.', [-6, 0, 0], { cut: true });
     p.add(cyl('y', 2.6, 2.6, 15, alu(), 0, 9, 0)); p.add(head('y', 1, 2.6, alu(), 0, 16.5, 0)); p.add(head('y', -1, 2.6, alu(), 0, 1.5, 0));
     p = part('Warm bundle', 'The lower tube bundle. Dried natural gas at about -35 °C (after propane precooling) and the warm part of the refrigerant are cooled to about -120 °C here. Thousands of small aluminium tubes are wound in helical layers around a central mandrel.', [5, -1, 0]);
-    p.add(helix(1.6, 5.5, 9, 0.12, m(0x9aa6b2, { metalness: 0.8, roughness: 0.3 }), 0, 5.2, 0)); p.add(helix(1.2, 5.5, 9, 0.12, m(0x8c98a4, { metalness: 0.8, roughness: 0.3 }), 0, 5.2, 0)); p.add(helix(2.0, 5.5, 9, 0.12, m(0xa8b3bd, { metalness: 0.8, roughness: 0.3 }), 0, 5.2, 0));
+    p.add(helix(1.6, 5.5, 9, 0.12, m(0x7e5bd0, { metalness: 0.45, roughness: 0.35 }), 0, 5.2, 0)); p.add(helix(1.2, 5.5, 9, 0.12, m(0xd08a3a, { metalness: 0.45, roughness: 0.35 }), 0, 5.2, 0)); p.add(helix(2.0, 5.5, 9, 0.12, m(0x2f9e86, { metalness: 0.45, roughness: 0.35 }), 0, 5.2, 0));
     p = part('Cold bundle', 'The upper bundle takes the gas from about -120 °C down to -150 to -160 °C, where it is fully liquid. This is where temperature differences are tightest and where frozen water or CO₂ first blocks tubes.', [5, 2, 0]);
-    p.add(helix(1.6, 5, 9, 0.11, m(0xc5ddf0, { metalness: 0.7, roughness: 0.3 }), 0, 11.6, 0)); p.add(helix(1.2, 5, 9, 0.11, m(0xb8d2e8, { metalness: 0.7, roughness: 0.3 }), 0, 11.6, 0)); p.add(helix(2.0, 5, 9, 0.11, m(0xd5e6f3, { metalness: 0.7, roughness: 0.3 }), 0, 11.6, 0));
+    p.add(helix(1.6, 5, 9, 0.11, m(0x9b7be0, { metalness: 0.4, roughness: 0.35 }), 0, 11.6, 0)); p.add(helix(1.2, 5, 9, 0.11, m(0x2f8fd6, { metalness: 0.4, roughness: 0.35 }), 0, 11.6, 0)); p.add(helix(2.0, 5, 9, 0.11, m(0x58c4f5, { metalness: 0.4, roughness: 0.35 }), 0, 11.6, 0));
     p = part('Central mandrel', 'The core pipe the tubes are wound around. It carries the weight of the bundles and keeps the winding pattern even, so every tube has the same length and the same pressure drop.', [0, 0, 5]);
     p.add(cyl('y', 0.45, 0.45, 13, steel(), 0, 8.4, 0));
     p = part('Refrigerant distributors', 'Spray headers above each bundle. The JT valve flashes the high-pressure refrigerant, and the distributor spreads the cold two-phase mixture evenly over the bundle. A bad distribution leaves part of the bundle warm.', [-4, 2, 4]);
-    for (const y of [8.4, 14.6]) { p.add(tor(1.9, 0.14, steel(), 0, y, 0)); for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; p.add(cyl('y', 0.05, 0.05, 0.4, steel(), Math.cos(a) * 1.9, y - 0.25, Math.sin(a) * 1.9)); } }
+    for (const y of [8.4, 14.6]) { p.add(tor(1.9, 0.14, m(0x7e5bd0), 0, y, 0)); for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; p.add(cyl('y', 0.05, 0.05, 0.4, m(0x7e5bd0), Math.cos(a) * 1.9, y - 0.25, Math.sin(a) * 1.9)); } }
     p = part('Gas feed and LNG outlet nozzles', 'Feed gas enters the bottom of the tube side; LNG leaves from the top of the cold bundle to the JT or expander and the flash drum. Temperature here (TI-305 on the board) is the number the whole train is run to.', [0, 0, -5]);
-    p.add(nozzle('x', 0.4, 2, steel(), 2.6, 3, 0)); p.add(nozzle('x', 0.4, 2, m(0x6fd3ff), 2.6, 15.8, 0)); p.add(nozzle('x', 0.5, 2, steel(), -2.6, 2.2, 0, -1));
+    p.add(nozzle('x', 0.4, 2, m(0x2f9e86), 2.6, 3, 0)); p.add(nozzle('x', 0.4, 2, m(0x6fd3ff), 2.6, 15.8, 0)); p.add(nozzle('x', 0.5, 2, m(0x7e5bd0), -2.6, 2.2, 0, -1));
     p = part('Cold box insulation and frost', 'In real plants the exchanger sits inside an insulated casing. Frost on the outside means the insulation has failed or a flange is leaking cold.', [-7, 0, -4]);
     for (let i = 0; i < 5; i++) p.add(tor(2.61, 0.05, frost(), 0, 3 + i * 3.2, 0));
     p.add(box(6.6, 0.6, 6.6, conc(), 0, 0.3, 0));
@@ -153,17 +153,17 @@ window.PortlineExtra3 = H => {
 
   // ===== Finger-type slug catcher =====
   X.slug = () => {
-    const k = make(), { part } = k, Z = [-4.4, -2.2, 0, 2.2, 4.4], yAt = x => 2.35 - (x + 6) * 0.055;
+    const k = make(), { part } = k, Z = [-4.4, -2.2, 0, 2.2, 4.4], yAt = x => 2.35 - (x + 6) * 0.055; k.thumbCut = true;
     let p = part('Inlet manifold', 'The pipeline splits here into several identical fingers. Splitting slows the flow so liquid drops out of the gas.', [-4, 0, 0]);
     p.add(cyl('z', 0.78, 0.78, 10.6, steel(), -9.2, 2.5, 0)); for (const e of [-1, 1]) p.add(head('z', e, 0.78, steel(), -9.2, 2.5, e * 5.3)); p.add(pipe([[-13, 2.5, 0], [-9.9, 2.5, 0]], 0.62, m(C.grey))); p.add(flange('x', 1, steel(), -13, 2.5, 0)); actValve(p, -11.4, 3.65, 0, 0.3); p.add(sph(0.95, steel(), -11.4, 2.5, 0)); for (const x of [-12.4, -10.4]) p.add(flange('x', 0.95, steel(), x, 2.5, 0)); for (const z of Z) { p.add(cyl('x', 0.66, 0.5, 1.6, steel(), -7.7, 2.42, z)); p.add(tor(0.52, 0.04, steel(), -8.4, 2.45, z, 'x')); }
     p = part('Fingers', 'Long, slightly sloped pipes, often more than a metre across and a hundred metres long. The slope lets liquid run downhill while gas leaves from the high end. A slug of liquid pushed in by pigging fills them like a buffer.', [0, 3, 0], { cut: true });
     for (const z of Z) { const f = cyl('x', 0.66, 0.66, 15.4, steel(), 0.8, yAt(0.8), z); f.rotation.z = PI / 2 - 0.055; p.add(f); for (const x of [-4.4, 0.6, 5.6]) p.add(tor(0.665, 0.03, steel(), x, yAt(x), z, 'x')); p.add(head('x', 1, 0.66, steel(), 8.45, yAt(8.45), z)); }
     p = part('Gas risers', 'Small risers at the high end take the gas off each finger to the gas header. Gas goes on to the plant at pipeline pressure (PI-104).', [0, 5, 0]);
-    for (const z of Z) { p.add(nozzle('y', 0.28, 0.5, steel(), -5.4, 2.95, z)); p.add(cyl('y', 0.28, 0.28, 1.6, steel(), -5.4, 4.2, z)); } p.add(cyl('z', 0.5, 0.5, 10.6, steel(), -5.4, 5.2, 0)); p.add(head('z', -1, 0.5, steel(), -5.4, 5.2, -5.3)); p.add(flange('z', 0.85, steel(), -5.4, 5.2, 5.4)); p.add(cyl('y', 0.08, 0.08, 0.8, steel(), -5.4, 6, -2)); p.add(cyl('z', 0.24, 0.24, 0.12, m(0xf4f7fa), -5.4, 6.5, -1.9)); for (const z of [-3.3, 3.3]) p.add(box(0.2, 4.6, 0.2, m(C.dark), -5.4, 2.5, z));
+    for (const z of Z) { p.add(nozzle('y', 0.28, 0.5, m(0x2f9e86, { metalness: 0.4, roughness: 0.4 }), -5.4, 2.95, z)); p.add(cyl('y', 0.28, 0.28, 1.6, m(0x2f9e86, { metalness: 0.4, roughness: 0.4 }), -5.4, 4.2, z)); } p.add(cyl('z', 0.5, 0.5, 10.6, m(0x2f9e86, { metalness: 0.4, roughness: 0.4 }), -5.4, 5.2, 0)); p.add(head('z', -1, 0.5, m(0x2f9e86, { metalness: 0.4, roughness: 0.4 }), -5.4, 5.2, -5.3)); p.add(flange('z', 0.85, m(0x2f9e86, { metalness: 0.4, roughness: 0.4 }), -5.4, 5.2, 5.4)); p.add(cyl('y', 0.08, 0.08, 0.8, m(0x2f9e86, { metalness: 0.4, roughness: 0.4 }), -5.4, 6, -2)); p.add(cyl('z', 0.24, 0.24, 0.12, m(0xf4f7fa), -5.4, 6.5, -1.9)); for (const z of [-3.3, 3.3]) p.add(box(0.2, 4.6, 0.2, m(C.dark), -5.4, 2.5, z));
     p = part('Liquid storage section', 'The low end of every finger. Level here (LI-102) is held by draining condensate to the stabiliser and condensate tank. If a slug arrives faster than you drain it, the high-high level shuts the inlet ESD valve.', [5, -1.4, 0]);
-    const liq = new T.Group(); for (const z of Z) { const f = cyl('x', 0.6, 0.6, 6.4, m(0xc2a35a, { transparent: true, opacity: 0.85 }), 5.1, yAt(5.1) - 0.02, z); f.rotation.z = PI / 2 - 0.055; liq.add(f); } p.add(liq);
+    const liq = new T.Group(); for (const z of Z) { const f = cyl('x', 0.6, 0.6, 6.4, m(0xd9952e, { transparent: true, opacity: 0.92 }), 5.1, yAt(5.1) - 0.02, z); f.rotation.z = PI / 2 - 0.055; liq.add(f); } p.add(liq);
     p = part('Liquid header and drain valve', 'All fingers drain into one header. The level controller opens the valve just enough to pass the condensate on without letting gas follow it.', [4, 0.6, 0]);
-    for (const z of Z) p.add(pipe([[8.2, 1.2, z], [8.2, 0.6, z], [9.6, 0.6, z]], 0.22, steel())); p.add(cyl('z', 0.36, 0.36, 10, steel(), 9.6, 0.6, 0)); for (const e of [-1, 1]) p.add(head('z', e, 0.36, steel(), 9.6, 0.6, e * 5)); p.add(pipe([[9.9, 0.6, 0], [14, 0.6, 0]], 0.24, steel())); ctlValve(p, 11.8, 0.6, 0, 0.3); p.add(flange('x', 0.5, steel(), 14, 0.6, 0)); gauge(p, 9.6, 0.9, 2.6, 5.2);
+    for (const z of Z) p.add(pipe([[8.2, 1.2, z], [8.2, 0.6, z], [9.6, 0.6, z]], 0.22, m(0xc99a3a, { metalness: 0.4, roughness: 0.4 }))); p.add(cyl('z', 0.36, 0.36, 10, m(0xc99a3a, { metalness: 0.4, roughness: 0.4 }), 9.6, 0.6, 0)); for (const e of [-1, 1]) p.add(head('z', e, 0.36, m(0xc99a3a, { metalness: 0.4, roughness: 0.4 }), 9.6, 0.6, e * 5)); p.add(pipe([[9.9, 0.6, 0], [14, 0.6, 0]], 0.24, m(0xc99a3a, { metalness: 0.4, roughness: 0.4 }))); ctlValve(p, 11.8, 0.6, 0, 0.3); p.add(flange('x', 0.5, m(0xc99a3a, { metalness: 0.4, roughness: 0.4 }), 14, 0.6, 0)); gauge(p, 9.6, 0.9, 2.6, 5.2);
     p = part('Supports and sleepers', 'Concrete sleepers carry the fingers. Each finger can slide on its supports as it expands with temperature.', [0, -3, 0]);
     for (let x = -6; x <= 7.6; x += 3.4) { const h = yAt(x) - 0.62; p.add(box(0.7, 0.5, 11, conc(), x, 0.1, 0)); for (const z of Z) { p.add(box(0.4, h - 0.3, 0.9, m(C.dark), x, h / 2 + 0.15, z)); p.add(cyl('x', 0.72, 0.72, 0.3, m(C.dark), x, yAt(x), z, { ts: PI * 0.7, tl: PI * 0.6, open: true })); } }
     k.anims.push(t => { const s = 0.62 + 0.38 * Math.sin(t * 0.35); liq.scale.set(s, 1, 1); liq.position.x = (1 - s) * 8.4; liq.position.y = -(1 - s) * 0.46; });
@@ -228,7 +228,7 @@ window.PortlineExtra3 = H => {
 
   // ===== Mercury guard bed =====
   X.hgbed = () => {
-    const k = make(), { part } = k;
+    const k = make(), { part } = k; k.thumbCut = true;
     let p = part('Vessel', 'A fixed-bed vessel right after the inlet. Natural gas can carry micrograms of mercury; that is enough to attack the aluminium of the cold box and crack it.', [-4.6, 0, 0], { cut: true });
     skirt(p, 0, 1.8, 1.7); p.add(cyl('y', 1.8, 1.8, 6, steel(), 0, 4.8, 0)); p.add(head('y', 1, 1.8, steel(), 0, 7.8, 0)); p.add(head('y', -1, 1.8, steel(), 0, 1.8, 0)); for (const y of [2.4, 4.8, 7.2]) p.add(tor(1.81, 0.04, steel(), 0, y, 0)); for (const z of [-1, 1]) p.add(box(0.5, 0.6, 0.12, steel(), 0, 8, z * 1.55)); manway(p, 'z', 1, 0.42, 0, 6.9, 1.75); manway(p, 'z', 1, 0.36, 0.7, 2.6, 1.6);
     p = part('Inlet and outlet pipework', 'Gas comes in at the top and leaves at the bottom. Flowing down keeps the pellets from lifting and grinding each other to dust.', [0, 3.2, -2]);
@@ -384,17 +384,21 @@ window.PortlineExtra3 = H => {
 
   // ===== Concept: rollover =====
   X.rollover = () => {
-    const k = make(), { part } = k;
+    const k = make(), { part } = k, back = { open: true, ts: PI * 0.52, tl: PI * 1.16 };
     let p = part('Tank shell', 'A see-through LNG tank, so you can watch the layers inside.', [0, 0, -6], { cut: false });
-    p.add(cyl('y', 5, 5, 8, m(0xb7b2a8, { transparent: true, opacity: 0.18, roughness: 0.9 }), 0, 4, 0, { open: true }));
+    p.add(cyl('y', 5, 5, 8, m(0xb7b2a8, { transparent: true, opacity: 0.1, roughness: 0.9, depthWrite: false }), 0, 4, 0, { open: true })); p.add(cyl('y', 5.75, 5.75, 8.2, conc(), 0, 4.1, 0, { ...back, seg: 48 })); p.add(cyl('y', 5.35, 5.35, 8, m(C.yellow, { roughness: 1, metalness: 0 }), 0, 4, 0, { ...back, seg: 48 })); p.add(cyl('y', 5, 5, 8, m(0xd5dbe1, { metalness: 0.7, roughness: 0.35 }), 0, 4, 0, { ...back, seg: 48 }));
+    for (const a of [PI * 0.52, PI * 1.68]) for (const [r, w, mt] of [[5.55, 0.42, conc()], [5.17, 0.34, m(C.yellow, { roughness: 1, metalness: 0 })]]) { const b = box(0.05, 8.1, w, mt, Math.sin(a) * r, 4.05, Math.cos(a) * r); b.rotation.y = a; p.add(b); }
+    const dome = mesh(new T.SphereGeometry(8.2, 40, 12, -PI * 0.98, PI * 1.16, 0, 0.775), conc()); at(dome, 0, 2.35, 0); p.add(dome); p.add(cyl('y', 0.34, 0.34, 7.6, steel(), -2.2, 4.4, -2.4)); p.add(cyl('y', 0.34, 0.34, 7.6, steel(), -1.1, 4.4, -2.9)); for (const [x, z] of [[1.4, -1.6], [2.6, -1.2]]) { p.add(cyl('y', 0.16, 0.16, 1.3, steel(), x, 10.4, z)); p.add(cyl('y', 0.3, 0.24, 0.6, m(C.red), x, 11.2, z)); }
     p = part('Light upper layer', 'Lighter, colder LNG on top. It boils at the surface and keeps the tank pressure steady.', [0, 3, 0]);
-    const up = cyl('y', 4.8, 4.8, 2, m(0x9fe4ff, { transparent: true, opacity: 0.55 }), 0, 5, 0); p.add(up);
+    const up = cyl('y', 4.8, 4.8, 2, m(0x6fdcff, { transparent: true, opacity: 0.55, roughness: 0.15, depthWrite: false }), 0, 5.02, 0); up.renderOrder = 2; p.add(up);
     p = part('Heavy lower layer', 'Denser LNG, for example from a heavier cargo or from bottom filling. Heat leaking in warms it, but it cannot boil because of the weight of liquid above. Its density slowly falls toward that of the top layer (XI-507 tracks the difference).', [0, -3, 0]);
-    const lo = cyl('y', 4.8, 4.8, 3, m(0x1f6fb0, { transparent: true, opacity: 0.7 }), 0, 2.5, 0); p.add(lo);
+    const lo = cyl('y', 4.8, 4.8, 3.6, m(0x1f6fb0, { transparent: true, opacity: 0.85, roughness: 0.15 }), 0, 2.2, 0); p.add(lo); for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI; p.add(cyl('y', 0.09, 0.02, 0.5, m(C.red), Math.cos(a) * 3.6, 0.62, Math.sin(a) * 3.6, { seg: 10 })); }
+    p = part('Density gauge', 'A probe is lowered through the tank and reads temperature and density on the way. Two flat steps in that profile mean two layers.', [4, 0, 2]);
+    p.add(cyl('y', 0.05, 0.05, 9, m(C.dark), 2.6, 5, 1.6)); for (let i = 0; i < 8; i++) p.add(cyl('y', 0.13, 0.13, 0.22, m(i < 4 ? C.orange : C.green), 2.6, 0.9 + i * 0.72, 1.6, { seg: 14 })); p.add(box(0.7, 0.5, 0.5, m(C.blue), 2.6, 9.7, 1.6));
     p = part('Rollover', 'When the densities match, the layers suddenly mix. The superheated bottom liquid reaches the surface and flashes: boil-off can jump to ten or twenty times normal and lift the relief valves. Prevent it by top-filling heavy LNG, recirculating and watching the density profile.', [0, 6, 4]);
-    const bub = []; for (let i = 0; i < 18; i++) { const b = sph(0.2, m(0xffffff, { transparent: true, opacity: 0.6 }), 0, 0, 0); bub.push(b); p.add(b); }
-    k.anims.push(t => { const ph = (t * 0.08) % 1, mix = ph > 0.7 ? (ph - 0.7) / 0.3 : 0; lo.material.color.setRGB(0.12 + mix * 0.5, 0.43 + mix * 0.4, 0.69 + mix * 0.3); bub.forEach((b, i) => { const q = (t * 0.9 + i / 18) % 1; b.visible = mix > 0; b.position.set(Math.cos(i * 2.1) * 3 * ((i % 5) / 5 + 0.2), 1.5 + q * 5, Math.sin(i * 2.1) * 3 * ((i % 5) / 5 + 0.2)); }); });
-    p.add(cyl('y', 5.5, 5.5, 0.4, conc(), 0, 0.2, 0));
+    const bub = []; for (let i = 0; i < 40; i++) { const b = sph(0.12 + (i % 4) * 0.05, m(0xffffff, { transparent: true, opacity: 0.65 }), 0, 0, 0, { seg: 12, seg2: 8 }); bub.push(b); p.add(b); }
+    k.anims.push(t => { const ph = (t * 0.08) % 1, mix = ph > 0.7 ? (ph - 0.7) / 0.3 : 0; lo.material.color.setRGB(0.014 + mix * 0.32, 0.16 + mix * 0.6, 0.434 + mix * 0.56); bub.forEach((b, i) => { const q = (t * 0.9 + i / 40) % 1; b.visible = mix > 0 || i < 9; if (mix > 0) b.position.set(Math.cos(i * 2.1) * 3.8 * ((i % 7) / 7 + 0.14), 0.8 + q * 5.4, Math.sin(i * 2.1) * 3.8 * ((i % 7) / 7 + 0.14)); else b.position.set(Math.cos(i * 2.4) * 3.4, 5.4 + q * 0.6, Math.sin(i * 2.4) * 3.4); }); });
+    p.add(cyl('y', 6.3, 6.3, 0.4, conc(), 0, 0.2, 0));
     return k;
   };
 

@@ -82,7 +82,7 @@
   const res = () => Math.max(0, get('FI-702') - get('FI-709') - get('FI-710')), m3 = f => () => `${f().toFixed(1)} m³/h`;
   Schem.brs['or-out'] = { tag: 'FI-709', t: 'What the used oil becomes', max: 8, rows: [['Base oil', '#e0a94a', () => get('FI-709'), m3(() => get('FI-709'))], ['Gasoil', '#b98a4a', () => get('FI-710'), m3(() => get('FI-710'))], ['Residue for fuel oil', '#7a5a34', res, m3(res)]],
     foot: S => { const p = get('PDI-708'), r = 0.36 * S.u.oru.frate * (get('FI-707') / 80) * (get('FI-702') / 8); return p > 2 ? ['Swap the leaf filter now', 'al'] : r < 0.02 ? ['No cake builds on the filter', ''] : [`Leaf filter is full in ${hrs((2 - p) / r)}`, (2 - p) / r < 1 ? 'al' : '']; } };
-  PL.U.oru.main = [532, 20, 345, 372, 220]; PL.U.oru.graph = [6, 410, 330, 188];
+  PL.U.oru.main = [532, 20, 440, 372, 220, -50, 490]; PL.U.oru.graph = [6, 410, 330, 188];
   PL.U.oru.g = [
     ['t', 6, 40, 'Used oil from trucks', 13], ['L', '10,48 10,84 24,84', 'p', 'LI-701'], ['tank', 24, 66, 116, 112, 'LI-701', 'T-701'], ['v', 48, 184, 'LI-701'],
     ['L', '36,178 36,262 75,262', 'p', 'FI-702'], ['L', '36,262 36,336 75,336', 'p', 'P-702B'], ['pump', 90, 262, 'P-702A'], ['pump', 90, 336, 'P-702B'], ['L', '105,336 132,336', 'p', 'P-702B'], ['L', '105,262 132,262 132,388 372,388 372,270', 'p', 'FI-702'], ['cv', 214, 388, 'FV-702', 't'], ['c', 150, 280, 'FIC-702'],
