@@ -601,7 +601,7 @@
       u.b = Math.min(1.3, u.b + wBed / 100 / 3600 * dt);
       const heatOn = u.r < 0.7;
       { const c = S.ctl['TIC-410'], idle = !u.heat ? 'the regeneration heater H-410 has failed' : heatOn ? null : 'no bed needs heat now. It goes back to AUTO when the next bed is regenerated';
-        S.vlv['EV-410'].force = idle ? 0 : null; if (idle) { PL.hold('TIC-410', idle, true); c.op = 0; } else if (c.lock) { PL.hold('TIC-410', null); c.mode = 'AUTO'; } }
+        S.vlv['EV-410'].force = idle ? 0 : null; if (idle) { PL.hold('TIC-410', idle, true, false, !!u.heat); c.op = 0; } else if (c.lock) { PL.hold('TIC-410', null); c.mode = 'AUTO'; } }
       st('TI-410', lag(g('TI-410'), 30 + (u.heat && heatOn ? pos(S, 'EV-410') * 260 : 0), heatOn ? 240 : 400, dt));
       const tr = g('TI-410');
       if (heatOn) u.r = Math.min(0.7, u.r + (tr >= 200 ? 1 : tr >= 150 ? 0.35 : 0) * 0.7 / 1800 * dt);
@@ -871,7 +871,7 @@
       const fc = S.pmp['FC-610'];
       if (fc.run && g('PI-601') < 25) PL.tripPump('FC-610', 'hydrogen supply pressure low');
       u.fcT = fc.run ? u.fcT + dt : 0;
-      { const c = S.ctl['JIC-610']; if (!fc.run) { PL.hold('JIC-610', 'the fuel cell FC-610 is not running', true); c.op = 0; } else if (c.lock) { PL.hold('JIC-610', null); c.mode = 'AUTO'; } }
+      { const c = S.ctl['JIC-610']; if (!fc.run) { PL.hold('JIC-610', 'the fuel cell FC-610 is not running', true, false, !fc.trip); c.op = 0; } else if (c.lock) { PL.hold('JIC-610', null); c.mode = 'AUTO'; } }
       const fcP = fc.run && u.fcT > 60 ? 10 * pos(S, 'IV-610') : 0;
       st('JI-610', lag(g('JI-610'), fcP, 5, dt));
       const eta = 0.58 - 0.1 * g('JI-610') / 10, h2fc = g('JI-610') > 0.01 ? g('JI-610') * 1000 / (LHV * eta) : 0;

@@ -351,7 +351,7 @@
       P('K-401', { drv: 'Gas turbine GT-401', desc: 'MR compressor string (GT-401)', rated: 900, run: true, kind: 'comp' });
       P('K-402', { drv: 'Gas turbine GT-402', desc: 'Propane compressor string (GT-402)', rated: 600, run: true, kind: 'comp' });
       P('P-407B', { desc: 'K-401 auxiliary lube oil pump', rated: 12, auto: true });
-      C('FIC-404', { desc: 'K-401 anti-surge', pv: 'FI-404', out: 'FV-404', sp: 1500, hi: 3000, kp: 1.2, ti: 4, op: 0 });
+      C('FIC-404', { track: false, desc: 'K-401 anti-surge', pv: 'FI-404', out: 'FV-404', sp: 1500, hi: 3000, kp: 1.2, ti: 4, op: 0 });
       C('PIC-409', { desc: 'Propane suction pressure (hot gas bypass)', pv: 'PI-409', out: 'FV-408', sp: 0.2, lo: -0.5, hi: 3, kp: 1.2, ti: 8, op: 0 });
       S.pmp['K-401'].permit = () => g('PI-407') < 1.5 ? 'Start permissive: lube oil pressure must be above 1.5 bar (start the aux oil pump).' : S.u.utl && g('PI-704') < 20 ? 'Start permissive: fuel gas header must be above 20 barg.' : null;
       S.pmp['K-402'].permit = () => g('LI-415') > 50 ? 'Start permissive: suction drum level must be below 50 %.' : S.u.utl && g('PI-704') < 20 ? 'Start permissive: fuel gas header must be above 20 barg.' : null;
@@ -376,7 +376,7 @@
       st('PI-407', lag(g('PI-407'), Math.max(0, (K.run ? 2.4 - u.filt : 0.1) + (aux.run ? (K.run ? 0.75 : 1.8) : 0)), 5, dt));
       if (K.run && g('PI-407') < 1.2) PL.tripPump('K-401', 'lube oil pressure low-low');
       // MR compressor: flow, power, speed
-      if (!K.run) { const c = S.ctl['FIC-404'], v = S.vlv['FV-404']; v.force = 100; c.op = 100; c.e1 = null; } else if (S.vlv['FV-404'].force === 100) S.vlv['FV-404'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
+      if (!K.run) S.vlv['FV-404'].force = 100; else if (S.vlv['FV-404'].force === 100) S.vlv['FV-404'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
       const Q = K.run ? g('FI-309') + 1100 * pos(S, 'FV-404') : 0;
       st('FI-404', lag(g('FI-404'), Q, 1.5, dt));
       const req = 0.04 * g('FI-404') + 6;
@@ -388,7 +388,7 @@
       if (K.run && g('TI-402') > 600) PL.tripPump('K-401', 'GT-401 exhaust temperature high-high');
       const sm = K.run ? (g('FI-404') - 1350) / 1500 * 100 : 0;
       st('XI-405', sm); S.tags['XI-405'].mute = !K.run || u.spd < 0.85; // the margin means nothing on a stopped machine or during run-up
-      PL.hold('FIC-404', K.run ? null : 'K-401 is stopped, the recycle valve is held open for the next start'); PL.hold('PIC-409', K2.run ? null : 'K-402 is stopped, the bypass is held open for the next start');
+      PL.needs('FIC-404', K.run, 'K-401 is stopped, the recycle valve is held open for the next start', 100, true); PL.needs('PIC-409', K2.run, 'K-402 is stopped, the bypass is held open for the next start', 100, true);
       u.kOn = K.run ? (u.kOn || 0) + dt : 0; // the first seconds of a start run on recycle, below the surge line
       if (K.run && u.kOn > 90 && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
         u.surge.push(S.t); u.surge = u.surge.filter(x => S.t - x < 120);
@@ -403,7 +403,6 @@
       u.c3 = K2.run ? clamp(1 - 0.012 * (amb - 22), 0.6, 1.1) : 0;
       st('PI-409', lag(g('PI-409'), K2.run ? 0.35 + 0.5 * (fr - 1) + 0.9 * pos(S, 'FV-408') + 0.01 * (amb - 22) : 2.2, 10, dt));
       const need = K2.run ? clamp((12 - (28 + 45 * (fr - 1))) / 70, 0, 1) * 100 : 0, v408 = S.vlv['FV-408'];
-      if (!K2.run) { S.ctl['PIC-409'].op = 100; S.ctl['PIC-409'].e1 = null; } // hot gas bypass stands open for the next start
       v408.force = !K2.run ? 100 : need > S.ctl['PIC-409'].op + 1 ? need : null; if (need > S.ctl['PIC-409'].op + 1) v408.stroke = 3;
       const sm2 = K2.run ? 28 + 45 * (fr - 1) + 70 * pos(S, 'FV-408') : 0;
       st('XI-408', sm2); S.tags['XI-408'].mute = !K2.run;

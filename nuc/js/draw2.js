@@ -1,8 +1,39 @@
-/* Cape Harrow: the drawings of the condenser with its cooling towers, the condensate and feedwater system, and the emergency cooling.
+/* Cape Harrow: the drawings of the turbine and generator, the condenser with its cooling towers, the condensate and feedwater system, and the emergency cooling.
    The graphs use the same equations as the units (plant.js, core.js). */
 (() => {
   const cl = PL.clamp, g = id => PL.get(id), on = (S, k) => S.pmp[k].run, r = (v, k = 1) => Math.round(v * k), pos = (S, k) => S.vlv[k].pos / 100, W0 = 6430, X = Phys;
   const hrs = h => h >= 1 ? `${Math.floor(h)} h ${String(Math.round(h % 1 * 60)).padStart(2, '0')} min` : `${Math.max(1, Math.round(h * 60))} min`;
+
+  // ================= turbine and generator: one shaft
+  const MW0 = 1100, wide = p => p > 50 ? 1 - 0.0009 * Math.min(p - 50, 400) : 1 + 0.0005 * (50 - p); // what the vacuum leaves of the output
+  const power = (w, p, tf) => MW0 * (1.02 * w / W0 * wide(p) * (1 + (215 - cl(tf, 130, 225)) * 0.0018) - 0.02);
+  Schem.crv['tg-mw'] = { tag: 'JI-301', t: 'Output (MW) against steam (1000 t/h)', x: [0, 7.5, [2, 4, 6]], y: [0, 1300, [0, 300, 600, 900, 1200]], bad: [],
+    cur: [['cu f', null, x => Math.max(0, power(x * 1000, 50, tfw(x * 1000 / W0 * 100, 1)))], ['cu', () => `${r(g('PI-401'), 0.2)}/${r(g('TI-504'), 0.5)}`, x => Math.max(0, power(x * 1000, g('PI-401'), g('TI-504')))]],
+    now: () => [g('FI-303') / 1000, g('JI-301')], al: () => g('PI-401') > 110, off: S => S.u.tg.brk ? '' : S.u.tg.trip ? 'The turbine is tripped' : 'The generator is not on the grid yet', offAt: [4.6, 200], leg: [['cu', 'With this vacuum'], ['cu f', 'Design']] };
+  // the whole shaft shakes near 1,100 rpm: the slower it goes through, the higher the peak
+  const shake = (S, rate) => { const o = [], a = (S.u.tg.trip ? 5.5 : 15) * (1.25 - 0.25 * S.u.tg.soak); let v = 0; for (let n = 0; n <= 2000; n += 10) { const k = Math.exp(-(((n - 1100) / 75) ** 2)); v += (a * k - v) * (rate ? 1 - Math.exp(-600 / rate / (k > 0.1 ? 45 : 12)) : 1); o.push(0.3 + 2.3 * Math.min(1, n / 1800) + v); } return o; };
+  const amp = (S, k, rate) => { const c = amp.c ||= {}, q = `${rate}/${r(S.u.tg.soak, 20)}/${!!S.u.tg.trip}`; if (!c[k] || c[k].q !== q) c[k] = { q, o: shake(S, rate) }; return x => Math.min(18, c[k].o[Math.round(cl(x, 0, 2000) / 10)]); };
+  Schem.crv['tg-vib'] = { tag: 'XI-306', t: 'Vibration (mm/s) against speed (rpm)', x: [0, 2000, [500, 1000, 1500]], y: [0, 18, [0, 4, 8, 12, 16]], bad: [[0, 11, 2000, 18]], lim: [[0, 7, 2000, 7, 'o']], txt: [[60, 13.4, 'Trip after 5 s']],
+    cur: [['cu f', S => `${r(S.u.tg.soak, 20)}/${!!S.u.tg.trip}`, (x, S) => amp(S, 'l', 0)(x)], ['cu', S => `${S.u.tg.rate}/${r(S.u.tg.soak, 20)}/${!!S.u.tg.trip}`, (x, S) => amp(S, 'r', S.u.tg.rate || 180)(x)]],
+    now: () => [g('SI-302'), g('XI-306')], al: () => g('XI-306') > 7, leg: [['cu', 'At this roll-up rate'], ['cu f', 'If it lingers']] };
+  const way = { 'Vacuum': () => (g('PI-401') - 50) / 200, 'Vibration': () => (g('XI-306') - 2.6) / 8.4, 'Cooling gas': () => (g('TI-311') - 40) / 18, 'Bearing oil': () => (1.8 - g('PI-307')) / 1 }, far = k => cl(way[k](), 0, 1) * 100, col = k => far(k) > 55 ? '#ff6b6b' : far(k) > 25 ? '#ffb454' : '#3ecf9e';
+  Schem.brs['tg-trip'] = { tag: 'PI-307', t: 'How close is a trip?', max: 100, rows: [['Vacuum', '#7fd0ff', () => far('Vacuum'), () => `${g('PI-401').toFixed(0)} mbar, trip at 250`], ['Vibration', '#c08adf', () => far('Vibration'), () => `${g('XI-306').toFixed(1)} mm/s, trip at 11`], ['Cooling gas', '#ff9a5c', () => far('Cooling gas'), () => `${g('TI-311').toFixed(0)} °C, trip at 58`], ['Bearing oil', '#d99a4a', () => far('Bearing oil'), () => `${g('PI-307').toFixed(2)} bar, trip at 0.80`]],
+    foot: S => { if (S.u.tg.trip) return [`Tripped: ${S.u.tg.why || 'reset it when the cause is gone'}`, 'al']; const k = Object.keys(way).sort((a, b) => far(b) - far(a))[0], f = far(k); return f < 12 ? ['Everything is far from its trip', ''] : [`Closest: ${k.toLowerCase()}, ${f.toFixed(0)} % of the way`, f > 45 ? 'al' : '']; } };
+  PL.U.tg.main = [622, 4, 376, 404, 220]; PL.U.tg.graph = [6, 418, 330, 180];
+  PL.U.tg.g = [
+    ['c', 684, 4, 'JIC-301'], ['shaft', 150, 836, 212], ['go', 74, 104, 'vsl', 'Main steam'], ['L', '130,104 280,104 280,174', 's', 'FI-303'], ['xv', 158, 104, 'XV-302', 'b'], ['cv', 226, 104, 'SV-301', 'b'], ['c', 152, 8, 'SIC-302'], ['sg', 226, 65, 226, 76], ['sa', 226, 78, 'd'], ['v', 132, 138, 'FI-303'], ['ld', 258, 157, 278, 157],
+    ['turb', 280, 212, 62, 30, 52, 'HP', 'TG-301', 'hp'], ['L', '330,166 330,68 392,68', 's', 'FI-303'], ['v', 344, 110, 'PI-304'], ['ld', 344, 129, 332, 129], ['fwh', 392, 46, 110, 44, 'TG-301', null, 'Dryers'],
+    ['L', '502,68 720,68 720,176', 's', 'FI-303'], ['L', '530,68 530,176', 's', 'FI-303'], ['v', 562, 86, 'TI-305'], ['ld', 580, 86, 580, 70],
+    ['turb', 530, 212, 84, 34, 70, 'LP 1', 'TG-301'], ['turb', 720, 212, 84, 34, 70, 'LP 2', 'TG-301'],
+    ['brg', 205, 212], ['brg', 394, 212], ['brg', 625, 212], ['brg', 819, 212], ['v', 734, 107, 'XI-306'], ['ld', 819, 144, 819, 196],
+    ['ngen', 838, 166, 112, 92, 'Generator', 'GEN'], ['v', 8, 194, 'SI-302'], ['ld', 134, 212, 150, 212], ['v', 8, 238, 'SI-313', 'n'],
+    ['L', '530,248 530,316', 's', 'FI-303'], ['L', '720,248 720,316', 's', 'FI-303'], ['ar', 530, 314, 'd'], ['ar', 720, 314, 'd'], ['go', 625, 332, 'cnd', 'Exhaust steam to the condenser'],
+    ['ntk', 20, 310, 100, 88, null, 'TG-301', 'Oil tank'], ['L', '70,310 70,290 175,290', 'o', 'P-307A'], ['L', '175,290 394,290 394,240', 'o', 'PI-307'], ['L', '205,290 205,240', 'o', 'PI-307'], ['pump', 175, 290, 'P-307A'], ['L', '120,370 175,370', 'o', 'P-307B'], ['L', '175,370 252,370 252,290', 'o', 'P-307B'], ['pump', 175, 370, 'P-307B'], ['v', 270, 312, 'PI-307'], ['ld', 330, 312, 330, 292], ['t', 270, 370, 'Oil to every bearing', 13],
+    ['L', '868,258 868,318 920,318 920,258', 'g', 'SI-302'], ['hx', 894, 318, 'E-311', 'n'], ['L', '894,408 894,335', 'n', 'TV-311'], ['cv', 894, 376, 'TV-311'], ['c', 716, 350, 'TIC-311'], ['t', 906, 406, 'Cooling water', 13], ['v', 566, 374, 'PI-312', 'n'], ['t', 540, 366, 'Hydrogen in the generator', 13],
+    ['ele', '894,166 894,36', 'gen'], ['brk', 894, 134, 'gen', 'GEN', 'Breaker'], ['xfm', 894, 78, 'SWYD', 'Transformer'], ['go', 894, 22, 'pwr', 'Grid'], ['v', 734, 65, 'XI-308', 'n'],
+    ['sg', 684, 34, 672, 34], ['sa', 670, 34, 'l'], ['go', 604, 34, 'rx', 'Reactor power'],
+    ['crv', 6, 418, 330, 180, 'tg-mw'], ['crv', 346, 418, 330, 180, 'tg-vib'], ['brs', 686, 418, 306, 180, 'tg-trip'],
+  ];
 
   // ================= condenser and cooling towers
   const heat = S => Math.max(0, g('FI-403')) / 3.6 * 4.19 * Math.max(0, S.u.cnd.tout - S.u.cnd.tin); // kW the cooling water takes away

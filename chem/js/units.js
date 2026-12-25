@@ -406,7 +406,7 @@
       P('P-312A', { desc: 'Lean carbonate pump A', rated: 220, run: true, partner: 'P-312B' });
       P('P-312B', { desc: 'Lean carbonate pump B', rated: 220, partner: 'P-312A', auto: o.p312Auto ?? true });
       C('FIC-301', { drv: ['K-301'], desc: 'Cycle gas flow (K-301 speed)', pv: 'FI-301', out: 'SV-301', sp: 1025, hi: 1400, kp: 0.3, ti: 8, op: 90.5 });
-      C('UIC-302', { desc: 'K-301 anti-surge (surge margin)', pv: 'XI-302', out: 'FV-302', sp: 12, lo: -20, hi: 80, kp: 2, ti: 6, op: 0 });
+      C('UIC-302', { track: false, desc: 'K-301 anti-surge (surge margin)', pv: 'XI-302', out: 'FV-302', sp: 12, lo: -20, hi: 80, kp: 2, ti: 6, op: 0 });
       C('FIC-305', { desc: 'Purge flow', pv: 'FI-305', out: 'FV-305', sp: 1.49, hi: 5, kp: 0.6, ti: 10, op: 50 });
       C('FIC-310', { drv: ['K-301'], desc: 'Gas through the CO₂ absorber', pv: 'FI-310', out: 'FV-310', sp: 389, hi: 800, kp: 0.4, ti: 8, op: 48.6 });
       C('FIC-312', { drv: ['P-312A', 'P-312B'], desc: 'Lean carbonate circulation', pv: 'FI-312', out: 'FV-312', sp: 1100, hi: 1800, kp: 0.4, ti: 8, op: 68.75 });
@@ -426,13 +426,12 @@
       const K = S.pmp['K-301'];
       u.spd = lag(u.spd, K.run ? clamp(1.05 * vf('SV-301'), 0.5, 1.05) : 0, K.run ? (u.spd < 0.5 ? 30 : 6) : 12, dt); // the steam turbine takes about a minute to run up
       st('SI-301', u.spd * 100);
-      if (!S.pmp['K-301'].run) S.ctl['UIC-302'].op = 100; // recycle valve stands open while the machine is stopped
       const k = u.spd / 0.95, rec = vf('FV-302');
       const Ftot = D.FC * k * (1 + 0.3 * rec), Frec = 0.3 * D.FC * k * rec, Floop = Math.max(0, Ftot - Frec);
       u.Ftot = Ftot; G.FC = lag(G.FC, Floop, 2, dt);
       st('FI-301', G.FC * G.MW / 1000);
       const sm = K.run && u.spd > 0.3 ? (Ftot / (0.8 * D.FC * k * (0.6 + 0.4 * (P / D.P))) - 1) * 100 : 0;
-      st('XI-302', sm); S.tags['XI-302'].mute = !K.run || u.spd < 0.5; PL.hold('UIC-302', K.run ? null : 'K-301 is stopped, the recycle valve is held open for the next start');
+      st('XI-302', sm); S.tags['XI-302'].mute = !K.run || u.spd < 0.5; PL.needs('UIC-302', K.run, 'K-301 is stopped, the recycle valve is held open for the next start', 100, true);
       st('PDI-303', 2.6 * (G.FC / D.FC) ** 2);
       st('JI-304', K.run ? X.compPower(Ftot * G.MW / 3600, 40, (P + g('PDI-303')) / P, G.MW, 1.3, 0.8) / 1000 : 0);
       K.load = Ftot / D.FC;

@@ -2,7 +2,7 @@
    Used by the plants that load this file. A plant says in its js/draw.js what the map has to show:
    Schem.smap['K-401'] = { t: title, m0: margin at design flow (0.3 = 30 % above the surge flow), rpm: speeds with a label, now: S => ({ run, n: speed as a share of design, m: margin now, set: margin at which the recycle opens, 0 for a controller in MAN }) } */
 (() => {
-  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, q, set, frame, axes, spot } = Schem.kit;
+  const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, q, set, frame, axes, spot, row } = Schem.kit;
   Schem.smap = {};
 
   // ---- the machine: trn x y id kind ('gt' gas turbine, 'st' steam turbine) label under the turbine; x is the left end, y the shaft. 330 long.
@@ -29,14 +29,14 @@
   K.smap = ([, x, y, w, h, id]) => { const D = Schem.smap[id], [F, X, Y] = mk(x, y, w, h), qs = 100 / (1 + D.m0), sl = line(qs, X, Y); let sp = '';
     for (const [n, t] of D.rpm) { sp += `<path class="spd" d="${curve(n, qs, X, Y)}"/>`; let v = qs * n; while (v < QB - 2 && head(v, n, qs) > HA + 9) v += 1; sp += `<text class="sm spt" x="${+X(v) - 4}" y="${+Y(head(v, n, qs)) - 2}" text-anchor="end">${t}</text>`; }
     return `<g class="hot egr" data-k="tag" data-id="${D.tag}" data-sm="${x},${y},${w},${h}" data-of="${id}">${axes(x, y, w, h, D.t, F, X, Y, [60, 80, 100, 120], [60, 80, 100, 120])}<path class="bd2" d="${sl}L${X(qs * 1.06)} ${F.y0}H${F.x0}V${F.y1}Z"/>${sp}<path class="lim" d="${sl}"/><path class="lim o" data-n="ct"/><text class="sm" x="${F.x0 + 10}" y="${F.y0 + 22}">Surge</text><path class="cu" data-n="cu"/><path class="trl" data-n="tr"/><path class="ax" d="M${F.x0} ${F.y0}V${F.y1}H${F.x1}"/><circle class="pth" data-n="pt" r="6"/><text class="sm" data-n="st" x="${(F.x0 + F.x1) / 2}" y="${(F.y0 + F.y1) / 2}" text-anchor="middle">Machine stopped</text>
-      <circle class="pth" cx="${x + 18}" cy="${y + h - 14}" r="4.5"/><text class="sm" x="${x + 28}" y="${y + h - 9.5}">Now</text><path class="cu" d="M${x + 68} ${y + h - 14}h20"/><text class="sm" x="${x + 94}" y="${y + h - 9.5}">This speed</text><path class="lim o" d="M${x + 176} ${y + h - 14}h20"/><text class="sm" x="${x + 202}" y="${y + h - 9.5}">Recycle opens</text></g>`; };
+      <g class="lgi" data-w="56" data-n="l0"><circle class="pth" cx="${x + 18}" cy="${y + h - 14}" r="4.5"/><text class="sm" x="${x + 28}" y="${y + h - 9.5}">Now</text></g><g class="lgi" data-w="108" data-n="l1"><path class="cu" d="M${x + 68} ${y + h - 14}h20"/><text class="sm" x="${x + 94}" y="${y + h - 9.5}">This speed</text></g><g class="lgi" data-w="120"><path class="lim o" d="M${x + 176} ${y + h - 14}h20"/><text class="sm" x="${x + 202}" y="${y + h - 9.5}">Recycle opens</text></g></g>`; };
   K.smap.map = 1;
 
   Schem.live.push((sc, S) => {
     const show = (n, on) => { const v = on ? '' : 'none'; if (n._v !== v) { n._v = v; n.style.display = v; } };
     sc.querySelectorAll('[data-trn]').forEach(n => { const D = Schem.smap[n.dataset.trn], p = S.pmp[n.dataset.trn], v = D ? D.now(S).n : p.run ? 1 : 0, k = v > 0.06 ? 'on' : ''; if (n._k !== k) { n._k = k; n.classList.toggle('on', !!k); } if (n._f !== p.run) { n._f = p.run; n.classList.toggle('fire', !!p.run); } if (n._t !== p.trip) { n._t = p.trip; n.classList.toggle('tripd', !!p.trip && !p.run); } const d = (0.55 / cl(v, 0.12, 1.1)).toFixed(2) + 's'; if (n._d !== d) { n._d = d; n.style.setProperty('--d', d); } });
     sc.querySelectorAll('[data-sm]').forEach(n => { const D = Schem.smap[n.dataset.of], [F, X, Y] = n._m || (n._m = mk(...n.dataset.sm.split(',').map(Number))), qs = 100 / (1 + D.m0), w = D.now(S), on = w.run && w.n > 0.3, v = qs * w.n * (1 + Math.max(w.m, -0.35)), H = w.m < 0 ? TOP * w.n * w.n * (1 + w.m * 0.6) : head(v, w.n, qs);
-      show(q(n, 'st'), !on); show(q(n, 'pt'), on); show(q(n, 'cu'), on); const k = Math.round(w.n * 200); if (n._n !== k) { n._n = k; set(q(n, 'cu'), 'd', on ? curve(w.n, qs, X, Y) : ''); } if (n._s !== w.set) { n._s = w.set; set(q(n, 'ct'), 'd', w.set > 0 ? line(qs * (1 + w.set), X, Y) : ''); }
+      show(q(n, 'st'), !on); show(q(n, 'pt'), on); show(q(n, 'cu'), on); if (n._on !== on) { n._on = on; show(q(n, 'l0'), on); show(q(n, 'l1'), on); row(n); } const k = Math.round(w.n * 200); if (n._n !== k) { n._n = k; set(q(n, 'cu'), 'd', on ? curve(w.n, qs, X, Y) : ''); } if (n._s !== w.set) { n._s = w.set; set(q(n, 'ct'), 'd', w.set > 0 ? line(qs * (1 + w.set), X, Y) : ''); }
       spot(q(n, 'pt'), F, (v - QA) / (QB - QA), (H - HA) / (HB - HA)); n.classList.toggle('alx', on && w.m < (w.lo ?? 0.1));
       const T = n._tr ||= []; if (T.length && S.t < T[T.length - 1][0]) T.length = 0; if (on && (!T.length || S.t - T[T.length - 1][0] >= 3)) { T.push([S.t, X(v), Y(H)]); if (T.length > 60) T.shift(); set(q(n, 'tr'), 'd', T.map((e, j) => `${j ? 'L' : 'M'}${e[1]} ${e[2]}`).join('')); } if (!on && T.length) { T.length = 0; set(q(n, 'tr'), 'd', ''); } });
   });

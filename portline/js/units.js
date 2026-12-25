@@ -375,7 +375,7 @@
       V('FV-407', { desc: 'Lean amine valve', pos: 50 });
       V('FV-410', { desc: 'Rich amine valve', pos: 44 });
       V('FV-411', { desc: 'Regenerator steam valve', pos: 50 });
-      C('FIC-402', { desc: 'Anti-surge flow', pv: 'FI-402', out: 'FV-402', sp: 14.5, hi: 30, kp: 1.2, ti: 4, op: 0 });
+      C('FIC-402', { track: false, desc: 'Anti-surge flow', pv: 'FI-402', out: 'FV-402', sp: 14.5, hi: 30, kp: 1.2, ti: 4, op: 0 });
       C('FIC-407', { drv: ['P-407A', 'P-407B'], rest: null, desc: 'Lean amine flow', pv: 'FI-407', out: 'FV-407', sp: 40, hi: 80, kp: 0.5, ti: 8, op: 50 });
       C('LIC-410', { desc: 'Absorber bottoms level', pv: 'LI-410', out: 'FV-410', sp: 50, kp: 2, ti: 60, dir: -1, op: 44 });
       V('TV-414', { desc: 'Lean amine cooler bypass valve', pos: 35 });
@@ -400,12 +400,12 @@
       if (K.run && g('LI-206') >= 95) PL.tripPump('K-401', 'overhead drum D-201 level high-high (liquid carry-over)');
       if (K.run && g('TI-406') > 121) PL.tripPump('K-401', 'discharge temperature high-high');
       if (K.run && g('TI-405') > 105) PL.tripPump('K-401', 'bearing temperature high-high');
-      if (!K.run) { const c = S.ctl['FIC-402'], v = S.vlv['FV-402']; v.force = 100; c.op = 100; c.e1 = null; } else if (S.vlv['FV-402'].force === 100) S.vlv['FV-402'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
+      if (!K.run) S.vlv['FV-402'].force = 100; else if (S.vlv['FV-402'].force === 100) S.vlv['FV-402'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
       const Q = K.run ? g('FI-401') + 20 * pos(S, 'FV-402') : 0;
       st('FI-402', lag(g('FI-402'), Q, 1.5, dt));
       const sm = K.run ? (g('FI-402') - 12) / 12 * 100 : 0;
       st('XI-402', sm); S.tags['XI-402'].mute = !K.run; // no margin to show on a stopped machine
-      PL.hold('FIC-402', K.run ? null : 'K-401 is stopped, the recycle valve is held open for the next start');
+      PL.needs('FIC-402', K.run, 'K-401 is stopped, the recycle valve is held open for the next start', 100, true);
       if (K.run && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
         u.surge.push(S.t); u.surge = u.surge.filter(x => S.t - x < 120);
         PL.raise('K-401.SURGE', 'K-401 surge cycle detected', 1, { live: true, unit: 'agt' });

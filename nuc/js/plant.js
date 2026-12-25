@@ -103,7 +103,7 @@
       if (u.trip) {
         PL.hold('SIC-302', 'the turbine is tripped. Reset the trip on the turbine first', true); sic.op = 0; gov.cmd = 0; stop.cmd = 0; if (pic && !gov.stuck) { pic.op = 0; pic.e1 = null; }
       } else if (u.brk) {
-        PL.hold('SIC-302', 'the generator is on the grid. The pressure controller PIC-201 moves the governor valves now', true); sic.op = gov.pos;
+        PL.hold('SIC-302', 'the generator is on the grid. The pressure controller PIC-201 moves the governor valves now', true, false, true); sic.op = gov.pos;
         gov.cmd = pic ? pic.op : gov.cmd;
       } else {
         if (sic.lock) { PL.hold('SIC-302', null); sic.mode = 'AUTO'; sic.sp = Math.max(3, Math.round(u.n / 10) * 10); if (u.wasBrk) sic.sp = 1800; }
@@ -345,7 +345,7 @@
       if (!nt) { PL.hold('FIC-505', 'no steam-driven feed pump is running', true); fic.op = 20; u.wasOff = true; }
       else if (fic.lock) { PL.hold('FIC-505', null); fic.mode = 'CAS'; fic.op = 20; }
       if (u.over && fic.mode !== 'MAN') { fic.op = Math.min(100, fic.op + 0.8 * dt); fic.kp = 0; fic.ti = 1e9; u.failK = 1; } else if (u.failK) { fic.kp = fic.kp0; fic.ti = fic.ti0; fic.e1 = null; u.failK = 0; }
-      PL.hold('LIC-512', M.run ? null : 'the start-up pump P-506 is not running');
+      PL.hold('LIC-512', M.run ? null : 'the start-up pump P-506 is not running', false, false, !M.trip);
       // ---- steam-driven pumps: speed follows SV-505, flow from the pump curve against reactor pressure
       const dem = 2400 + 33.78 * S.vlv['SV-505'].pos, sp = (r, s) => r && drive ? lag(s, dem, s < 2800 ? 12 : 2.5, dt) : lag(s, 0, 25, dt);
       u.sA = sp(A.run, u.sA); u.sB = sp(B.run, u.sB); st('SI-505', u.sA); st('SI-506', u.sB);

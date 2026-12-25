@@ -96,7 +96,7 @@
     ['crv', 6, 410, 340, 188, 'exp-p'], ['crv', 356, 410, 330, 188, 'exp-w'],
     ['grp', 696, 410, 296, 188, 'Reading the two graphs'], ['t', 706, 450, 'Dot above the clean pipeline: something', 13], ['t', 706, 467, 'in the line pushes back, often wax.', 13], ['t', 706, 496, 'Reject too low: the oil core has no way', 13], ['t', 706, 513, 'out and leaves with the water.', 13], ['t', 706, 542, 'Valve open but no reject: the small', 13], ['t', 706, 559, 'openings are blocked. Flush them.', 13],
   ];
-  PL.U.mud.main = [18, 92, 345, 310, 220]; PL.U.mud.graph = [356, 410, 330, 188];
+  PL.U.mud.main = [186, 34, 376, 366, 220]; PL.U.mud.graph = [356, 410, 330, 188];
   PL.U.mud.g = [
     ['L', '795,40 198,40 198,92', 'g', 'FI-207'], ['go', 868, 40, 'wct', 'Annulus returns'], ['shk', 36, 106, 'SHK'], ['t', 34, 84, 'Shale shakers', 13], ['L', '134,168 134,206', 'g', 'FI-207'],
     ['pit', 18, 210, 400, 184, 'LI-206', 'PITS'], ['bin', 274, 46, 'SILO'], ['t', 332, 66, 'Barite', 13], ['L', '300,144 300,232', 'o', 'FV-205'], ['cv', 300, 168, 'FV-205'], ['c', 380, 84, 'DIC-204'], ['v', 430, 196, 'DI-204'], ['ld', 430, 236, 418, 246],

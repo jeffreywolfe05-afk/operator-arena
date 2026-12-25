@@ -375,7 +375,7 @@
       V('LV-508', { desc: 'Scrubber drain valve', pos: 20 });
       P('K-501', { drv: 'Gas turbine', meter: 'SI-501', desc: 'Export gas compressor (GT drive)', rated: 0, run: true, kind: 'comp' });
       C('PIC-401', { desc: 'Separator pressure (compressor speed)', pv: 'PI-401', out: 'SV-501', sp: 45, hi: 90, kp: 2.5, ti: 30, dir: -1, op: 62 });
-      C('FIC-502', { desc: 'Anti-surge controller', pv: 'XI-503', out: 'FV-502', sp: 12, lo: -20, hi: 60, kp: 3, ti: 6, op: 8 });
+      C('FIC-502', { track: false, desc: 'Anti-surge controller', pv: 'XI-503', out: 'FV-502', sp: 12, lo: -20, hi: 60, kp: 3, ti: 6, op: 8 });
       C('PIC-406', { desc: 'Separator relief to flare', pv: 'PI-401', out: 'PV-406', sp: 52, hi: 90, kp: 4, ti: 8, dir: -1, op: 0 });
       C('LIC-508', { desc: 'Scrubber level', pv: 'LI-508', out: 'LV-508', sp: 20, kp: 2, ti: 40, dir: -1, op: 20 });
       F('gas-walk', { at: 'K-501', label: 'Walk round the compressor and its gas turbine', dur: 150, act: S => S.pmp['K-501'].trip ? `K-501 tripped: ${S.pmp['K-501'].tripWhy}. Turbine coasting down, lube oil running.` : `Running at ${g('SI-501').toFixed(0)} rpm, dry gas seals normal.` });
@@ -385,8 +385,8 @@
       const u = S.u.gas, sp = S.u.sep;
       const run = S.pmp['K-501'].run; u.trip = !run;
       { const up = lag(g('SI-501'), run ? 6000 + 6000 * pos(S, 'SV-501') : 0, 5, dt); st('SI-501', run && g('SI-501') < 6000 ? Math.min(up, g('SI-501') + 90 * dt) : up); } // the gas turbine runs up in about a minute
-      { const v = S.vlv['SV-501']; if (!run) v.force = 0; else if (v.force === 0) v.force = null; } if (!run) { const c = S.ctl['PIC-401']; c.op = 15; c.e1 = null; } PL.hold('PIC-401', run ? null : 'K-501 is stopped, the speed demand waits at minimum');
-      S.tags['XI-503'].mute = !run || g('SI-501') < 6000; PL.hold('FIC-502', run ? null : 'K-501 is stopped, the recycle valve is held open for the next start');
+      { const v = S.vlv['SV-501']; if (!run) v.force = 0; else if (v.force === 0) v.force = null; } if (!run) { const c = S.ctl['PIC-401']; c.op = 15; c.e1 = null; } PL.hold('PIC-401', run ? null : 'K-501 is stopped, the speed demand waits at minimum', false, true);
+      S.tags['XI-503'].mute = !run || g('SI-501') < 6000; PL.needs('FIC-502', run, 'K-501 is stopped, the recycle valve is held open for the next start', 100, true);
       const s = g('SI-501') / 9300;
       const gin = sp.gas || 0; // MSm³/d
       const draw = run ? 0.75 * s * s * clamp(g('PI-401') / 45, 0.5, 1.5) : 0;
@@ -401,7 +401,7 @@
       st('PI-504', lag(g('PI-504'), run ? 60 + 80 * clamp(draw / 0.75, 0, 1.5) * (S.u.exp ? S.u.exp.pipeF : 1) : 60, 20, dt));
       st('TI-509', lag(g('TI-509'), run ? 30 + 98 * Math.pow(clamp((g('PI-504') + 1) / (g('PI-401') + 1) / 3.07, 0.5, 2), 0.6) + 25 * recyc / Math.max(draw + recyc, 0.05) : 30, 40, dt));
       if (run && g('TI-509') > 175) PL.tripPump('K-501', 'discharge temperature high-high');
-      if (!run) { const c = S.ctl['FIC-502'], v = S.vlv['FV-502']; v.force = 100; c.op = 100; c.e1 = null; } else if (S.vlv['FV-502'].force === 100) S.vlv['FV-502'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
+      if (!run) S.vlv['FV-502'].force = 100; else if (S.vlv['FV-502'].force === 100) S.vlv['FV-502'].force = null; // recycle stands open whenever the machine is down, so every start is on full recycle
       if (g('PI-504') > 162) PL.tripPump('K-501', 'export pressure high-high');
       st('LI-508', clamp(g('LI-508') + (gin * 2 - 12 * pos(S, 'LV-508')) * 0.05 * dt, 0, 100));
       if (g('LI-508') > 85) PL.tripPump('K-501', 'scrubber level high-high');
@@ -412,7 +412,7 @@
       PL.balAcc('gas', (gin - draw - flare) * 1e6 / 24 * 0.85, 0);
     },
     eqActions: {
-      'K-501': [{ label: 'Restart K-501', fn: S => { const p = S.pmp['K-501']; if (p.run) return 'K-501 is running.'; if (g('LI-508') > 50) return 'Permissive: drain the scrubber below 50 % first.'; p.trip = false; p.run = true; p.tripWhy = null; S.ctl['FIC-502'].mode = 'AUTO'; PL.clearAlm('K-501.TRIP'); PL.log('op', 'K-501 restarted.'); return 'K-501 accelerating. Anti-surge in AUTO.'; } }],
+      'K-501': [{ label: 'Restart K-501', fn: S => { const p = S.pmp['K-501']; if (p.run) return 'K-501 is running.'; if (g('LI-508') > 50) return 'Permissive: drain the scrubber below 50 % first.'; p.trip = false; p.run = true; p.tripWhy = null; { const c = S.ctl['FIC-502']; if (c.back) c.back.m = 'AUTO'; else c.mode = 'AUTO'; } PL.clearAlm('K-501.TRIP'); PL.log('op', 'K-501 restarted.'); return 'K-501 accelerating. Anti-surge in AUTO.'; } }],
     },
     faults: [
       { id: 'gas-trip', label: 'Export compressor trips (vibration)', apply: S => PL.tripPump('K-501', 'high vibration') },

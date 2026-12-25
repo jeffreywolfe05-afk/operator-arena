@@ -114,13 +114,13 @@ window.PL = (() => {
     if (p.fault) return 'Trip cannot reset: fault still present in the field';
     p.trip = false; p.tripWhy = ''; clearAlm(id + '.TRIP'); log('op', `${id} trip reset`); return null;
   }
-  // an interlock holds a controller: the faceplate says why, and with lock it cannot leave MAN
-  function hold(id, why, lock) { const c = S.ctl[id]; if (!c) return; c.why = why || null; c.lock = !!(why && lock); if (c.lock) { c.mode = 'MAN'; c.e1 = null; } }
+  // an interlock holds a controller: the faceplate says why, and with lock it cannot leave MAN. pin: only the output is held, the mode and the setpoint for the restart are free. calm: this is how the unit normally runs, so no warning
+  function hold(id, why, lock, pin, calm) { const c = S.ctl[id]; if (!c) return; c.why = why || null; c.pin = !!(why && pin); c.calm = !!(why && calm); c.lock = !!(why && lock); if (c.lock) { c.mode = 'MAN'; c.e1 = null; } }
   // a loop whose machine stands still is held: output at rest (null: where it was), setpoint waiting. When the machine runs again the loop goes back to the mode and the output it had.
-  function needs(id, ok, why, rest = 0) {
+  function needs(id, ok, why, rest = 0, stay = false) { // stay: the loop starts from the rest position (a recycle valve that closes slowly after a start)
     const c = S.ctl[id]; if (!c) return;
     if (!ok) { if (!c.back) c.back = { m: c.mode, op: c.op, tr: c.track }; c.track = false; c.at = null; hold(id, why, true); c.op = rest ?? c.back.op; }
-    else if (c.back) { const b = c.back; c.back = null; hold(id, null); c.mode = b.m; c.track = b.tr; c.op = b.op; c.e1 = null; }
+    else if (c.back) { const b = c.back; c.back = null; hold(id, null); c.mode = b.m; c.track = b.tr; if (!stay) c.op = b.op; c.e1 = null; }
   }
   const names = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]} are stopped` : `${l[0]} is stopped`;
   function driven() { for (const c of Object.values(S.ctl)) if (c.drv) needs(c.id, c.drv.some(p => S.pmp[p] && S.pmp[p].run), names(c.drv), c.rest); } // drv: the machines that make this loop work

@@ -340,7 +340,7 @@
       P('K-401', { drv: 'Steam turbine', meter: 'SI-401', desc: 'Synthesis gas compressor and turbine', rated: 0, run: true, kind: 'comp' });
       P('P-409B', { desc: 'Auxiliary lube oil pump', rated: 30, auto: true, kind: 'pump' });
       C('PIC-403', { drv: ['K-401'], desc: 'Suction pressure (turbine speed)', pv: 'PI-403', out: 'SV-401', sp: 28.5, hi: 40, kp: 2.2, ti: 25, dir: -1, op: 64 });
-      C('FIC-406', { desc: 'Anti-surge (surge margin)', pv: 'XI-405', out: 'FV-406', sp: 10, hi: 60, kp: 3, ti: 6, dir: 1, op: 0 });
+      C('FIC-406', { track: false, desc: 'Anti-surge (surge margin)', pv: 'XI-405', out: 'FV-406', sp: 10, hi: 60, kp: 3, ti: 6, dir: 1, op: 0 });
       C('AIC-407', { desc: 'H₂/N₂ ratio (trims process air)', pv: 'AI-407', sp: 3.0, lo: 1, hi: 5, kp: 0.5, ti: 300, dir: -1, op: 50, mode: o.hnMan ? 'MAN' : 'AUTO' });
       S.pmp['K-401'].permit = () => g('PI-409') < 1.8 ? 'Start permissive: lube oil header must be above 1.8 bar, start P-409B.' : g('PI-701') < 100 ? 'Start permissive: HP steam must be above 100 barg.' : null;
       F('sgc-walk', { at: 'K-401', label: 'Walk round the compressor and turbine', dur: 180, act: S => { const p = S.pmp['K-401']; return p.trip ? `K-401 tripped: ${p.tripWhy}. Turbine on turning gear, lube oil running.` : `Running at ${g('SI-401').toFixed(0)} rpm, bearings normal, no oil leaks. Governor ${S.vlv['SV-401'].stic ? 'is jerky: the linkage needs cleaning.' : 'moving smoothly.'}`; } });
@@ -363,14 +363,13 @@
       const steamOk = clamp((g('PI-701') - 80) / 40, 0, 1.1);
       const spd = run ? 6000 + 6200 * pos(S, 'SV-401') * steamOk : 0;
       { const up = run ? lag(g('SI-401'), spd, 6, dt) : Math.max(0, lag(g('SI-401'), 0, 45, dt) - 4 * dt); /* a trip: the train runs down in about three minutes */ st('SI-401', run && g('SI-401') < 8500 ? Math.min(up, g('SI-401') + 110 * dt) : up); } // slow roll and run-up take over a minute
-      S.tags['XI-405'].mute = !run || g('SI-401') < 8000; S.tags['SI-401'].mute = !run; PL.hold('FIC-406', run ? null : 'K-401 is stopped, the recycle valve is held open for the next start');
+      S.tags['XI-405'].mute = !run || g('SI-401') < 8000; S.tags['SI-401'].mute = !run; { const up = run && (g('SI-401') > 8000 || !S.ctl['FIC-406'].back); PL.needs('FIC-406', up, run ? 'K-401 is running up, the recycle stays open until 8,000 rpm' : 'K-401 is stopped, the recycle valve is held open for the next start', 100, true); }
       if (run && g('SI-401') > 11600) PL.tripPump('K-401', 'overspeed');
       const s = g('SI-401') / 10400;
       // flow pulled from the front end, suction pressure balance
       const mkFlow = sum(mk); // kmol/h arriving
       const draw = run ? 8200 * s * s * clamp(g('PI-403') / 28.5, 0.6, 1.3) : 0; // kmol/h the compressor would take
       const loopP = g('PI-501') || 150;
-      if (!S.pmp['K-401'].run) S.ctl['FIC-406'].op = 100; // recycle valve stands open while the machine is stopped
       const recyc = 3000 * pos(S, 'FV-406');
       st('PI-403', clamp(g('PI-403') + (mkFlow - draw + recyc * 0) / 2500 * dt * 0.6, 5, 40));
       st('FI-402', lag(g('FI-402'), Math.min(draw, mkFlow + 400) * 22.414 / 1000, 3, dt));
@@ -386,7 +385,7 @@
       PL.bal('sgc', 'out', 'Make-up gas to loop', u.draw * 8.6, pw * 0.95); PL.balAcc('sgc', (mkFlow - u.draw) * 8.6, pw * 0.05);
     },
     eqActions: {
-      'K-401': [{ label: 'Restart compressor (slow roll)', fn: S => { const p = S.pmp['K-401']; if (p.run) return 'Already running.'; if (g('PI-409') < 1.8) return 'Permissive: lube oil header must be above 1.8 bar, start P-409B.'; if (g('PI-701') < 100) return 'Permissive: HP steam above 100 barg.'; p.trip = false; p.tripWhy = ''; PL.clearAlm('K-401.TRIP'); p.run = true; S.vlv['FV-406'].cmd = 100; S.ctl['FIC-406'].mode = 'MAN'; S.ctl['FIC-406'].op = 100; PL.log('op', 'K-401 restarted on full recycle.'); return 'K-401 rolling on full anti-surge recycle. Bring speed up, then close the recycle in steps (FIC-406 back to AUTO).'; } }],
+      'K-401': [{ label: 'Restart compressor (slow roll)', fn: S => { const p = S.pmp['K-401']; if (p.run) return 'Already running.'; if (g('PI-409') < 1.8) return 'Permissive: lube oil header must be above 1.8 bar, start P-409B.'; if (g('PI-701') < 100) return 'Permissive: HP steam above 100 barg.'; p.trip = false; p.tripWhy = ''; PL.clearAlm('K-401.TRIP'); p.run = true; PL.log('op', 'K-401 restarted on full recycle.'); return 'K-401 rolling on full recycle. At 8,000 rpm FIC-406 takes over and closes the recycle by itself.'; } }],
     },
     faults: [
       { id: 'sgc-lube', label: 'Main lube oil pump fails', apply: S => { S.u.sgc.lube = true; S.pmp['P-409B'].auto = false; } },

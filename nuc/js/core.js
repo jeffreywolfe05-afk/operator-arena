@@ -355,7 +355,7 @@
         if (m.run && p < pmin) { m.run = false; PL.log('sys', `${nm} stopped: reactor pressure is too low to drive it`); }
         if (m.run && u.suct === 'pool' && tp > 115) PL.tripPump(id, 'bearing oil too hot, the pool water is above 115 °C');
         if (m.run && c.lock) { PL.hold(cid, null); c.mode = 'AUTO'; c.op = 10; if (c.sp < c.hi * 0.1) c.sp = id === 'P-606' ? 140 : 1100; }
-        if (!m.run) { PL.hold(cid, `the ${nm} pump is stopped`, true); c.op = 0; }
+        if (!m.run) { PL.hold(cid, `the ${nm} pump is stopped`, true, false, !m.trip); c.op = 0; }
         const w = m.run ? cap * pos(S, fv) * Math.min(1.05, Math.sqrt((p + 1) / 50)) : 0; st(tag, w < 0.5 && !m.run && g(tag) < 0.5 ? 0 : lag(g(tag), w, 4, dt)); u[wk] = g(tag) / 3.6; u[sk] = u[wk] * stm; m.load = g(tag) / (cap * 0.85);
       }
       if (u.suct === 'tank' && g('LI-605') < 10) { u.suct = 'pool'; PL.log('sys', 'Storage tank low: RCIC and HPCI now take their water from the pool'); } else if (u.suct === 'pool' && g('LI-605') > 20) { u.suct = 'tank'; PL.log('sys', 'RCIC and HPCI take their water from the storage tank again'); }
@@ -367,7 +367,7 @@
       const wL = np && p < 20 ? np * 4500 * Math.sqrt(1 - p / 20) * pos(S, 'FV-608') : 0; st('FI-608', g('FI-608') < 1 && wL < 1 ? 0 : lag(g('FI-608'), wL, 2, dt)); u.wL = g('FI-608') / 3.6;
       Pm['P-608A'].load = Pm['P-608B'].load = np ? 0.6 + 0.4 * (inj ? g('FI-608') / 4500 / np : 1) : 0;
       const c6 = S.ctl['TIC-602'], cooling = np > 0 && !inj;
-      if (!cooling) { PL.hold('TIC-602', np ? 'the electric pumps are lined up to the reactor, not to the pool coolers' : 'no electric pump is running, start P-608A or P-608B first', true); c6.op = 0; } else if (c6.lock) { PL.hold('TIC-602', null); c6.mode = 'AUTO'; c6.sp = 27; }
+      if (!cooling) { PL.hold('TIC-602', np ? 'the electric pumps are lined up to the reactor, not to the pool coolers' : 'no electric pump is running, start P-608A or P-608B first', true, false, !Pm['P-608A'].trip && !Pm['P-608B'].trip); c6.op = 0; } else if (c6.lock) { PL.hold('TIC-602', null); c6.mode = 'AUTO'; c6.sp = 27; }
       const sw = S.tags['FI-709'] ? clamp(g('FI-709') / 5200, 0, 1.2) : 1, qx = cooling ? 0.75 * np * pos(S, 'TV-609') * Math.min(1, sw * 1.2) * Math.max(0, tp - 20) : 0; st('JI-609', lag(g('JI-609'), qx, 10, dt));
       // ---- boron
       const bp = Pm['P-614']; if (bp.run && !pw.a && !pw.b) { bp.run = false; PL.log('sys', 'P-614 stopped: no voltage on the safety buses'); } bp.load = 0.9;
