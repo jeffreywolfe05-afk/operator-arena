@@ -511,6 +511,8 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 .rst3{right:auto;left:10px}.rst3[hidden]{display:none}.screen .hint3{z-index:3;left:50%;transform:translateX(-50%);bottom:12px;color:#eaf0fb;background:rgba(10,18,40,.82);padding:6px 13px;white-space:nowrap;font-size:13px}
 @media(max-width:800px),(max-height:520px) and (max-width:1000px){.nightbtn{min-height:38px}.mvcap span{-webkit-line-clamp:5!important}.mvcap::after{display:none!important}.mvcap.more::after{display:block!important;font-size:12px}.mvcap.full span{-webkit-line-clamp:unset!important}.mvparts button{min-height:38px}}
 @media(max-height:520px) and (max-width:1000px){.mvbtns button{padding:0 6px;gap:6px;font-size:13.5px}.mvcap span{-webkit-line-clamp:4!important}}
+.screen:has(.glload) .hint3{animation-play-state:paused}
+@media(min-width:801px) and (max-width:1000px) and (orientation:portrait){.mvbox{height:min(1000px,100%);grid-template-columns:minmax(0,1fr);grid-template-rows:auto 54% minmax(0,1fr)}.mvside{border-left:0;border-top:1px solid #2a3a57}.mvbtns{grid-template-columns:repeat(4,1fr)}}
 /* ---- end: library and 3D ---- */
 
 
