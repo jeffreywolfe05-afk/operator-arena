@@ -26,6 +26,16 @@ window.Screens = {};
   const rate = []; function pace() { const s = S(), n = s.stats.alarms, l = rate[rate.length - 1]; if (l && (s.t < l[0] || n < l[1])) rate.length = 0; if (!rate.length) rate.push([s.t, Math.min(n, Object.keys(s.alarms).length ? 0 : n)]); if (n !== rate[rate.length - 1][1]) rate.push([s.t, n]); }
   const last10 = () => { pace(); const t0 = S().t - 600; let b = rate[0][1]; for (const [t, n] of rate) if (t < t0) b = n; return S().stats.alarms - b; };
   const stood = a => { const s = Math.max(0, Math.round(S().t - a.t)); return s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`; };
+  // the readings with the least room left before their next limit, as rows
+  function nearest(unit, n) { const N = [];
+    for (const t of Object.values(S().tags)) { if (!t.alm || APP.almState(t.id) || unit && t.unit !== unit) continue; let b = null; for (const k of ['h', 'l']) { const v = t.alm[k]; if (v == null) continue; const o = t.alm[k === 'h' ? 'l' : 'h'], m = k === 'h' ? v - t.v : t.v - v, span = o != null ? Math.abs(v - o) / 2 : Math.min((t.hi - t.lo) / 4, k === 'h' ? v - t.lo : t.hi - v); if (m >= 0 && span > 0 && m / span < .9 && (!b || m / span < b.r)) b = { r: m / span, v, k, m }; } if (b) N.push([t, b]); }
+    return N.sort((a, b) => a[1].r - b[1].r).slice(0, n).map(([t, b]) => `<button data-t="${t.id}"><code>${t.id}</code><span>${esc(t.desc)}</span><b>${APP.fmtv(t.id)}</b><small>${b.k === 'h' ? 'high' : 'low'} ${b.v}</small><i><em style="width:${Math.max(3, Math.min(100, (1 - Math.min(1, b.r)) * 100)).toFixed(0)}%" class="${b.r < .1 ? 'hot' : b.r < .25 ? 'warm' : ''}"></em></i></button>`).join(''); }
+  let pressed = 0; addEventListener('pointerdown', () => { pressed = performance.now(); }, true);
+  const fillNear = (el, unit, n) => { if (performance.now() - pressed < 500) return; const h = nearest(unit, n); if (el._h !== h) { el._h = h; el.innerHTML = h; } }; // not while a finger is on a row: it would lose the tap
+  const nearTap = e => { const b = e.target.closest('[data-t]'); if (b) goto({ unit: S().tags[b.dataset.t].unit, tag: b.dataset.t }); };
+  // phone: the alarm pane of the board has room below the list for what may come next
+  let pT = 0; function paneNear() { const p = $('almPanel'); if (!p || document.body.dataset.cpane !== 'alm' || !phone() || performance.now() - pT < 1000) return; pT = performance.now();
+    let d = $('apN'); if (!d) { d = document.createElement('div'); d.id = 'apN'; d.innerHTML = '<h4><span>Closest to an alarm</span><a href="#alarms">Alarm summary ›</a></h4><div class="asnr"></div>'; d.lastChild.onclick = nearTap; } if (d.parentNode !== p) p.append(d); fillNear(d.lastChild, '', 6); }
   function drawAlarms(force) {
     const root = $('alarmsRoot'); if (!root) return;
     if (!root.firstChild) {
@@ -33,7 +43,7 @@ window.Screens = {};
       $('asShow').onclick = e => { const b = e.target.closest('[data-as]'); if (b) { F.show = b.dataset.as; drawAlarms(true); } };
       $('asUnit').onchange = e => { F.unit = e.target.value; drawAlarms(true); };
       $('asUn').onclick = e => { const b = e.target.closest('[data-u]'); if (b) { F.unit = F.unit === b.dataset.u ? '' : b.dataset.u; $('asUnit').value = F.unit; drawAlarms(true); } };
-      $('asNr').onclick = e => { const b = e.target.closest('[data-t]'); if (b) goto({ unit: S().tags[b.dataset.t].unit, tag: b.dataset.t }); };
+      $('asNr').onclick = nearTap;
       $('asAck').onclick = () => { PL.ackAll(); APP.almDirty(); drawAlarms(true); };
       $('asList').onclick = e => { const q = e.target.closest('[data-trend]'), qa = q && S().alarms[q.dataset.trend]; if (qa) { APP.trendAt(qa.tag, qa.t); return; } const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); APP.almDirty(); drawAlarms(true); return; } const r = e.target.closest('[data-key]'), a = r && S().alarms[r.dataset.key]; if (a) goto(a); };
     }
@@ -41,14 +51,12 @@ window.Screens = {};
     const act = all.filter(a => a.active), n1 = act.filter(a => a.prio === 1).length, un = all.filter(a => !a.acked).length;
     if (force || sig !== aSig) {
       aSig = sig;
-      $('asTop').innerHTML = [[n1, 'critical<em>, active</em>', n1 ? 'a1' : ''], [act.length - n1, 'warning<em>s, active</em>', act.length - n1 ? 'a2' : ''], [un, 'not ack<em>nowledged</em>', un ? 'a2' : ''], [L10, `<em>new alarms </em>in 10 min${L10 > 10 ? '<em>: a flood</em>' : ''}`, L10 > 10 ? 'a1' : L10 > 5 ? 'a2' : '', 'New alarms in the last ten minutes. One is a calm board, more than ten is a flood.'], [S().trips.length, 'trips<em> this shift</em>', S().trips.length ? 'a1' : '']].map(([n, l, c, t]) => `<div class="${c}"${t ? ` title="${t}"` : ''}><b>${n}</b>${l}</div>`).join('');
+      $('asTop').innerHTML = [[n1, 'critical<em>, active</em>', n1 ? 'a1' : ''], [act.length - n1, `warning${act.length - n1 === 1 ? '' : 's'}<em>, active</em>`, act.length - n1 ? 'a2' : ''], [un, 'not ack<em>nowledged</em>', un ? 'a2' : ''], [L10, `<em>new alarms </em>in 10 min${L10 > 10 ? '<em>: a flood</em>' : ''}`, L10 > 10 ? 'a1' : L10 > 5 ? 'a2' : '', 'New alarms in the last ten minutes. One is a calm board, more than ten is a flood.'], [S().trips.length, `trip${S().trips.length === 1 ? '' : 's'}<em> this shift</em>`, S().trips.length ? 'a1' : '']].map(([n, l, c, t]) => `<div class="${c}"${t ? ` title="${t}"` : ''}><b>${n}</b>${l}</div>`).join('');
       $('asAck').className = un ? 'pri' : ''; $('asShow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.as === F.show));
       $('asList').innerHTML = A.length ? `<table><thead><tr><th>Time</th><th>Prio</th><th>Unit</th><th>Alarm</th><th>Now</th><th>Limit</th><th>State</th><th></th></tr></thead><tbody>${A.map(a => `<tr class="${a.acked ? '' : 'un'}${a.active ? '' : ' clr'}" data-key="${esc(a.key)}"><td><time>${PL.clock(a.t)}</time><span class="asph" data-age="${esc(a.key)}">${a.active ? 'for ' + stood(a) : 'cleared'}</span></td><td><span class="pr pr${a.prio}">${a.prio}</span></td><td>${esc(unitOf(a.unit))}</td><td class="asd">${esc(a.desc)}</td><td class="asv" data-asv="${a.tag || ''}">${a.tag ? APP.fmtv(a.tag) : ''}</td><td class="asl">${esc(limitOf(a))}</td><td>${a.active ? `Active<span class="asage" data-age="${esc(a.key)}">${stood(a)}</span>` : 'Cleared'}</td><td><div class="asb">${a.tag && S().tags[a.tag] ? `<button data-trend="${esc(a.key)}" title="The curve of ${esc(a.tag)}, at the moment of this alarm" aria-label="Trend of ${esc(a.tag)}"><svg viewBox="0 0 24 24" class="sic" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Trend</span></button>` : ''}${a.acked ? '' : `<button data-ack="${esc(a.key)}">Ack</button>`}</div></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${all.length ? 'No alarm matches this filter.' : '<b>No alarms</b>A quiet board is a good board.'}</div>`;
       $('asUn').innerHTML = PL.UNITS.map(u => { const n = act.filter(a => a.unit === u.id), c = n.some(a => a.prio === 1) ? 'a1' : n.length ? 'a2' : ''; return `<button data-u="${u.id}" class="${c}" aria-pressed="${F.unit === u.id}" title="${esc(u.name)}"><i style="background:${u.hue}"></i><b>${esc(tabName(u))}</b><span>${n.length ? n.length + (n.length > 1 ? ' alarms' : ' alarm') : 'OK'}</span></button>`; }).join('');
     } else { $('asList').querySelectorAll('[data-asv]').forEach(n => { if (n.dataset.asv) n.textContent = APP.fmtv(n.dataset.asv); }); $('asList').querySelectorAll('[data-age]').forEach(n => { const a = S().alarms[n.dataset.age]; if (a && a.active) n.textContent = (n.className === 'asph' ? 'for ' : '') + stood(a); }); }
-    if (force || performance.now() - nT > 1000) { nT = performance.now(); const N = [];
-      for (const t of Object.values(S().tags)) { if (!t.alm || APP.almState(t.id) || F.unit && t.unit !== F.unit) continue; let b = null; for (const k of ['h', 'l']) { const v = t.alm[k]; if (v == null) continue; const o = t.alm[k === 'h' ? 'l' : 'h'], m = k === 'h' ? v - t.v : t.v - v, span = o != null ? Math.abs(v - o) / 2 : Math.min((t.hi - t.lo) / 4, k === 'h' ? v - t.lo : t.hi - v); if (m >= 0 && span > 0 && m / span < .9 && (!b || m / span < b.r)) b = { r: m / span, v, k, m }; } if (b) N.push([t, b]); }
-      $('asNr').innerHTML = N.sort((a, b) => a[1].r - b[1].r).slice(0, 8).map(([t, b]) => `<button data-t="${t.id}"><code>${t.id}</code><span>${esc(t.desc)}</span><b>${APP.fmtv(t.id)}</b><small>${b.k === 'h' ? 'high' : 'low'} ${b.v}</small><i><em style="width:${Math.max(3, Math.min(100, (1 - Math.min(1, b.r)) * 100)).toFixed(0)}%" class="${b.r < .1 ? 'hot' : b.r < .25 ? 'warm' : ''}"></em></i></button>`).join(''); }
+    if (force || performance.now() - nT > 1000) { nT = performance.now(); fillNear($('asNr'), F.unit, 8); }
     const L = S().log, es = L.length + ':' + (L.length ? L[L.length - 1].t : 0) + S().trips.length;
     if (force || es !== eSig) { eSig = es; const ev = L.slice(-60).map(g => ({ t: g.t, k: g.kind, x: g.text })).concat(S().trips.map(t => ({ t: t.t, k: 'trip', x: 'Trip: ' + t.desc }))).sort((a, b) => b.t - a.t).slice(0, 60); $('asEv').innerHTML = ev.length ? ev.map(g => `<div class="ev-${g.k}"><time>${PL.clock(g.t)}</time><span>${esc(g.x)}</span></div>`).join('') : '<div class="empty">Nothing yet this shift.</div>'; }
   }
@@ -232,7 +240,7 @@ window.Screens = {};
   setInterval(() => {
     pace(); if (document.hidden) return; tick();
     const s = S(), p = s.paused + ':' + s.speed; if (p !== pSig) { pSig = p; APP.updSpeed(); const sp = $('trSpeed'); if (sp) sp.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === s.speed)); }
-    if ($('v-alarms').classList.contains('on')) drawAlarms();
+    if ($('v-alarms').classList.contains('on')) drawAlarms(); paneNear();
     if (MIR) { const l = alarms().map(a => a.key + a.active + a.acked).join(); if (l !== lSig) { lSig = l; APP.almDirty(); } if (Mirror.back) { Mirror.back = false; APP.refresh(); if ($('v-trends').classList.contains('on')) APP.renderTrends(); } drawBar(); }
     else { const n = Mirror.live().length; if (n !== nW) { nW = n; marks(); } }
   }, 250);

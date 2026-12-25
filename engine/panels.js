@@ -16,7 +16,7 @@
     for (const [a, b, c, d, o] of D.lim || []) s += `<path class="lim ${o || ''}" d="M${X(a)} ${Y(b)}L${X(c)} ${Y(d)}"/>`;
     (D.cur || []).map(([c], k) => [c, k]).sort((a, b) => / f/.test(b[0]) - / f/.test(a[0])).forEach(([c, k]) => { s += `<path class="${c}" data-n="c${k}"/>`; }); // the curve to compare with lies underneath
     for (const [a, b, t, g] of D.txt || []) s += `<text class="sm" x="${X(a)}" y="${+Y(b) + 4.5}" text-anchor="${g || 'start'}">${t}</text>`;
-    for (const [c, t] of D.leg || []) { lg += `<path class="${c}" d="M${lx} ${y + h - 14}h20"/><text class="sm" x="${lx + 26}" y="${y + h - 9.5}">${t}</text>`; lx += 44 + wide(t); }
+    for (const [c, t] of D.leg || []) { const k = (D.cur || []).findIndex(q => q[0] === c); lg += `<g${k < 0 ? '' : ` data-n="l${k}"`}><path class="${c}" d="M${lx} ${y + h - 14}h20"/><text class="sm" x="${lx + 26}" y="${y + h - 9.5}">${t}</text></g>`; lx += 44 + wide(t); }
     return `<g class="hot egr" data-k="tag" data-id="${D.tag}" data-crv="${id}" data-at="${x},${y},${w},${h}">${axes(x, y, w, h, D.t, F, X, Y, D.x[2], D.y[2])}${s}<path class="trl" data-n="tr"/><path class="ax" d="M${F.x0} ${F.y0}V${F.y1}H${F.x1}"/><circle class="pth" data-n="pt" r="6"/><text class="sm" data-n="st" x="${D.offAt ? X(D.offAt[0]) : (F.x0 + F.x1) / 2}" y="${D.offAt ? Y(D.offAt[1]) : (F.y0 + F.y1) / 2}" text-anchor="middle"></text>
       <g data-n="nw"><circle class="pth" cx="${x + 18}" cy="${y + h - 14}" r="4.5"/><text class="sm" x="${x + 28}" y="${y + h - 9.5}">Now</text></g>${lg}</g>`; };
   K.crv.map = 1;
@@ -37,7 +37,7 @@
   const txt = (n, t) => { if (n && n._t !== t) { n._t = t; n.textContent = t; } };
   Schem.live.push((sc, S) => {
     sc.querySelectorAll('[data-crv]').forEach(n => { const D = Schem.crv[n.dataset.crv], [F, X, Y] = n._m || (n._m = mk(D, ...n.dataset.at.split(',').map(Number)));
-      (D.cur || []).forEach(([, key, f, a, b], k) => { const v = key ? key(S) : 1, c = q(n, 'c' + k); if (c._key !== v) { c._key = v; c.setAttribute('d', path(D, u => f(u, S), X, Y, a, b)); } });
+      (D.cur || []).forEach(([, key, f, a, b], k) => { const v = key ? key(S) : 1, c = q(n, 'c' + k); if (c._key !== v) { c._key = v; const d = path(D, u => f(u, S), X, Y, a, b), l = q(n, 'l' + k); c.setAttribute('d', d); if (l) l.style.display = d ? '' : 'none'; } }); // a curve that is not there has no name in the legend either
       const off = D.off ? D.off(S) : '', p = D.now(S), pt = q(n, 'pt'); txt(q(n, 'st'), off || ''); if (pt._o !== !!off) { pt._o = !!off; pt.style.display = q(n, 'nw').style.display = off ? 'none' : ''; }
       const u = (p[0] - D.x[0]) / (D.x[1] - D.x[0]), v = (p[1] - D.y[0]) / (D.y[1] - D.y[0]); spot(pt, F, u, v); n.classList.toggle('alx', !off && !!(D.al && D.al(S)));
       const T = n._tr ||= []; if (T.length && (off || S.t < T[T.length - 1][0])) { T.length = 0; set(q(n, 'tr'), 'd', ''); } if (!off && (!T.length || S.t - T[T.length - 1][0] >= 4)) { T.push([S.t, X(p[0]), Y(p[1])]); if (T.length > 60) T.shift(); set(q(n, 'tr'), 'd', T.map((e, j) => `${j ? 'L' : 'M'}${e[1]} ${e[2]}`).join('')); } });

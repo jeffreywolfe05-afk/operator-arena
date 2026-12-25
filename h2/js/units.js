@@ -558,7 +558,7 @@
       V('XV-410', { desc: 'Product valve to compressors', kind: 'xv', stroke: 5, pos: 100 });
       V('XV-409', { desc: 'Off-spec vent valve', kind: 'xv', stroke: 3, pos: 0 });
       C('TIC-403', { desc: 'Deoxo inlet temperature (preheater)', pv: 'TI-403', out: 'EV-403', sp: o.deoxoT ?? 70, hi: 200, kp: 1.5, ti: 40, op: 55 });
-      C('TIC-410', { desc: 'Regeneration gas temperature (heater)', pv: 'TI-410', out: 'EV-410', sp: 250, hi: 320, kp: 1.2, ti: 60, op: 0 });
+      C('TIC-410', { desc: 'Regeneration gas temperature (heater)', pv: 'TI-410', out: 'EV-410', sp: 250, hi: 320, kp: 1.2, ti: 60, op: 0, track: false });
       C('LIC-406', { desc: 'Knock-out drum level (drain)', pv: 'LI-406', out: 'LV-406', sp: 40, kp: 2, ti: 60, dir: -1, op: 35 });
       F('gtu-heater', { at: 'D-408', label: 'Repair the regeneration heater', dur: 360, act: S => { const u = S.u.gtu; if (!u.heat) { u.heat = true; PL.clearAlm('H-410.FAIL'); return 'Regeneration heater thyristor fuse had blown. Replaced the fuse and tested the elements: insulation OK, heater back in service.'; } return 'Regeneration heater healthy, all three element groups drawing current.'; } });
       F('gtu-ko', { at: 'D-406', label: 'Open the knock-out drum drain bypass', dur: 150, act: S => { const u = S.u.gtu; if (u.koStuck) { u.koStuck = false; S.vlv['LV-406'].stuck = false; return 'LV-406 was seized shut by scale. Drained the drum through the bypass, then freed and stroked the valve. Level control is back.'; } return 'KO drum drain working, sight glass at normal level.'; } });
@@ -597,7 +597,8 @@
       const wBed = wVap + carry; u.wbed = wBed;
       u.b = Math.min(1.3, u.b + wBed / 100 / 3600 * dt);
       const heatOn = u.r < 0.7;
-      if (!heatOn || !u.heat) { S.vlv['EV-410'].force = 0; } else S.vlv['EV-410'].force = null;
+      { const c = S.ctl['TIC-410'], idle = !u.heat ? 'the regeneration heater H-410 has failed' : heatOn ? null : 'no bed needs heat now. It goes back to AUTO when the next bed is regenerated';
+        S.vlv['EV-410'].force = idle ? 0 : null; if (idle) { PL.hold('TIC-410', idle, true); c.op = 0; } else if (c.lock) { PL.hold('TIC-410', null); c.mode = 'AUTO'; } }
       st('TI-410', lag(g('TI-410'), 30 + (u.heat && heatOn ? pos(S, 'EV-410') * 260 : 0), heatOn ? 240 : 400, dt));
       const tr = g('TI-410');
       if (heatOn) u.r = Math.min(0.7, u.r + (tr >= 200 ? 1 : tr >= 150 ? 0.35 : 0) * 0.7 / 1800 * dt);
@@ -830,7 +831,7 @@
       S.pmp['FC-610'].permit = () => g('PI-601') < 30 ? 'Start permissive: storage must be above 30 barg.' : null;
       C('FIC-601', { desc: 'Pipeline injection (nomination)', pv: 'FI-601', out: 'FV-601', sp: o.nom ?? 3100, hi: 5000, kp: 0.3, ti: 8, op: 60 });
       C('FIC-605', { desc: 'Trailer filling rate', pv: 'FI-605', out: 'FV-605', sp: o.fillSp ?? 0, hi: 2000, kp: 0.25, ti: 6, op: 0, mode: o.fillSp ? 'AUTO' : 'MAN' });
-      C('JIC-610', { desc: 'Fuel cell power', pv: 'JI-610', out: 'IV-610', sp: o.fcSp ?? 8, hi: 12, kp: 0.5, ti: 10, op: 0 });
+      C('JIC-610', { desc: 'Fuel cell power', pv: 'JI-610', out: 'IV-610', sp: o.fcSp ?? 8, hi: 12, kp: 0.5, ti: 10, op: 0, track: false });
       F('sto-trl', { at: 'TRL', label: 'Check the trailer at the filling bay', dur: 90, act: S => { const u = S.u.sto; return u.tOn ? `Trailer earthed, couplings tight, no leaks on the sniffer. Local gauge ${g('PI-605').toFixed(0)} barg, tube skin warm to the touch at about ${Math.max(15, g('TI-606') - 8).toFixed(0)} °C.` : 'No trailer in the bay.'; } });
       F('sto-fc', { at: 'FC-610', label: 'Inspect the fuel cell enclosure', dur: 120, act: S => S.pmp['FC-610'].fault ? (S.pmp['FC-610'].fault = false, 'FC-610 tripped on a cell voltage alarm: the humidifier drain was blocked and one module flooded. Drained it; the fuel cell can be reset and restarted.') : 'Fuel cell enclosure ventilation normal, hydrogen detectors reading zero.' });
       reg(S, STO);
@@ -867,6 +868,7 @@
       const fc = S.pmp['FC-610'];
       if (fc.run && g('PI-601') < 25) PL.tripPump('FC-610', 'hydrogen supply pressure low');
       u.fcT = fc.run ? u.fcT + dt : 0;
+      { const c = S.ctl['JIC-610']; if (!fc.run) { PL.hold('JIC-610', 'the fuel cell FC-610 is not running', true); c.op = 0; } else if (c.lock) { PL.hold('JIC-610', null); c.mode = 'AUTO'; } }
       const fcP = fc.run && u.fcT > 60 ? 10 * pos(S, 'IV-610') : 0;
       st('JI-610', lag(g('JI-610'), fcP, 5, dt));
       const eta = 0.58 - 0.1 * g('JI-610') / 10, h2fc = g('JI-610') > 0.01 ? g('JI-610') * 1000 / (LHV * eta) : 0;
