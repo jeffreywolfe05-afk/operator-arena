@@ -564,7 +564,7 @@
       ['go', 120, 470, 'drl', 'Drilling package'], ['go', 320, 470, 'gas', 'Fuel gas'],
     ],
     m: [
-      { id: 'GTG-701', t: 'gt', x: -105, z: -44, w: 30, d: 10, p: 'GTG-701A', gen: true, label: 'Gas turbine generators GTG-701A/B/C', tags: ['JI-702', 'XI-709', 'JI-701'], sel: { k: 'pmp', id: 'GTG-701A' } },
+      { id: 'GTG-701', t: 'gt', x: -105, z: -44, w: 30, d: 10, p: 'GTG-701A', gen: true, label: 'Gas turbine generators GTG-701A/B/C', tags: ['JI-702', 'XI-709', 'JI-701'], p2: 'GTG-701B', sel: { k: 'pmp', id: 'GTG-701C' } },
       { id: 'SWL', t: 'pump', x: -122, z: -18, p: 'P-703A', p2: 'P-703B', label: 'Seawater lift pumps P-703A/B/C', tags: ['FI-703'] },
       { id: 'FLARE', t: 'flare', x: 232, z: 0, h: 22, label: 'Flare boom tip', tags: ['FI-FLR'] },
     ],

@@ -97,7 +97,7 @@ window.CONTENT = (() => {
       ],
     },
     {
-      id: 'steam-trap', unit: 'sws', level: 2, limit: 3600, title: 'Starved reboiler',
+      id: 'steam-trap', unit: 'sws', look: 'TI-304', level: 2, limit: 3600, title: 'Starved reboiler',
       brief: 'The sour water stripper is lining out. Keep the stripped water under 10 ppm H₂S: anything higher ends up in the biology at water treatment.',
       events: [[60, () => fault('sws', 'sws-trap')]],
       hint: 'Bottom temperature is falling even though steam flow looks normal. The heat isn\'t getting in. Raise steam or cut feed to buy time, and request a field check to the reboiler.',

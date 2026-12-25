@@ -686,3 +686,8 @@ body.fpopen .toast{left:0!important;right:0!important;width:auto!important;max-w
 /* the certificate page shows what there is to earn */
 .xcsam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;align-items:center;margin-bottom:16px}.xcsam .xcimg{width:100%;height:auto;margin:0;border-radius:8px}
 @media(max-width:700px){.xcsam{grid-template-columns:minmax(0,1fr);gap:10px}}
+
+/* the reading of the first goal lights up when a shift opens on the phone; a longer question lies over the top of the drawing */
+@keyframes gfl{0%,100%{stroke-opacity:1}50%{stroke-opacity:.25}}
+svg.sch .gfl rect.frame{stroke:#ffb36b!important;stroke-width:3!important;animation:gfl 1s ease-in-out 4}
+@media(prefers-reduced-motion:reduce){svg.sch .gfl rect.frame{animation:none}}
