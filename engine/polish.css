@@ -705,3 +705,11 @@ body.scnover #v-control .cgrid>.panel[data-nm]:not([data-nm=""])::before{opacity
 @media(max-width:700px){.mvhint{animation-duration:3.6s}}
 /* phone on its side in a guided assignment: the step to do next stays in view while a faceplate is open, the title makes room */
 @media(max-height:520px) and (max-width:1000px) and (orientation:landscape){body.fpopen[data-view=control] .scn.on.gd:not(.open):not(.ask) .hint{display:-webkit-box!important;-webkit-line-clamp:3;font-size:12px;line-height:14px!important;height:44px!important;padding:1px 8px!important}body.fpopen[data-view=control] .scn.on.gd:not(.open):not(.ask) h5{display:none}body.fpopen[data-view=control] .scn.on.gd:not(.open):not(.ask) .sco{flex:none!important}.fpp .tune summary{flex-wrap:wrap;row-gap:0!important}}
+/* a note that asks nothing stands over the row of buttons or in the corner, never over the readings */
+.toast.soft{left:16px;transform:none;font-size:13px;padding:8px 13px;opacity:.96}
+@media(max-width:700px){body[data-view=control]:not(.docked):not(.fpopen):not(:has(.modal.on)) .toast.soft{left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom))!important;font-size:13px;padding:7px 12px}}
+/* three steps beside the sample certificate */
+.xsteps{list-style:none;margin:14px 0 0;padding:0;counter-reset:xs;display:grid;gap:14px}.xsteps li{counter-increment:xs;display:grid;grid-template-columns:34px 1fr;column-gap:12px;align-items:start}.xsteps li::before{content:counter(xs);grid-row:1/3;width:30px;height:30px;border-radius:50%;border:2px solid var(--orange,#ff6a13);display:grid;place-items:center;font-weight:700;color:#ffb27d}.xsteps b{font-size:16px;line-height:1.3}.xsteps span{color:#a9b6cf;font-size:14.5px;line-height:1.45}
+/* a short page: the footer reaches down to the edge of the window */
+footer{box-shadow:0 100vh 0 100vh #070d19;clip-path:inset(0 0 -100vh 0)}
+.scn .sct h5,.job h3,.mcard h3{text-wrap:balance}

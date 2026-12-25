@@ -85,7 +85,7 @@
     ['crv', 6, 410, 340, 188, 'sep-p'], ['brs', 356, 410, 330, 188, 'sep-b'],
     ['grp', 696, 410, 296, 188, 'Two levels in one drum'], ['t', 706, 450, 'Oil and water need a few minutes to', 13], ['t', 706, 467, 'part. Then the oil spills over the weir.', 13], ['t', 706, 496, 'Water line too high: water goes to', 13], ['t', 706, 513, 'export. Too low: oil goes to sea.', 13], ['t', 706, 542, 'Oil side empty: gas blows through', 13], ['t', 706, 559, 'to the surge drum on the oil line.', 13],
   ];
-  PL.U.exp.main = [186, 222, 345, 170, 220, 119]; PL.U.exp.graph = [6, 410, 340, 188];
+  PL.U.exp.main = [186, 100, 345, 290, 220]; PL.U.exp.graph = [6, 410, 340, 188];
   PL.U.exp.g = [
     ['go', 74, 66, 'sep', 'Oil from V-401'], ['L', '138,66 196,66', 'o', 'FI-404'], ['odr', 196, 22, 200, 88, 'LI-601', 'V-601'], ['t', 196, 14, 'Surge drum, the last gas leaves here', 13], ['v', 56, 96, 'LI-601'], ['ld', 182, 104, 200, 92],
     ['L', '296,110 296,166 425,166', 'o', 'FI-602'], ['L', '370,166 370,222 425,222', 'o', 'P-601B'], ['pump', 440, 166, 'P-601A', 'u'], ['pump', 440, 222, 'P-601B', 'u'], ['L', '455,222 510,222 510,166', 'o', 'P-601B'], ['L', '455,166 806,166', 'o', 'FI-602'],

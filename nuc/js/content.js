@@ -9,7 +9,7 @@ window.CONTENT = (() => {
   const noTrip = { k: 'keep', t: 'No turbine trip', f: () => !PL.S.u.tg.trip, why: 'Above 30 % power a turbine trip scrams the reactor as well.' };
   const SCN = [
     {
-      id: 'nu-tour', unit: 'rx', level: 1, guided: true, limit: 30 * 60, title: 'Your first shift: from 90 to 100 %',
+      id: 'nu-tour', unit: 'rx', level: 1, guided: true, limit: 30 * 60, title: 'Your first shift: from 90 to 100\u00a0%',
       brief: 'The reactor runs at 90 % and grid control wants full power. You have two levers. The recirculation pumps push more water through the core, and the control rods hold the reaction down or let it rise. Use both once and see how they work together.',
       opts: { settle: 400, power: 90 },
       steps: [
@@ -71,7 +71,7 @@ window.CONTENT = (() => {
       ],
     },
     {
-      id: 'nu-load', unit: 'rx', level: 1, limit: 70 * 60, title: 'Down to 70 % and back',
+      id: 'nu-load', unit: 'rx', level: 1, limit: 70 * 60, title: 'Down to 70\u00a0% and back',
       brief: 'A windy night: grid control has more power than it can sell and asks for 770 MW for half an hour, then full power again. You can do that with the recirculation pumps alone. But xenon, a by-product that eats neutrons, builds up as soon as the power drops.',
       opts: { settle: 400 },
       events: [[30, () => radio('Grid control', 'Please come down to 770 MW. We need you back at full power in about half an hour.'), 'Grid control asks for 770 MW'], [1800, () => radio('Grid control', 'The wind is dying down. Please come back to full power.'), 'Grid control asks for full power']],
