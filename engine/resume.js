@@ -44,7 +44,8 @@
   }
   function goOn() {
     let k = null; try { k = JSON.parse(sessionStorage.getItem(FREE)); } catch {} if (!k || k.v !== 1 || Date.now() - k.at > 12 * 36e5) return;
-    try { const root = { S: PL.S }; dec(root, k.root); link(root, root); unhist(PL.S, k.h); APP.refresh(); if (k.random) APP.random = true; if (/^#(control|trends|alarms)/.test(location.hash)) { if (location.hash === '#trends') APP.renderTrends(); APP.toast('Free play goes on where you left it.', true); if (k.sel && innerWidth > 1000 && k.unit === APP.unit && APP.sel) APP.select(k.sel); } } catch (e) { console.error('free play', e); PL.reset({}); APP.refresh(); }
+    try { const root = { S: PL.S }; dec(root, k.root); link(root, root); unhist(PL.S, k.h); APP.refresh(); if (k.random) APP.random = true; if (/^#(control|trends|alarms)/.test(location.hash)) { if (location.hash === '#trends') APP.renderTrends(); const fr = document.getElementById('screen')?.parentNode, nm = fr && fr.dataset.nm, up = nm && location.hash === '#control' && innerWidth <= 700; if (up) { fr.dataset.nm = 'Free play goes on where you left it'; setTimeout(() => { if (/^Free play/.test(fr.dataset.nm)) fr.dataset.nm = PL.U[APP.unit]?.name || ''; }, 5000); } else APP.toast('Free play goes on where you left it.', true); // on a phone the frame says it, so nothing lies over the drawing
+      if (k.sel && innerWidth > 1000 && k.unit === APP.unit && APP.sel) APP.select(k.sel); } } catch (e) { console.error('free play', e); PL.reset({}); APP.refresh(); }
   }
   const watching = () => { if (window.CREW && CREW.role) return CREW.role === 'instructor'; try { return (JSON.parse(sessionStorage.getItem('arena.crew.s')) || {}).role === 'instructor'; } catch { return false; } }; // the instructor's window: the shift belongs to the operator's
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, drop = () => { try { localStorage.removeItem(KEY); } catch {} };

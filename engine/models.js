@@ -491,16 +491,16 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
     { const b = balls[turn = (turn + 1) % balls.length], bb = bbox(b.p); if (!bb.isEmpty()) bb.getCenter(b.c).sub(cur.root.position).addScaledVector(b.p.userData.ex, -explode); } // one part a frame: some of them move
     const v = new T.Vector3(), o = Math.min(1, (explode - 0.4) * 6), top = insetTop + 8, bot = H - inset - 8, done = tagR ? [tagR] : []; nbox.style.opacity = o; let path = '';
     for (const b of balls) { if (!b.w) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; } v.copy(b.c).addScaledVector(b.p.userData.ex, explode).add(cur.root.position).project(cam); b.x = (v.x + 1) / 2 * W; b.y = (1 - v.y) / 2 * H; }
-    if (slim && !sel && W < 700) { column(W, top, bot, ease); return; }
+    if (slim && !sel && W < 700) { column(W, H, top, bot, ease); return; }
     for (const b of balls.slice().sort((p, q) => p.y - q.y)) { let show = b.p !== sel && !(sel && W < 700) && b.x > 4 && b.x < W - 4 && b.y > top && b.y < bot; if (b.show !== show) { b.show = show; b.el.style.visibility = show ? '' : 'hidden'; } if (!show) continue; let x = Math.max(b.w / 2 + 6, Math.min(W - b.w / 2 - 6, b.x)); let y = Math.max(top + b.h / 2, b.y - 26); for (let n = 0; n < done.length; n++) for (const q of done) if (Math.abs(q.x - x) < (q.w + b.w) / 2 + 4 && Math.abs(q.y - y) < (q.h + b.h) / 2 + 3) y = q.y + (q.h + b.h) / 2 + 4; y = Math.min(y, bot - b.h / 2); for (let n = 0; n < 4 && done.some(q => Math.abs(q.x - x) < (q.w + b.w) / 2 + 2 && Math.abs(q.y - y) < (q.h + b.h) / 2 + 2); n++) x += (x < W / 2 ? 1 : -1) * (b.w * 0.6 + 4);
       done.push({ x, y, w: b.w, h: b.h }); b.oy = b.oy == null ? y - b.y : b.oy + (y - b.y - b.oy) * ease * 1.6; b.el.style.transform = `translate(${(x - b.w / 2).toFixed(1)}px,${(b.y + b.oy - b.h / 2).toFixed(1)}px)`; path += `M${b.x.toFixed(1)} ${b.y.toFixed(1)}L${x.toFixed(1)} ${(b.y + b.oy).toFixed(1)}M${(b.x - 2.5).toFixed(1)} ${b.y.toFixed(1)}a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0`; }
     leads.setAttribute('d', path);
   }
   // narrow stage: a tall, slim machine keeps its numbers beside it, left and right in two columns, with a thin line to each part
   let ext = null, extN = 0;
-  function column(W, top, bot, ease) {
+  function column(W, H, top, bot, ease) {
     if (!ext || ++extN % 12 === 0) { const v = new T.Vector3(); let l = 1e9, r = -1e9; for (const b of balls) { const a = cur.pts[cur.parts.indexOf(b.p)], e = b.p.userData.ex; if (a) for (let j = 0; j < a.length; j += 9) { v.set(a[j] + e.x * explode, a[j + 1] + e.y * explode + explode * cur.lift, a[j + 2] + e.z * explode).project(cam); const x = (v.x + 1) / 2 * W; if (x < l) l = x; if (x > r) r = x; } } ext = [l, r]; }
-    const on = balls.filter(b => { const s = b.x > 4 && b.x < W - 4 && b.y > top && b.y < bot; if (b.show !== s) { b.show = s; b.el.style.visibility = s ? '' : 'hidden'; } return s; }).sort((p, q) => p.y - q.y), mid = (ext[0] + ext[1]) / 2, far = W * 0.05; let path = '', n = 0;
+    const on = balls.filter(b => { const s = b.x > 4 && b.x < W - 4 && b.y > top - 0.14 * H && b.y < bot + 0.14 * H; if (s) b.y = Math.max(top + 5, Math.min(bot - 5, b.y)); /* a part just outside the stage keeps its number */ if (b.show !== s) { b.show = s; b.el.style.visibility = s ? '' : 'hidden'; } return s; }).sort((p, q) => p.y - q.y), mid = (ext[0] + ext[1]) / 2, far = W * 0.05; let path = '', n = 0;
     for (const b of on) { if (b.side == null || Math.abs(b.x - mid) > far && Math.sign(b.x - mid) !== b.side) b.side = Math.abs(b.x - mid) > far ? Math.sign(b.x - mid) : n % 2 ? 1 : -1; n++; }
     const room = Math.max(2, Math.floor((bot - top - 26) / 28) + 1), part = s => on.filter(b => b.side === s); // a full column hands the parts nearest the middle to the other side
     for (const s of [-1, 1]) for (let k = part(s).length - room; k > 0 && part(-s).length < room; k--) part(s).sort((p, q) => Math.abs(p.x - mid) - Math.abs(q.x - mid))[0].side = -s;
