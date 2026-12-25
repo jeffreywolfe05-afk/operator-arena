@@ -420,12 +420,13 @@
   $('alist').addEventListener('click', e => {
     const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); renderAlarms(); return; }
     const r = e.target.closest('[data-key]'); if (!r) return; const a = S().alarms[r.dataset.key]; if (!a) return;
+    const id = a.tag || a.pump || (`${r.dataset.key} ${a.desc}`.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/) || [])[0]; // a trip of a machine has no reading of its own: its name is in the text
     if (PH()) { // phone: to the drawing, with the reading or the machine that alarms in the picture and glowing
       $('cbar').querySelector('[data-cb="board"]').click(); if (a.unit && PL.U[a.unit] && a.unit !== UI.unit) setUnit(a.unit);
-      const id = a.tag || a.pump; if (id) setTimeout(() => { focusTag(id, true); const n = tagEl(id); if (n) { n.classList.add('gfl'); setTimeout(() => n.classList.remove('gfl'), 6000); } }, 120); return;
+      if (id) setTimeout(() => { focusTag(id, true); const n = tagEl(id); if (n) { n.classList.add('gfl'); setTimeout(() => n.classList.remove('gfl'), 6000); } }, 120); return;
     }
     if (a.unit && PL.U[a.unit] && a.unit !== UI.unit) setUnit(a.unit);
-    if (a.tag) select({ k: 'tag', id: a.tag }); else if (a.pump) select({ k: 'pmp', id: a.pump });
+    if (a.tag) select({ k: 'tag', id: a.tag }); else if (a.pump) select({ k: 'pmp', id: a.pump }); else if (id && S().eq[id]) select({ k: 'eq', id });
   });
   PL.on('alarm', () => { almDirty = true; });
   let almDirty = true;

@@ -134,6 +134,7 @@ window.CALLS = (() => {
       run: [[390, 'sp FIC-606 21', 'The vacuum is slipping: take boil-up off early.'], [600, 'sp FIC-606 17', 'Second step.'], [850, 'sp FIC-606 14', 'Third step.'], [1900, 'sp FIC-606 20', 'Ejector overhauled and vacuum back: load up again.'], [2100, 'sp FIC-606 24', 'Almost normal.']],
     },
     'ch-eo-tank': {
+      look: 'T-720',
       title: 'Emergency: EO storage warming up', limit: 2100, crew: [['utl-chill', 1200]],
       brief: 'EO storage is kept cold by refrigeration. Both chillers have been in maintenance this month. Warm EO polymerises, polymerising EO makes heat, and heat makes it polymerise faster. You start with a tank that is already warmer than you would like.',
       setup: S => { S.u.utl.Tt = 9; S.tags['TI-722'].v = 9; },

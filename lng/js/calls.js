@@ -58,6 +58,7 @@ window.CALLS = (() => {
       run: [[66, 'start P-203B', 'Barrier back first: standby pump on.'], [90, 'autostart P-203B', 'Auto-start back on.']],
     },
     'slug': {
+      look: 'SC-102',
       title: 'Make room for the slug', limit: 3900,
       brief: 'Offshore is about to pig the pipeline, and a very large liquid slug is on its way. The slug catcher has to swallow it, and the condensate pumps are much smaller than the slug. You will get a warning. What you do with those minutes decides the rest.',
       setup: S => { S.pmp['P-103B'].auto = false; },
