@@ -126,15 +126,50 @@
   }
   // the first thing to do, with a picture, for pages that are still empty
   X.firstCard = why => { const L = X.scns(), s = L.find(q => q.guided || q.steps) || L[0]; if (!s) return ''; const m = MAP.replace('arena-', ''); return `<section class="pfirst"><img src="../assets/${X.SHOP ? 'inst' : `asg/${m}-${s.id}`}.jpg" alt=""><div><small>Start here · ${Math.round(s.limit / 60)} min of ${X.SHOP ? 'job' : 'plant'} time</small><h3>${esc(s.title)}</h3><p>${esc(why)} ${s.guided || s.steps ? 'This one walks you through step by step.' : ''}</p><button class="pri" data-first="${s.id}">Start ${X.SHOP ? 'the first job' : 'the first shift'}</button></div></section>`; };
+  // ---------- the next shift, the same one on every page, and what a finished shift is worth ----------
+  const pic = s => `../assets/asg/${MAP.replace('arena-', '')}-${s.id}.jpg`, best = () => APP.store.get('best', {}) || {}, kind = s => s.guided || s.steps ? 'Guided' : s.board ? 'Board scenario' : 'Control room';
+  const nextUp = not => Board.nextOf(X.scns(), best(), not) || X.scns().filter(s => s.id !== not && best()[s.id] < 90).sort((a, b) => best()[a.id] - best()[b.id])[0] || null;
+  const dots = s => `<span class="dots" aria-label="Difficulty ${s.level} of 3">${'●'.repeat(s.level)}${'○'.repeat(3 - s.level)}</span>`;
+  X.nextCard = (not, head) => {
+    if (X.SHOP) return ''; const s = nextUp(not), B = best(), fresh = !Object.keys(B).length; if (!s) return ''; const b = B[s.id];
+    return `<section class="xnext" style="--c:${(PL.U[s.unit] || {}).hue || '#ff8a3d'}"><img src="${pic(s)}" alt=""><div><small>${head || (fresh ? 'Start here' : b == null ? 'Your next shift' : b >= 75 ? 'Go for a clean shift' : 'Worth another go')}</small><h3>${esc(s.title)}</h3><p>${esc(s.brief)}</p><div class="xn-m">${dots(s)}<span>${kind(s)}</span><span>${Math.round(s.limit / 60)} min of plant time</span>${b != null ? `<span>Best ${b}</span>` : ''}</div><button class="pri" ${not ? 'data-m="bd-next" data-id' : 'data-first'}="${esc(s.id)}">${fresh ? 'Start the first shift' : 'Start this shift'}</button></div></section>`;
+  };
+  const STEP = [0, 0.15, 0.35, 0.6, 0.85, 1];
+  const rankBar = (M, was) => { // from the rank you hold to the next one; the light part is what this shift added
+    const k = STEP.filter(v => v <= M.rankPc && v < 1).length - 1, at = v => clamp((v - STEP[k]) / (STEP[k + 1] - STEP[k]) * 100, 0, 100), a = at(M.rankPc), lo = was == null ? a : at(was);
+    return `<div class="xrk" role="img" aria-label="${Math.round(a)} % of the way to ${esc(M.next ? M.next.n : 'full marks')}"><i style="width:${lo.toFixed(2)}%"></i>${a > lo ? `<u style="left:${lo.toFixed(2)}%;width:${(a - lo).toFixed(2)}%"></u>` : ''}</div>`; };
+  X.homeNow = s => { // the opening page: what to do first, or how far you are
+    const cta = document.querySelector('#v-home .hero .cta'), hs = $('heroStats'); if (!cta || !hs || X.SHOP) return; const M = Profile.metrics(), fresh = !M.played.length; s = s || nextUp();
+    if (s) cta.innerHTML = `<button class="pri xcta" data-first="${esc(s.id)}"><b>${fresh ? 'Start your first shift' : 'Start the next shift'}</b><small>${esc(s.title)}${s.guided || s.steps ? ' · guided' : ''}</small></button><a class="ghost" href="#control">Take the control room</a><a class="ghost" href="#assignments">All ${M.SCN.length} assignments</a>`;
+    let w = $('xhome'); if (!w) { w = document.createElement('div'); w.id = 'xhome'; hs.before(w); } w.className = 'xhome' + (fresh ? ' new' : '');
+    const ok = M.played.filter(q => M.B[q.id] >= 65).length, cl = M.played.filter(q => M.B[q.id] >= 90).length;
+    w.innerHTML = fresh ? `<ol>${[['Read the brief', 'What is wrong, your goals and the readings to watch.'], ['Hold the plant', 'Work the controllers, answer the decisions, speed the clock up when it is quiet.'], ['Get your score', 'Out of 100. 65 passes, and every lost point comes with its reason.']].map(([a, b], i) => `<li><i aria-hidden="true">${i + 1}</i><div><b>${a}</b><span>${b}</span></div></li>`).join('')}</ol>`
+      : `<div class="xh-r"><small>Your rank here</small><b>${esc(M.rank)}</b></div><div class="xh-b">${rankBar(M)}<span>${M.next ? `${M.next.need} points to ${esc(M.next.n)}` : 'Top rank reached'}</span></div><div class="xh-n"><span><b>${ok}</b> of ${M.SCN.length} passed</span><span><b>${cl}</b> clean</span></div><a href="#profile">Your profile ›</a>`;
+  };
+  document.addEventListener('arena:assign', () => { const ap = $('aprog'); if (!ap || X.SHOP) return; let w = $('xnow'); if (!w) { w = document.createElement('div'); w.id = 'xnow'; ap.before(w); } const h = X.nextCard(); if (w._h !== h) w.innerHTML = w._h = h; });
+  // after a shift: where the score stands, what it did for the rank, and a report to hand over
+  let worth = null;
+  document.addEventListener('arena:result', ev => {
+    const d = ev.detail, mb = $('modalBody'), sc = mb && mb.querySelector('.score'); if (!sc || X.SHOP) return; if (d.repeat) { if (worth) { const g = mb.querySelector('.mbtns'); if (g) g.before(worth.cloneNode(true)); } return; }
+    const w = document.createElement('div'); w.className = 'xworth'; worth = null;
+    if (!d.def.custom) {
+      const M = Profile.metrics(), gain = Math.max(0, d.score - (d.prevBest || 0)), was = (M.pts - gain) / (M.SCN.length * 100), R = [[0, 'Trainee operator'], [0.15, 'Console operator'], [0.35, 'Panel operator'], [0.6, 'Senior panel operator'], [0.85, 'Shift supervisor']], old = R.filter(r => was >= r[0]).pop()[1], up = old !== M.rank;
+      const firsts = [d.score >= 65 && !(d.prevBest >= 65) ? `${M.played.filter(q => M.B[q.id] >= 65).length} of ${M.SCN.length} shifts passed` : '', d.score >= 90 && !(d.prevBest >= 90) ? `Clean shift number ${M.played.filter(q => M.B[q.id] >= 90).length}` : ''].filter(Boolean);
+      w.innerHTML = `<div class="xw-t"><b>${up ? `New rank: ${esc(M.rank)}` : gain ? `+${gain} points for your rank` : `Your best here stays ${d.prevBest}`}</b><span>${M.next ? `${M.next.need} more to ${esc(M.next.n)}` : 'Top rank reached'}</span></div>${rankBar(M, was)}${firsts.length ? `<p>${firsts.join(' · ')}</p>` : ''}`; w.classList.toggle('up', up);
+    }
+    if (w.innerHTML) { mb.querySelector('.mbtns').before(w); worth = w.cloneNode(true); }
+  });
+  const report = () => { const r = Board.run, mb = $('modalBody'), q = s => (mb.querySelector(s) || {}).innerText || ''; if (!r) return ''; return [`Shift report: ${r.def.title}`, `${X.mapName()}, ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}, ${NET.me ? NET.me.callsign : ''}`, `Score ${q('.score').replace(/\s+/g, ' ')} (${q('.grade').toLowerCase()})`, '', ...[...mb.querySelectorAll('.bd-c>li')].flatMap(li => [li.querySelector('div').innerText.replace(/\s*\n\s*/g, ': '), ...[...li.querySelectorAll('small')].map(x => '  ' + x.innerText.replace(/\s+/g, ' ').replace(/^(−\d+) ?/, '$1 '))]), '', 'Goals', ...r.def.obj.map((o, i) => `  ${r.st[i] === 'ok' ? '[x]' : '[ ]'} ${o.t}`)].join('\n'); };
+  document.addEventListener('click', async e => { const b = e.target.closest('[data-report]'); if (!b) return; const t = report(); try { await navigator.clipboard.writeText(t); b.textContent = 'Report copied'; } catch { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.className = 'xrep'; a.rows = 8; b.replaceWith(a); a.select(); } });
   document.addEventListener('click', e => { const b = e.target.closest('[data-first]'); if (b) { const s = X.scns().find(q => q.id === b.dataset.first); if (s) APP.startScn(s); } });
   function radar(M) {
     const n = M.length, R = 88, cx = 130, cy = 118, pt = (i, r) => [cx + r * Math.sin(i / n * 6.283), cy - r * Math.cos(i / n * 6.283)];
     const ring = f => M.map((_, i) => pt(i, R * f).join(',')).join(' '), val = m => R * (m.v == null ? 0.04 : Math.max(0.04, m.v / 100));
-    return `<svg viewBox="-42 8 344 212" class="radar xradar" role="img" aria-label="Skill radar: ${M.map(m => `${m.n} ${m.v == null ? 'no data' : Math.round(m.v)}`).join(', ')}">${[0.25, 0.5, 0.75, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#2a3a57"/>`).join('')}${M.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="#2a3a57"/>`).join('')}<polygon points="${M.map((m, i) => pt(i, val(m)).join(',')).join(' ')}" fill="rgba(255,138,61,.25)" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>${M.map((m, i) => { const [px, py] = pt(i, val(m)), [lx, ly] = pt(i, R + 16); return `<circle cx="${px}" cy="${py}" r="4" fill="${m.v == null ? '#4b5b78' : '#ffb36b'}"><title>${m.n}: ${m.v == null ? 'no data yet' : Math.round(m.v)}</title></circle><text x="${lx}" y="${ly + 4}" font-size="11" fill="#c3cfe2" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'}">${m.n}</text>`; }).join('')}</svg>`;
+    return `<svg viewBox="-42 8 344 212" class="radar xradar" role="img" aria-label="Skill radar: ${M.map(m => `${m.n} ${m.v == null ? 'no data' : Math.round(m.v)}`).join(', ')}">${[0.25, 0.5, 0.75, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#2a3a57"/>`).join('')}${M.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, R)[0]}" y2="${pt(i, R)[1]}" stroke="#2a3a57"/>`).join('')}<polygon points="${M.map((m, i) => pt(i, val(m)).join(',')).join(' ')}" fill="rgba(255,138,61,.25)" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>${M.map((m, i) => { const [px, py] = pt(i, val(m)), [lx, ly] = pt(i, R + 16); return `<circle cx="${px}" cy="${py}" r="4" fill="${m.v == null ? '#4b5b78' : '#ffb36b'}"><title>${m.n}: ${m.v == null ? 'no data yet' : Math.round(m.v)}</title></circle><text x="${lx}" y="${ly + 4}" font-size="12.5" fill="#c3cfe2" text-anchor="${Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end'}">${m.n}</text>`; }).join('')}</svg>`;
   }
   function trend(A) {
     const a = A.slice(-30); if (a.length < 2) return '<p class="note">Play two or more shifts to see a trend.</p>';
-    const W = 600, H = 190, L = 34, B = 24, x = i => L + i / (a.length - 1) * (W - L - 10), y = v => 8 + (1 - v / 100) * (H - B - 8);
+    const W = innerWidth < 700 ? 330 : 600, H = 190, L = 34, B = 24, x = i => L + i / (a.length - 1) * (W - L - 10), y = v => 8 + (1 - v / 100) * (H - B - 8);
     const ma = a.map((_, i) => { const w = a.slice(Math.max(0, i - 4), i + 1); return w.reduce((s, q) => s + q.score, 0) / w.length; });
     return `<svg viewBox="0 0 ${W} ${H}" class="xtrend" role="img" aria-label="Score per attempt, last ${a.length}">${[0, 50, 75, 100].map(v => `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#1e2a40"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" fill="#8f9bb3" text-anchor="end">${v}</text>`).join('')}
       <polyline fill="none" stroke="#5b6b88" stroke-width="2" stroke-dasharray="5 4" points="${ma.map((v, i) => `${x(i)},${y(v)}`).join(' ')}"/>
@@ -157,9 +192,9 @@
     if (by.alarm.v != null && by.alarm.v < 70) out.push([by.alarm.v, 'Acknowledge sooner', `${by.alarm.d}. Acknowledge from the banner first so the horn stops, then work the cause. Aim for under 30 s.`, '#control', 'Practise with random faults']);
     if (by.speed.v != null && by.speed.v < 50) out.push([by.speed.v + 10, 'Make bigger moves earlier', 'You get there, but late. Once the plant is stable, take larger setpoint steps and let the controllers work.', '#assignments', 'Replay a ramp-up']);
     if (by.comm.v == null || by.comm.v < 50) out.push([60, 'Look twice before you decide', 'Check the trend and the controller output before you answer a decision. The clue is always on the board.', '#assignments', 'Pick a board scenario']);
-    if (fails[0]) out.push([30, `Most missed: "${fails[0][0]}"`, `Missed ${fails[0][1]} time${fails[0][1] > 1 ? 's' : ''}. Read its "why" line in the debrief and replay that assignment.`, '#assignments', 'Go to assignments']);
+    if (fails[0]) out.push([30, `Most missed: "${fails[0][0]}"`, `Missed ${fails[0][1]} time${fails[0][1] > 1 ? 's' : ''} in "${fails[0][2]}". The debrief says why it matters.`, (q => q ? '!' + q.id : '#assignments')(X.scns().find(s => s.title === fails[0][2])), 'Play it again']);
     const lowest = A.slice().sort((a, b) => a.score - b.score)[0];
-    if (lowest && lowest.score < 60 && !lowest.custom) out.push([40, `Replay "${lowest.title}"`, `Your lowest recent score (${lowest.score}). A second run usually adds 20+ points.`, '#ranks/' + encodeURIComponent(lowest.scn), 'See the board']);
+    if (lowest && lowest.score < 60 && !lowest.custom && !(fails[0] && fails[0][2] === lowest.title)) out.push([40, `Replay "${lowest.title}"`, `Your lowest recent score (${lowest.score}). A second run usually adds 20+ points.`, '!' + lowest.scn, 'Play it again']);
     return out.sort((a, b) => a[0] - b[0]).slice(0, 4).map(t => t.slice(1));
   }
   async function renderAn() {
@@ -176,7 +211,7 @@
     root.innerHTML = `<div class="xtiles"><div><small>Graded shifts</small><b>${n}</b></div><div><small>Average score</small><b>${n ? avg : '--'}</b></div><div><small>Pass rate</small><b>${n ? pass + '%' : '--'}</b></div><div><small>Median acknowledge</small><b>${K.med == null ? '--' : Math.round(K.med) + ' s'}</b></div></div>
     <div class="pgrid">
       <section class="pcard"><h3>Skill radar</h3><div class="xrw">${radar(K.M)}<ul class="pbars">${K.M.map(m => `<li><div><b>${m.n}</b><span>${m.v == null ? '--' : Math.round(m.v)}</span></div><i><u style="width:${m.v == null ? 0 : m.v}%;background:#ff8a3d"></u></i><small>${esc(m.d)}</small></li>`).join('')}</ul></div></section>
-      <section class="pcard pins"><h3>What to improve</h3><ol>${tip.map(t => `<li><b>${esc(t[0])}</b><p>${esc(t[1])}</p><a href="${t[2]}">${esc(t[3])} ›</a></li>`).join('')}</ol></section>
+      <section class="pcard pins"><h3>What to improve</h3><ol>${tip.map(t => `<li><b>${esc(t[0])}</b><p>${esc(t[1])}</p>${t[2][0] === '!' ? `<button class="mlink" data-first="${esc(t[2].slice(1))}">${esc(t[3])} ›</button>` : `<a href="${t[2]}">${esc(t[3])} ›</a>`}</li>`).join('')}</ol></section>
       <section class="pcard"><h3>Score trend</h3>${trend(A)}</section>
       <section class="pcard"><h3>Alarm acknowledge times</h3>${ackHist(K.acks)}</section>
       <section class="pcard"><h3>Most-failed objectives</h3>${fails.length ? `<ol class="xfails">${fails.map(f => `<li><span>${esc(f[0])}<small>${esc(f[2])}</small></span><b>${f[1]}×</b></li>`).join('')}</ol>` : '<p class="note">Nothing missed yet' + (n ? '. Clean work.' : ': play a shift first.') + '</p>'}</section>
