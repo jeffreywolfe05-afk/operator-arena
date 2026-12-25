@@ -48,7 +48,7 @@
   }
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, drop = () => { try { localStorage.removeItem(KEY); } catch {} };
   function save() {
-    const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom && !r.src.spec || S.t < 5 || S.settling) return;
+    const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom && !r.src.spec || S.t < 1 || S.settling) return;
     try { const h = {}; for (const t of Object.values(S.tags)) h['t' + t.id] = pack(t.h, S.hi); for (const c of Object.values(S.ctl)) { h['s' + c.id] = pack(c.sph, S.hi); h['o' + c.id] = pack(c.oph, S.hi); }
       const seen = new Map(), root = enc({ S, r }, [], seen); localStorage.setItem(KEY, JSON.stringify({ v: 1, id: r.src.id, spec: r.src.custom ? r.src.spec : undefined, title: r.src.title, unit: r.src.unit, t: S.t, left: r.src.limit - S.t, at: Date.now(), early: r.early || 0, root, h }));
     } catch (e) { drop(); }
@@ -82,6 +82,8 @@
   if (k && (k.v !== 1 || Date.now() - k.at > 7 * 864e5)) drop(); else if (k && (live && /^#(control|trends)/.test(location.hash) || location.hash === '#resume')) resume(k);
   if (!APP.run) goOn();
   bar(); setInterval(bar, 1000); addEventListener('hashchange', () => setTimeout(bar, 0));
+  const mark = () => { try { APP.run && !APP.run.done ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch {} };
+  { let id = null; setInterval(() => { const n = APP.run && !APP.run.done && APP.run.src ? APP.run.src.id : null; if (n === id || n && PL.S.t < 1) return; id = n; if (n) { save(); mark(); } }, 500); } // a shift is on this device from its first second
   setInterval(() => { save(); saveFree(); try { APP.run && !APP.run.done ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY); } catch {} }, 5000);
-  addEventListener('pagehide', () => { save(); saveFree(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); saveFree(); } });
+  addEventListener('pagehide', () => { save(); saveFree(); mark(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); saveFree(); } });
 })();

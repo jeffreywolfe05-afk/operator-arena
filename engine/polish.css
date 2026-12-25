@@ -435,3 +435,38 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 @media(min-width:1001px){.hero .wrap{align-items:center!important}}
 @media(max-width:700px){.hlive{gap:7px;margin:2px 0 14px}.hlive a{padding:8px 9px 6px;border-radius:10px}.hlive small{font-size:11.5px}.hlive .v b{font-size:18px}.hlive .v i{font-size:10px;margin-left:3px}.hlive .ul-s,.hlive .ul-s svg{height:18px}}
 @media(max-height:520px) and (max-width:1000px){.hlive{display:none}}
+
+/* ---------- computer: the shift is one calm line; goals and brief hang under the title when asked for ---------- */
+.gdots,.scbr{display:none}
+@media(min-width:701px) and (min-height:521px){
+.scn.on.busy,.scn.on:not(.idle):has(.sco){display:grid!important;grid-template-columns:minmax(210px,270px) minmax(0,1fr) auto auto!important;grid-template-rows:auto!important;column-gap:14px!important;align-items:center!important;padding:7px 12px!important}
+.scn .sco,.scn .bst,.scn .hint,.scn .bwr,.scn .scr{grid-row:1!important;margin:0!important}.scn .sco{grid-column:1!important;position:relative;min-width:0}.scn .bst,.scn .hint{grid-column:2!important}.scn .bwr{grid-column:3!important}.scn .scr{grid-column:4!important}
+.scn.ask .hint{display:none!important}
+.scn .sct{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}.scn .sct h5{font-size:15px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scn .sct .sca,.scn .sct .tmp{display:none!important}
+.scn .scx{display:inline-flex;justify-self:start;align-items:center;gap:7px;min-height:24px;height:24px;padding:0 9px;margin-left:-2px;font-size:13px;font-weight:600;border-radius:7px;background:#ffffff12;border:1px solid #6b5138;color:#f3e6d8}.scn .scx:hover{background:#ffffff1f}.scn .scx:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg)}.scn.open .scx:after{transform:translateY(1px) rotate(225deg)}
+.gdots{display:inline-flex;gap:4px}.gdots u{width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.6px #c9a988}.gdots u.ok{background:#4fbf84;box-shadow:none}.gdots u.bad{background:#ff5a4f;box-shadow:none}
+.scn .scdd{display:none}.scn.open .scdd{display:block;position:absolute;left:-4px;top:calc(100% + 9px);z-index:60;width:380px;padding:12px 14px;background:#2a1d12;border:1px solid #7a5836;border-radius:10px;box-shadow:0 18px 50px #000b}.scn.open .scdd ul{margin:0;font-size:14px;line-height:1.45;gap:4px;display:flex}.scn .scdd li{padding-left:17px;text-indent:-17px}.scbr{display:block;margin:10px 0 0;padding-top:10px;border-top:1px solid #5a4632;font-size:13.5px;line-height:1.45;color:#d9c8b6}
+.scn .hint,.scn .bst .bc-go,.scn .bst .bc-crew{min-height:42px;box-sizing:border-box;display:flex;align-items:center;padding:4px 12px!important;font-size:13.5px;line-height:17px!important;border-radius:8px}.scn .hint{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-content:center}.scn .bst .bc-crew{gap:8px}
+.scn .bwr{display:flex;gap:6px;flex-wrap:nowrap}.scn .bwr .bw{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:0 8px;flex:none!important;width:auto;min-width:104px!important;max-width:170px;height:42px;min-height:42px;padding:3px 9px!important;align-content:center;text-align:left}.scn .bwr .bw small{white-space:nowrap;line-height:15px}.scn .bwr .bw small:last-child{grid-row:1;grid-column:2;text-align:right;color:#ffb36b}.scn .bwr .bw b{grid-row:2;grid-column:1/-1;line-height:18px;white-space:nowrap}
+.scn .scr{display:grid!important;grid-template-columns:auto auto;gap:0 12px;align-items:center;text-align:right}.scn .scr .tm{margin:0!important;font-size:19px;line-height:21px;grid-column:1;grid-row:1}.scn .scr .note{margin:0!important;font-size:12px;line-height:14px;grid-column:1;grid-row:2}.scn .scr>div{grid-column:2;grid-row:1/3}.scn .scr button{min-height:38px;white-space:nowrap;padding:0 12px}
+}
+@media(min-width:1001px){body.scnrun .screen{height:clamp(430px,calc(100vh - 318px),640px)!important}}
+@media(min-width:701px) and (max-width:1000px) and (min-height:521px){.scn.on.busy,.scn.on:not(.idle):has(.sco){grid-template-columns:minmax(0,1fr) auto!important;row-gap:7px!important}.scn .scr{grid-column:2!important}.scn .bst,.scn .hint{grid-column:1/-1!important;grid-row:2!important}.scn .bwr{grid-column:1/-1!important;grid-row:3!important}.scn .bwr .bw{flex:1 1 0!important;max-width:none!important}}
+@media(min-width:1001px) and (max-width:1340px){.scn .bwr .bw:nth-child(n+4){display:none!important}}
+/* a low screen: the open faceplate stands above the alarm list, so its buttons are in reach */
+@media(min-width:1001px) and (max-height:1000px){body.scnrun #fpPanel:not(.empty){order:-1}body.scnrun #fpPanel:not(.empty) .fpx{display:inline-flex;align-items:center}}
+#fpTitle{white-space:normal!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+/* three mode buttons and a long value on a phone held sideways */
+@media(max-height:520px) and (min-width:521px) and (max-width:1000px){.fpp .mrow:has(button:nth-of-type(3)) button{padding:0 9px!important;font-size:13.5px}.fpp .mrow .big{margin-left:auto;font-size:19px!important;white-space:nowrap;min-width:0}.fpp .mrow .big small{font-size:11.5px!important;margin-left:3px}}
+@media(min-width:701px) and (min-height:521px){.scn .bst .bc-crew{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-content:center}.scn .bst .bc-crew b{margin-right:7px}.scn .bst .bc-crew b,.scn .bst .bc-crew span{display:inline}}
+@media(min-width:1001px){.fpp .mrow:has(button:nth-of-type(3)) .big{font-size:22px;margin-left:auto}}
+@media(min-width:1001px) and (max-width:1250px){.cgrid{grid-template-columns:minmax(0,1fr) 306px!important}body.scnrun .screen{height:clamp(430px,calc(100vh - 292px),640px)!important}
+.scn.ask .bwr .bw:nth-child(n+3){display:none!important}.fpp .row{flex-wrap:nowrap}.fpp .row input{flex:1 1 60px;min-width:0;width:auto}.fpp .row button{padding:0 11px}.fpp .mrow:has(button:nth-of-type(3)) button{padding:0 9px;font-size:13.5px}.fpp .mrow:has(button:nth-of-type(3)) .big{font-size:20px;white-space:nowrap}.fpp .mrow:has(button:nth-of-type(3)) .big small{font-size:12px}}
+@media(min-width:1001px) and (max-width:1129px){.tbar .tabs button{font-size:13.5px!important;padding-left:7px!important;padding-right:7px!important}}
+@media(min-width:701px) and (max-width:1000px) and (min-height:521px){.tbar .tabs{flex-wrap:wrap!important;overflow:visible!important}.tbar .tabs button{font-size:13.5px!important;padding-left:7px!important;padding-right:7px!important}}
+.edl{display:inline-block;padding:9px 0;font-weight:600}
+@media(max-width:700px){.asbar{flex-wrap:wrap}.asbar select{flex:1 1 130px;min-width:130px}}
+@media(max-height:520px) and (min-width:521px) and (max-width:1000px){.fpp .vbars{padding-left:9px}}
+/* every unit tab in full: when they and the controls do not fit on one line, the controls take the next one */
+@media(min-width:1501px) and (max-width:2100px){.tbar .tabs{flex:1 1 100%!important}}
+
