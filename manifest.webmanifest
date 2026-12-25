@@ -1,0 +1,23 @@
+{
+ "name": "Operator Arena",
+ "short_name": "Operator Arena",
+ "description": "A process operator simulator with six plants.",
+ "start_url": "index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#070c16",
+ "theme_color": "#0a0f1c",
+ "icons": [
+  {
+   "src": "assets/icon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
