@@ -825,7 +825,7 @@
   const inText = (l, q) => [l.n, l.c, l.sum, l.how, l.watch, l.wrong].join(' ').toLowerCase().includes(q);
   function libItems() { const q = $('libq').value.trim().toLowerCase(); return LIB.filter(l => (lcat === 'All' || l.c === lcat) && (lwhere === 'all' || (lwhere === 'site') === onSite(l)) && (!q || inText(l, q))); }
   function renderLib() {
-    const here = c => LIB.filter(l => l.c === c && onSite(l)).length, cats = ['All', ...[...new Set(LIB.map(l => l.c))].sort((a, b) => here(b) - here(a))]; // what this plant has most of comes first
+    const own = ['Separation', 'Heat transfer'], lead = c => own.includes(c) ? own.indexOf(c) - 9 : c === 'Concepts' ? 1 : 0, here = c => LIB.filter(l => l.c === c && onSite(l)).length, cats = ['All', ...[...new Set(LIB.map(l => l.c))].sort((a, b) => lead(a) - lead(b) || here(b) - here(a))]; // a refinery opens on its columns and heaters, then what it has most of; ideas come after machines
     const sq = $('libq').value.trim().toLowerCase(), scoped = LIB.filter(l => (lwhere === 'all' || (lwhere === 'site') === onSite(l)) && (!sq || inText(l, sq)));
     $('libcat').innerHTML = cats.map(c => { const n = c === 'All' ? scoped.length : scoped.filter(l => l.c === c).length; return sq && !n && lcat !== c ? '' : `<button data-c="${c}" aria-pressed="${lcat === c}"${n ? '' : ' class="zero"'}>${c}<i>${n}</i></button>`; }).join('');
     requestAnimationFrame(() => { const c = $('libcat'); c.classList.toggle('fits', c.scrollWidth <= c.clientWidth + 2); });
