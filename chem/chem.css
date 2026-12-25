@@ -1,5 +1,5 @@
 /* Halden: colours and movement of the symbols in js/draw.js */
-.sch .mtr .wat{fill:#235a94}.sch .mtr .hd{fill:#24514c}.sch .mtr .tsh{fill:#8ea1c4;stroke:#0e1829;stroke-width:1}.sch .mtr .bfl{stroke:#8ea1c4;stroke-width:1.6;fill:none;opacity:.55}
+.sch .mtr .wat{fill:#235a94}.sch .mtr .hd{fill:#24514c}.sch .mtr .mtsh{fill:#8ea1c4;stroke:#0e1829;stroke-width:1}.sch .mtr .bfl{stroke:#8ea1c4;stroke-width:1.6;fill:none;opacity:.55}
 .sch .mtr .tbs{stroke:#0e1420;stroke-width:.9}.sch .mtr .cat{stroke:#0a0f1a;stroke-width:2;stroke-linecap:round;opacity:.36;fill:none}
 .sch .mtr .dnf{stroke:#7fe0d0;stroke-width:1.8;fill:none;opacity:.85}
 .sch .mtr .bub circle{fill:#d3ecff;opacity:0}.sch .mtr.on .bub circle{animation:mbub var(--d,2.6s) linear infinite;animation-delay:calc(var(--k)*-2.6s)}
