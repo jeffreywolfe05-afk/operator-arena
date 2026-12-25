@@ -53,6 +53,8 @@
     const s = { p: 70, tw: T70, z: 82, w: 100, sp: 90, n: 1, q: FULL, xe: 1, io: 1, hrs: null, mode: 'power' };
     if (o.cold) return Object.assign(s, { mode: 'cold', p: 0, tw: 60, z: 0, sp: 30, n: 0, q: 0, xe: (o.xenon ?? 0) / 100, io: 0, hrs: 720 });
     if (o.scrammed != null) { const t = Math.max(30, o.scrammed); return Object.assign(s, { mode: 'scram', z: 0, sp: 30, n: 0, xe: 1, io: Math.exp(-LI * t), hrs: t / 3600 }); }
+    if (o.heat) { // critical and warming up: o.heat is the reactor pressure in bar
+      const T = tsat(o.heat), f = 0.008; Object.assign(s, { mode: 'heat', p: o.heat, tw: T, sp: 30, w: 34, n: f, q: FULL * f, xe: 0, io: 0, tfw: 60 }); s.z = X.bisect(z => rho(z, T + DTF * f, T, 0, 0, 0), 5, 100); return s; }
     if (o.hot || o.power === 0) return Object.assign(s, { mode: 'hot', z: 0, sp: 30, n: 0, xe: (o.xenon ?? 150) / 100, io: 0.35 * (o.xenon ?? 150) / 150, hrs: o.hours ?? 9 });
     const f = clamp((o.power ?? 100) / 100, 0.02, 1.05); s.n = f; s.q = FULL * f;
     s.io = f; s.xe = o.xenon != null ? o.xenon / 100 : (LX + SX) * f / (LX + SX * f);
@@ -101,7 +103,7 @@
       C('JIC-101', { desc: 'Reactor power, by recirculation flow', pv: 'NI-101', out: 'SV-105', sp: 100, hi: 125, kp: 0.4, ti: 40, op: 90, from: 'JIC-301', cas: () => S.ctl['JIC-301'] ? S.ctl['JIC-301'].sp / 11 : 100 });
       { const u = S.u.rx, z = S.ctl['ZIC-104'], j = S.ctl['JIC-101'], s = u.s0;
         S.vlv['ZV-104'].pos = S.vlv['ZV-104'].cmd = z.op = z.sp = s.z; st('ZI-104', s.z);
-        S.vlv['SV-105'].pos = S.vlv['SV-105'].cmd = j.op = s.sp; j.olo = 30; j.sp = s.n * 100; if (s.n < 0.3) j.mode = 'MAN'; else j.mode = 'CAS';
+        S.vlv['SV-105'].pos = S.vlv['SV-105'].cmd = j.op = s.sp; j.olo = 30; j.sp = s.n * 100; if (s.n < 0.3) j.mode = 'MAN'; else j.mode = 'AUTO';
         j.cas = () => { const t = S.ctl['JIC-301'] ? clamp(S.ctl['JIC-301'].sp / 11, 30, 105) : 100; return j.sp + clamp(t - j.sp, -0.05, 0.05); }; // the load target moves the reactor at 12 % a minute at most
         // the rod control is a positioner: in AUTO the rods simply go to the setpoint, as far as the rod block lets them
         z.outFn = () => { const v = S.vlv['ZV-104'], want = z.mode === 'AUTO' ? z.sp : z.op; if (z.mode === 'AUTO') z.op = want; v.cmd = u.scram ? 0 : u.block && want > v.pos ? v.pos : want; };
@@ -121,7 +123,7 @@
         PL.hold('ZIC-104', 'the reactor is scrammed, reset the scram first (tap the reactor building)', true); zc.op = zc.sp = u.z;
       } else {
         if (zc.lock) { PL.hold('ZIC-104', null); zc.mode = 'AUTO'; zc.sp = zc.op = u.z; zv.cmd = u.z; }
-        zv.stroke = u.n < 0.1 && zv.cmd > zv.pos ? (u.z < 25 ? 500 : 2500) : 600; // below 10 % power the rods are pulled notch by notch
+        zv.stroke = u.n < 0.1 && zv.cmd > zv.pos ? (u.z < 25 ? 500 : u.z < 40 ? 2500 : 4000) : 600; // below 10 % power the rods are pulled notch by notch
         u.z = zv.pos;
       }
       if (u.drift) { u.dz = Math.min(1.1, (u.dz || 0) + 0.004 * dt); PL.raise('RX.DRIFT', 'A control rod is moving out without a command', 2, { unit: 'rx', live: true }); } else u.dz = Math.max(0, (u.dz || 0) - 0.05 * dt);
@@ -148,7 +150,7 @@
       let src = SRC * 100; for (let i = 0; i < 3; i++) src += BET[i] * u.c[i];
       u.n = clamp(src / Math.max(70, BETA - r), 1e-9, 12); for (let i = 0; i < 3; i++) u.c[i] += LAM[i] * (u.n - u.c[i]) * dt;
       const lg = Math.log10(u.n * 100); u.sur = lag(u.sur, clamp((lg - u.lg) / dt * 60, -30, 30), 4, dt); u.lg = lg;
-      st('NI-101', Math.max(0, u.n * 100 + u.niOff * clamp(u.n * 5, 0, 1))); st('NI-102', lg); st('XI-103', clamp(u.sur, -2, 3));
+      st('NI-101', Math.max(0, u.n * 100 + u.niOff * clamp(u.n * 5, 0, 1))); st('NI-102', lg); st('XI-103', clamp(u.sur, -2, 3)); S.tags['XI-103'].mute = u.scram;
       // ---- heat: fission, decay heat, fuel storage
       let d = 0; for (let i = 0; i < DEC.length; i++) { u.dk[i] += (u.n - u.dk[i]) * dt / DEC[i][1]; d += DEC[i][0] * u.dk[i]; }
       u.decay = FULL * d * u.ds; u.pth = FULL * (1 - DSUM) * u.n + u.decay; st('JI-109', u.decay);
@@ -193,7 +195,7 @@
     pens: ['PI-201', 'LI-202', 'FI-204', 'FI-205', 'FI-207', 'FI-208'],
     init(S, o) {
       const { T, V, P, C, F } = mk('vsl');
-      const r0 = S.u.rx, s = r0.s0, f = s.n, w0 = f ? s.q * 1000 / (hfg(s.tw) + hf(s.tw) - hf(s.tfw)) * 3.6 : 0, W0 = WCORE * r0.w / 100;
+      const r0 = S.u.rx, s = r0.s0, f = s.n, w0 = f && s.mode !== 'heat' ? s.q * 1000 / (hfg(s.tw) + hf(s.tw) - hf(s.tfw)) * 3.6 : 0, W0 = WCORE * r0.w / 100;
       S.u.vsl = { p: s.p, L: 0, tw: s.tw, h: hf(s.tw), M: (vol0 - VB * r0.a) * rl(s.tw), hdc: hf(s.tw) - (f ? w0 / 3.6 / W0 * (hf(s.tw) - hf(s.tfw)) : 0), tm: s.tw, dp: 0, vf: 0, dVs: 0, steam: w0, wTurb: w0, wByp: 0, wSrv: 0, wLet: 0, iso: false, isoWhy: '', dem: w0, act: 0, drift: 0, tHi: 0 };
       T('PI-201', { desc: 'Reactor pressure', eu: 'bar', hi: 100, dec: 1, v: 70, alm: { l: 62, h: 72.5, hh: 75 } });
       T('LI-202', { desc: 'Reactor water level (0 = normal, fuel starts at −400)', eu: 'cm', lo: -450, hi: 200, dec: 0, v: 0, alm: { ll: -130, l: -40, h: 40, hh: 60 } });
@@ -215,7 +217,7 @@
       C('LIC-202', { desc: 'Reactor water level (sets the feedwater flow)', pv: 'LI-202', sp: 0, lo: -450, hi: 200, kp: 1.2, ti: 140, op: 50 });
       { const c = S.ctl['PIC-201'], q = S.vlv; c.op = clamp(88 * f, 0, 100);
         c.outFn = op => { const t = S.u.tg; if (t && t.brk && !t.trip && q['SV-301']) q['SV-301'].cmd = op; };
-        if (s.mode === 'hot' || s.mode === 'scram') { S.ctl['PIC-214'].op = q['PV-214'].pos = q['PV-214'].cmd = 3; } }
+        const by = s.mode === 'hot' || s.mode === 'scram' ? 3 : f && f < 0.15 && s.mode === 'power' ? w0 / 1607 * 100 : 0; if (by) { S.ctl['PIC-214'].op = q['PV-214'].pos = q['PV-214'].cmd = by; if (by > 5) Object.assign(S.u.vsl, { wTurb: 0, wByp: w0 }); } }
       F('vsl-srv', { at: 'SRV', label: 'Free the relief valve pilot', dur: 420, act: S => { const v = S.u.vsl, a = v.srvStuck; v.srvStuck = 0; PL.clearAlm('VSL.SRV'); return a ? 'The pilot of relief valve C was stuck. It is free again and the valve has closed.' : 'Relief valve pilots checked, all free.'; } });
       F('vsl-lt', { at: 'MSL', label: 'Calibrate the level transmitters', dur: 300, act: S => { const v = S.u.vsl, a = v.drift; v.ltDrift = 0; v.drift = 0; return a > 3 ? `LI-202 read ${a.toFixed(0)} cm too high. It is calibrated and agrees with LI-203 again.` : 'Level transmitters checked, no drift found.'; } });
       F('vsl-chem', { at: 'MSL', label: 'Take a reactor water sample', dur: 240, act: S => { const v = S.u.vsl, b = g('AI-116'); return v.act > 0.05 ? 'Reactor water sample: iodine is well above normal. One or more fuel rods leak. Lower the power to slow the leak down.' : b > 5 ? `Reactor water sample: ${b.toFixed(0)} ppm boron, iodine normal.` : 'Reactor water sample: normal, no boron, iodine low.'; } });
@@ -253,7 +255,7 @@
       // ---- level: water plus bubbles. A pressure drop or more bubbles lift it for a moment (swell), the reverse shrinks it
       v.vf = lag(v.vf, clamp(0.045 * Math.max(0, fl), 0, 45), 5, dt);
       const L = (v.M / rl(v.tw) + VB * u.a + v.vf - vol0) / AV * 100; v.dVs = lag(v.dVs, clamp(-(L - v.L) / 100 * AV / dt, -8, 8), 1, dt); v.L = L;
-      if (v.ltDrift) v.drift = Math.min(42, v.drift + 0.06 * dt);
+      if (v.ltDrift) v.drift = Math.min(75, v.drift + 0.075 * dt);
       const LI = clamp(L + v.drift, -450, 200); st('LI-202', LI); st('LI-203', clamp(L, -450, 200)); if (Math.abs(v.drift) > 15) PL.raise('VSL.LTDEV', 'Level transmitters LI-202 and LI-203 disagree', 2, { unit: 'vsl', live: true, tag: 'LI-203' });
       if (v.p > 65) v.up = true; S.tags['PI-201'].mute = !v.up; st('PI-201', v.p); st('TI-206', v.tw); st('XI-210', clamp((v.tw - v.tm) / 300 * 3600, -200, 200));
       v.wTurb = wT * 3.6; v.wByp = wB * 3.6; v.wSrv = wR * 3.6; v.steam = v.wTurb + v.wByp;
@@ -262,8 +264,10 @@
       if (v.fuelLeak) v.act = Math.min(1.2, v.act + dt / 1500 * clamp(u.n, 0.02, 1.2) ** 2 * v.fuelLeak);
       st('RI-209', lag(g('RI-209'), (0.05 + 1.15 * Math.min(2, u.n) + 5.2 * v.act * Math.min(1.2, u.n + 0.05) + 60 * u.dmg) * (isoP > 0.01 ? 1 : 0.3), 8, dt));
       // ---- feedwater demand, three signals: steam flow plus a level correction (LIC-202 at 50 % means feedwater = steam)
-      v.ff = lag(v.ff ?? v.steam, v.steam, 3, dt); v.dem = clamp(v.ff + (S.ctl['LIC-202'].op - 50) / 50 * 6000, 0, 7600);
-      if (u.scram) { const lc = S.ctl['LIC-202']; v.dem = Math.min(v.dem, clamp((lc.sp - 5 - g('LI-202')) * 22, 0, 1500)); if (lc.mode === 'AUTO') lc.op = clamp(lc.op, 35, 65); } // after a scram the feedwater follows a gentle curve, so that the level does not overshoot
+      v.ff = lag(v.ff ?? v.steam, v.steam, 3, dt);
+      { const f = S.ctl['FIC-505'], c = S.ctl['LIC-202']; if (f && f.mode !== 'CAS' && c.mode === 'AUTO' && !u.scram) { c.op = clamp(50 + (g('FI-205') - v.ff) / 6000 * 50, 0, 100); c.e1 = null; } } // the level controller follows along while the flow is on its own setpoint: no jump on the way back to CAS
+      v.dem = clamp(v.ff + (S.ctl['LIC-202'].op - 50) / 50 * 6000, 0, 7600);
+      if (u.scram && !v.hand) { const lc = S.ctl['LIC-202']; v.dem = Math.min(v.dem, clamp((lc.sp - 5 - g('LI-202')) * 22, 0, 1500)); if (lc.mode === 'AUTO') lc.op = clamp(lc.op, 35, 65); } // after a scram the feedwater follows a gentle curve, so that the level does not overshoot
       // ---- who holds the pressure: turbine valves on the grid, bypass otherwise, relief valves when both are cut off
       const on = !!tg.brk && !tg.trip, c1 = S.ctl['PIC-201'], c2 = S.ctl['PIC-214'], c3 = S.ctl['PIC-213'];
       if (!on) { PL.hold('PIC-201', tg.trip ? 'the turbine is tripped, the bypass valves hold the pressure (PIC-214)' : 'the generator is not on the grid, the bypass valves hold the pressure (PIC-214)', true); if (q['SV-301']) c1.op = q['SV-301'].pos; }
@@ -389,7 +393,7 @@
       RHR: [{ label: 'Switch the electric pumps to reactor injection', fn: S => { S.u.saf.mode = 'inj'; PL.log('op', 'Electric pumps lined up to the reactor'); return 'Lined up to the reactor. Flow starts below 20 bar.'; } }, { label: 'Switch the electric pumps to pool cooling', fn: S => { if (S.u.vsl.L < -300) return 'Not possible: reactor level is below −300 cm and needs the water.'; S.u.saf.mode = 'pool'; PL.log('op', 'Electric pumps lined up to the pool coolers'); return S.pmp['P-608A'].run || S.pmp['P-608B'].run ? 'Lined up to cool the pool.' : 'Lined up to cool the pool. Start P-608A or P-608B.'; } }],
     },
     faults: [
-      { id: 'saf-leak', label: 'Small steam leak inside the containment', apply: S => { S.u.saf.leak = 0.36; S.u.saf.leakTo = 0.95; } },
+      { id: 'saf-leak', label: 'Small steam leak inside the containment', apply: S => { S.u.saf.leak = 0.36; S.u.saf.leakTo = 0.6; } },
       { id: 'saf-loca', label: 'A recirculation pipe breaks', apply: S => { S.u.saf.leak = 12; } },
       { id: 'saf-rcic', label: 'RCIC trips when it starts', apply: S => { S.u.saf.rcicBad = 1; } },
       { id: 'saf-hpci', label: 'HPCI does not start', apply: S => { S.u.saf.hpciBad = 1; } },
@@ -416,11 +420,11 @@
     const v = S.u.vsl, u = S.u.rx, f = S.u.saf, pw = alive(S), L = v.L, Pm = S.pmp; if (!f) return;
     if (S.t < 0) return;
     const why = scramCause(S, isoP); if (why && !u.scram) NUC.scram(why);
-    if (u.scram && !S.settling && !S.alarms['RX.SCRAM']) PL.raise('RX.SCRAM', `Reactor scram: ${u.why}`, 1, { unit: 'rx' });
+    if (u.scram && !S.settling && !S.alarms['RX.SCRAM']) PL.raise('RX.SCRAM', `Reactor scram: ${u.why}`, u.why === 'manual scram' ? 2 : 1, { unit: 'rx' });
     // steam line isolation
     if (!v.iso) { const w = g('RI-209') >= 6 ? 'radiation at the steam lines' : !pw.norm ? 'loss of the normal power supply' : L < -300 ? 'reactor level below −300 cm' : v.p < 58 && u.qc > 0.2 * FULL && !u.scram ? 'steam pressure too low at power' : ''; if (w) NUC.isolate(w); }
     // high level: feed pumps, turbine and the steam-driven emergency pumps stop
-    if (g('LI-202') >= 60 && L > 0) {
+    if (L >= 60) {
       for (const id of ['P-505A', 'P-505B', 'P-506']) if (Pm[id] && Pm[id].run) PL.tripPump(id, 'reactor level above +60 cm');
       if (S.u.tg && !S.u.tg.trip) NUC.turbineTrip('reactor level above +60 cm');
       for (const [id, nm] of [['P-606', 'RCIC'], ['P-607', 'HPCI']]) if (Pm[id].run) { Pm[id].run = false; PL.log('sys', `${nm} stopped: reactor level above +60 cm. It starts again at −130 cm`); }
@@ -439,8 +443,8 @@
   window.NUC = {
     scram(why) {
       const S = PL.S, r = S.u.rx; if (r.scram) { if (r.stick) { r.stop = Math.max(20, (r.stop ?? 68) - 0); } return; }
-      r.scram = true; r.why = why; r.tScram = S.t; r.stop = Math.min(r.z, (r.stop ?? 78) - 10);
-      PL.raise('RX.SCRAM', `Reactor scram: ${why}`, 1, { unit: 'rx', trip: true, crit: true }); PL.log('sys', r.stick ? `Reactor scram: ${why}. Not all rods are moving in.` : `Reactor scram: ${why}. All rods in.`);
+      r.scram = true; r.why = why; r.tScram = S.t; r.stop = Math.min(r.z, (r.stop ?? 88) - 10);
+      const own = why === 'manual scram'; PL.raise('RX.SCRAM', `Reactor scram: ${why}`, own ? 2 : 1, own ? { unit: 'rx' } : { unit: 'rx', trip: true, crit: true }); PL.log(own ? 'op' : 'sys', r.stick ? `Reactor scram: ${why}. Not all rods are moving in.` : `Reactor scram: ${why}. All rods in.`);
       if (r.stick) PL.raise('RX.ATWS', 'Control rods did not go in after the scram: start the boron pump P-614', 1, { unit: 'rx', crit: true });
     },
     resetScram() {

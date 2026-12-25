@@ -30,15 +30,15 @@ window.CONTENT = (() => {
     {
       id: 'nu-start', unit: 'rx', level: 1, guided: true, limit: 60 * 60, title: 'Take the reactor critical',
       brief: 'The plant is hot, but all rods are in and the chain reaction is asleep. Pull the rods in small steps until the reaction keeps itself going. That point is called critical. The power is still thousands of times too small to feel, so you steer by the start-up rate XI-103: how fast the power multiplies.',
-      opts: { settle: 200, hot: true },
+      opts: { settle: 200, hot: true, xenon: 60 },
       steps: [
         { t: 'Open the Reactor screen. NI-102 shows the power on a log scale: one step up is ten times more power. XI-103 shows how fast it climbs, in decades per minute.', d: () => T() > 5 },
         { t: 'Tap ZIC-104 and pull the rods in steps of a few percent. After each step XI-103 jumps up and then sinks back to zero: not critical yet.', d: () => g('NI-102') > -5 },
-        { t: 'Make the steps smaller. When XI-103 stays above zero while the rods stand still, the reactor is critical.', d: () => g('NI-102') > -3.5 && g('XI-103') > 0.05 },
-        { t: 'Let the power climb at 0.2 to 0.8 decades per minute. Push the rods in by a percent when it goes faster.', d: () => g('NI-102') > -1 },
+        { t: 'Make the steps smaller, and only half a percent at the end. When XI-103 stays above zero while the rods stand still, the reactor is critical.', d: () => g('NI-102') > -3.5 && g('XI-103') > 0.05 },
+        { t: 'Let the power climb at 0.2 to 0.8 decades per minute. Push the rods in by half a percent when it goes faster.', d: () => g('NI-102') > -1 },
         { t: 'At about 1 % the fuel begins to warm the water and the rate sinks by itself. Trim the rods until XI-103 is close to zero.', d: () => g('NI-101') > 1 },
       ],
-      hint: 'Rods only: ZIC-104. Big steps while XI-103 falls back to zero, steps of 1 % when it hardly falls back.',
+      hint: 'Rods only: ZIC-104. Big steps while XI-103 falls back to zero, steps of half a percent when it hardly falls back.',
       obj: [
         { k: 'reach', t: 'Reactor critical and at 1 % power', f: () => g('NI-101') >= 1, why: 'From here the fuel heats the water and the heat-up can begin.' },
         { k: 'keep', t: 'Start-up rate below 1 decade per minute', f: () => g('XI-103') < 1, why: 'At 1 the power is ten times higher every minute. At 2 the rods go in by themselves.' },
@@ -47,8 +47,8 @@ window.CONTENT = (() => {
     },
     {
       id: 'nu-heat', unit: 'vsl', level: 2, limit: 75 * 60, title: 'Heat up to 70 bar, slowly',
-      brief: 'The reactor is critical and the night shift has warmed the vessel to about 35 bar. Bring it to 70 bar. The vessel wall is 16 cm of steel, and it may warm up by no more than 55 °C per hour. Small rod steps, then patience.',
-      opts: { settle: 200, hot: true },
+      brief: 'The reactor is critical and the night shift has warmed the vessel to about 45 bar. Bring it to 70 bar. The vessel wall is 16 cm of steel, and it may warm up by no more than 55 °C per hour. Small rod steps, then patience.',
+      opts: { settle: 200, heat: 45 },
       hint: 'XI-210 is the speed limit. It follows the power by a few minutes, so move ZIC-104 by half a percent, then wait. Close to 70 bar the bypass valves take over.',
       obj: [
         { k: 'reach', t: 'Reactor pressure at 69 bar', f: () => T() > 60 && g('PI-201') > 69, why: 'The turbine is built for steam at 70 bar.' },
@@ -60,10 +60,10 @@ window.CONTENT = (() => {
     {
       id: 'nu-roll', unit: 'tg', level: 2, limit: 60 * 60, title: 'Roll the turbine and go on the grid',
       brief: 'The reactor makes steam at 70 bar and all of it goes past the turbine into the condenser. Put it to work: latch the turbine, bring 400 tonnes of rotor up to 1,800 rpm, close the generator breaker and take the first load.',
-      opts: { settle: 300, power: 20 },
+      opts: { settle: 300, power: 12 },
       hint: 'On the Turbine screen: “Reset the turbine trip”, then SIC-302 in AUTO in steps to 1,800 rpm. The breaker is on the generator. After that JIC-301 and JIC-101 raise the load.',
       obj: [
-        { k: 'reach', t: 'Generator on the grid with more than 180 MW', f: () => PL.S.u.tg.brk && g('JI-301') > 180, why: 'The first megawatts of the run.' },
+        { k: 'reach', t: 'Generator on the grid with more than 80 MW', f: () => PL.S.u.tg.brk && g('JI-301') > 80, why: 'The first megawatts of the run.' },
         { k: 'keep', t: 'Turbine speed below 1,870 rpm', f: () => g('SI-302') < 1870, why: 'The blades feel the square of the speed. The overspeed trip is at 1,980.' },
         { k: 'keep', t: 'Bearing vibration below 7 mm/s', f: () => g('XI-306') < 7, why: 'A rotor that has stood still is slightly bent. It needs time to straighten.' },
         { k: 'keep', t: 'Reactor pressure between 62 and 73 bar', f: () => g('PI-201') > 62 && g('PI-201') < 73, why: 'Bypass and turbine valves share the steam. Move one, and the other has to follow.' },
@@ -86,9 +86,9 @@ window.CONTENT = (() => {
     },
     {
       id: 'nu-fwp', unit: 'fw', level: 2, limit: 40 * 60, title: 'One feed pump left',
-      brief: 'Two steam-driven pumps push 6,430 tonnes of water an hour into the reactor. One of them has a weak oil pressure. If it trips, the other can feed a reactor at 65 % and no more, and the water in the vessel lasts about a minute at full power.',
-      opts: { settle: 400 }, events: [[60, () => fault('fw', 'fw-pumpa')]],
-      hint: 'JIC-101 to about 62 % at once. Then look at the level, not at the pump.',
+      brief: 'Two steam-driven pumps push 6,430 tonnes of water an hour into the reactor. One of them is losing oil pressure and will trip within minutes. The other can feed a reactor at 65 % and no more, and at full power the water in the vessel lasts less than half a minute. The automatic run-back is blocked for a test tonight, so the load is in your hands.',
+      opts: { settle: 400 }, events: [[30, () => radio('Pump house', 'Feed pump A is losing oil pressure. It will trip in about five minutes.'), 'Feed pump A loses oil pressure'], [330, () => fault('fw', 'fw-pumpa')]],
+      hint: 'JIC-101 down in steps to about 62 % before the pump trips. After that, look at the level and not at the pump.',
       obj: [
         noScram,
         { k: 'keep', t: 'Reactor level above −50 cm', f: () => g('LI-202') > -50, why: 'The scram waits at −60 cm.' },
@@ -110,12 +110,12 @@ window.CONTENT = (() => {
     },
     {
       id: 'nu-ttrip', unit: 'rx', level: 2, limit: 35 * 60, title: 'Turbine trip from full power',
-      brief: 'The turbine is about to trip. The steam loses its way out within half a second, the reactor scrams, and that is how it should be. The question is what you do in the next twenty minutes. Check the scram, keep the pressure on the bypass, and catch the level: it falls first and then comes back too fast.',
-      opts: { settle: 400 }, events: [[60, () => PL.S && NUC.turbineTrip('low bearing oil pressure'), 'The turbine trips and the reactor scrams']],
-      hint: 'After the scram the reactor needs only a few percent of the feedwater. Watch LI-202 on its way back up and slow the feed pumps before +40 cm.',
+      brief: 'The turbine is about to trip, and the reactor scrams with it. That is how it should be. But the level controller is out for repair and the feedwater stands on a fixed flow, so the level shoots up until both feed pumps trip at +60 cm. From then on the reactor boils its water away. You have about ten minutes to check the scram, watch the pressure and bring small, steady feedwater back.',
+      opts: { settle: 400 }, events: [[60, () => NUC.turbineTrip('low bearing oil pressure'), 'The turbine trips and the reactor scrams']],
+      hint: 'Wait until LI-202 is below +40 cm. Then start the start-up pump P-506 and put LIC-512 in AUTO: it holds the level with a small valve.',
       obj: [
-        { k: 'keep', t: 'Level below +55 cm after the scram', f: () => g('LI-202') < 55, why: 'At +60 the feed pumps trip, and water that runs into the steam lines breaks things.' },
-        { k: 'keep', t: 'Level above −130 cm', f: () => g('LI-202') > -130, why: 'At −130 the emergency pumps start by themselves. You have good feedwater: no need for them.' },
+        { k: 'keep', t: 'Level above −130 cm', f: () => g('LI-202') > -130, why: 'At −130 the emergency pumps start by themselves and push cold water in. With good feedwater you do not need them.' },
+        { k: 'reach', t: 'Feedwater back in service', f: () => T() > 120 && (run('P-506') || run('P-505A') || run('P-505B')) && g('FI-205') > 20, why: 'Decay heat boils off about 200 tonnes an hour now. That is all you have to replace.' },
         { k: 'keep', t: 'Relief valves closed again within a minute', f: () => T() < 125 || g('FI-207') < 50, why: 'The bypass sends the steam to the condenser. The relief valves send it to the pool, which then has to be cooled.' },
         { k: 'end', t: 'Level within ±25 cm and pressure between 55 and 72 bar', f: () => Math.abs(g('LI-202')) < 25 && g('PI-201') > 55 && g('PI-201') < 72, why: 'A quiet reactor: rods in, water in, heat going to the condenser.' },
       ],
@@ -184,12 +184,12 @@ window.CONTENT = (() => {
     },
     {
       id: 'nu-sbo', unit: 'pwr', level: 3, look: 'BAT', limit: 80 * 60, title: 'One hour without power',
-      brief: 'The grid is gone and both diesels refuse to start. What is left is steam, batteries and water. RCIC runs on steam, and its controls run on the batteries. Repairs will take about an hour. Make the batteries and the water last until then.',
+      brief: 'The grid is gone and both diesels refuse to start. What is left is steam, batteries and water. RCIC runs on steam, and its controls run on the batteries, which are only half charged after a test. Grid control needs about an hour to bring the line back. Make the batteries and the water last until then, and then connect the plant again.',
       opts: { settle: 400 }, events: [[60, () => { fault('pwr', 'pwr-dga'); fault('pwr', 'pwr-dgb'); fault('pwr', 'pwr-loop'); }, 'The grid is lost and neither diesel starts']],
-      hint: 'Start P-606 (RCIC) and cut the battery load with the request on the battery room. Then hold the level with FIC-606 and wait.',
+      hint: 'Start P-606 (RCIC), then hold the level with FIC-606. When the line is live again, connect the plant at the switchyard on the Power and service screen and start the pool pumps.',
       obj: [
         { k: 'keep', t: 'Reactor level above −200 cm', f: () => g('LI-202') > -200, why: 'As long as the fuel stands in water, it stays whole.' },
-        { k: 'keep', t: 'Battery charge above 40 %', f: () => g('XI-708') > 40, why: 'Without batteries you lose the instruments and the control of RCIC in the same minute.' },
+        { k: 'keep', t: 'Battery charge above 25 %', f: () => g('XI-708') > 25, why: 'Without batteries you lose the instruments and the control of RCIC in the same minute.' },
         { k: 'keep', t: 'Cladding temperature below 400 °C', f: () => g('TI-111') < 400, why: 'The proof that the fuel is covered and cooled.' },
         { k: 'reach', t: 'Both safety buses back above 90 %', f: () => T() > 600 && g('XI-703') > 90 && g('XI-704') > 90, why: 'The hour is over when the pumps have power again.' },
         { k: 'end', t: 'Pool cooling in service at the end', f: () => g('JI-609') > 5, why: 'The pool has taken an hour of heat. It is the first thing to cool.' },
@@ -223,12 +223,12 @@ window.CONTENT = (() => {
     {
       id: 'nu-tube', unit: 'cnd', level: 2, look: 'AI-407', limit: 60 * 60, title: 'River water in the condensate',
       brief: 'One of the 60,000 condenser tubes is about to crack. Behind it is river water, and it is sucked into the vacuum. A few litres a minute are enough to spoil water that must be cleaner than a laboratory needs. The filters can hold it for a while.',
-      opts: { settle: 400 }, events: [[60, () => fault('cnd', 'cnd-tube')]],
-      hint: 'AI-407 tells you. Half of the condenser can be closed off while the other half works, but only at 60 % load or less.',
+      opts: { settle: 400 }, events: [[60, () => fault('cnd', 'cnd-tube')], [660, () => { PL.S.u.cnd.half = true; radio('Outside crew', 'We are closing the water to the leaking half of the condenser now. It will be shut for about a quarter of an hour.'); }, 'The leaking half of the condenser is closed off']],
+      hint: 'AI-407 shows the leak. In about ten minutes the crew closes the leaking half of the condenser. The other half can carry about 60 % load, so be there before they are.',
       obj: [
+        { k: 'keep', t: 'Condenser pressure below 150 mbar', f: () => g('PI-401') < 150, why: 'Half a condenser at too much load loses its vacuum.' },
         { k: 'keep', t: 'Condensate conductivity below 1 µS/cm', f: () => g('AI-407') < 1, why: 'Salt in the reactor water attacks the steel for years after the leak is closed.' },
         noScram,
-        { k: 'keep', t: 'Condenser pressure below 150 mbar', f: () => g('PI-401') < 150, why: 'Half a condenser at too much load loses its vacuum.' },
         { k: 'end', t: 'Conductivity below 0.3 µS/cm and more than 550 MW', f: () => g('AI-407') < 0.3 && g('JI-301') > 550, why: 'Clean water and still on the grid.' },
       ],
     },

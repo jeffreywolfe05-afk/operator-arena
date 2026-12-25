@@ -18,7 +18,7 @@
   const fbad = (id, field) => () => { const p = PL.S.pmp[id]; return p.fault ? `${id} has a fault. It needs a repair in the field first: ${field}.` : null; };
   // the state the plant starts in: everything the four units need to agree on
   function start(S, o) {
-    const pw = o.power == null ? 100 : clamp(o.power, 0, 100), off = !!(o.cold || o.hot || o.scrammed || o.sync || pw < 15);
+    const pw = o.power == null ? 100 : clamp(o.power, 0, 100), off = !!(o.cold || o.heat || o.hot || o.scrammed || o.sync || pw < 15);
     const x = off ? 0 : clamp((S.u.vsl && S.u.vsl.wTurb || W0 * pw / 100) / W0, 0, 1.1);
     const vac = o.vac != null ? !!o.vac : !(o.cold && !o.sync), feed = off && !o.cold;
     return { pw, off, x, vac, feed, sync: !!o.sync };
@@ -127,7 +127,7 @@
         else if (g('PI-401') > 250) NUC.turbineTrip('low condenser vacuum');
         else if (g('PI-307') < 0.8) NUC.turbineTrip('low bearing oil pressure');
         else if (u.vibT >= 5) NUC.turbineTrip('high bearing vibration');
-        else if (g('LI-202') > 60) NUC.turbineTrip('high reactor water level');
+        else if (S.u.vsl.L > 61) NUC.turbineTrip('high reactor water level');
         else if (g('TI-311') > 58) NUC.turbineTrip('generator too hot');
       }
       S.tags['TI-305'].mute = u.trip;
@@ -216,7 +216,7 @@
       C('FIC-408', { desc: 'Air ejector steam', pv: 'FI-408', out: 'FV-408', sp: 40, hi: 400, kp: 0.3, ti: 30, op: v ? 60 : 0, mode: 'MAN' });
       C('LIC-411', { desc: 'Tower basin level', pv: 'LI-411', out: 'LV-411', sp: 70, kp: 1.5, ti: 200, op: 45 * x });
       F('cnd-leak', { at: 'COND', label: 'Find the air leak with helium', dur: 420, act: S => { const u = S.u.cnd, was = u.airLeak; u.airLeak = 0; return was ? 'Helium test found the leak at the seal of a low-pressure turbine. It is sealed. The vacuum recovers in about ten minutes.' : 'Helium test: no leak found.'; } });
-      F('cnd-tube', { at: 'COND', label: 'Isolate the leaking condenser half', dur: 480, act: S => { const u = S.u.cnd, was = u.tube; u.tube = 0; return was ? 'Leaking tube found and plugged. Both condenser halves are back in service and the conductivity is falling.' : 'No tube leak found. Both condenser halves are back in service.'; } });
+      F('cnd-tube', { at: 'COND', label: 'Isolate the leaking condenser half', dur: 480, act: S => { const u = S.u.cnd, was = u.tube; u.tube = 0; u.half = false; return was ? 'Leaking tube found and plugged. Both condenser halves are back in service and the conductivity is falling.' : 'No tube leak found. Both condenser halves are back in service.'; } });
       F('cnd-clean', { at: 'COND', label: 'Run the sponge balls through the tubes', dur: 600, act: S => { S.u.cnd.clean = 0.97; return 'Sponge balls went through all tubes. Cleanliness is back at 97 %.'; } });
       F('cnd-pump', { at: 'CWP', label: 'Repair the cooling water pump', dur: 480, act: S => { const b = ['P-403A', 'P-403B', 'P-403C'].filter(i => S.pmp[i].fault || S.pmp[i].trip); b.forEach(i => { S.pmp[i].fault = false; PL.resetPump(i); }); return b.length ? `${b.join(' and ')}: bearing grease renewed, ready to start.` : 'Cooling water pumps are in order.'; } });
       reg(S, CND);
@@ -235,13 +235,13 @@
       const hc = hw(g('TI-502') || 33), wb = Math.max(0, v.wByp || 0), wt = Math.max(0, v.wTurb || 0), hb = hs(g('PI-201'));
       const Qin = Math.max(0, (t.Ex || 0) - wt / 3.6 * hc) + wb / 3.6 * (hb - hc);
       const Mcp = 9e5 * 4.19 / 1000 * 1000 / 1000 * 1000; // tube and water-box water, kJ/K
-      const half = PL.jobOf('cnd-tube') && u.tube ? 0.6 : 1;
+      const half = (PL.jobOf('cnd-tube') || u.half) && u.tube ? 0.17 : 1;
       u.tout = clamp(u.tout + (Qin - Qcw) / Mcp * dt, 5, 140); if (F < 3000 && Qin < 1000) u.tout = lag(u.tout, 25, 20000, dt); st('TI-405', u.tout);
       const blank = 1 / (1 + 0.02 * Math.max(0, u.air - 4)), UA = 3.85e5 * (u.clean / 0.88) * Math.sqrt(Math.max(F, 2000) / 170000) * blank * half, ex = Math.exp(-Math.min(20, UA / Math.max(W, 2000)));
       const Ts = clamp(u.tout + Math.max(0, u.tout - u.tin) * ex / Math.max(0.02, 1 - ex), 15, 160); u.ts = Ts;
       // ---- air: what leaks in against what the ejectors and the vacuum pump take out
       const steamOk = g('PI-201') > 10 && !v.iso, seal = steamOk || norm, base = 40;
-      if (u.airLeak) u.leakN = Math.min(900, u.leakN + (u.leakN < 200 ? 0.8 : 0.35) * dt); else u.leakN = lag(u.leakN, 0, 20, dt);
+      if (u.airLeak) u.leakN = Math.min(900, u.leakN + (u.leakN < 200 ? 1.4 : 0.8) * dt); else u.leakN = lag(u.leakN, 0, 20, dt);
       const leak = (base + u.leakN + (seal ? 0 : 3000)) * clamp((1013 - u.p) / 963, 0, 1), ej = steamOk ? Math.min(pos(S, 'FV-408') * 16.67 * u.air, 420 * pos(S, 'FV-408')) : 0, vp = S.pmp['P-408'].run ? 12 * u.air * clamp(u.air / 5, 0, 1) : 0;
       u.air = clamp(u.air + (leak - ej - vp) / 3600 / 1.5 * dt, 0, 1013); S.pmp['P-408'].load = clamp(0.5 + u.p / 600, 0, 1.2);
       st('FI-408', lag(g('FI-408'), Math.min(400, ej + Math.min(vp, 250)), 5, dt));
@@ -251,7 +251,7 @@
       S.tags['PI-401'].mute = !u.up; S.tags['FI-403'].mute = t.trip && u.p > 500 && !u.up; S.tags['FI-408'].mute = !u.up || S.pmp['P-408'].run && !u.airLeak;
       // ---- tubes: slow fouling, and a leak that lets river water into the condensate
       u.clean = Math.max(0.5, u.clean - 0.004 / 3600 * dt * (n / 3)); st('XI-406', u.clean * 100);
-      st('AI-407', lag(g('AI-407'), 0.07 + (u.tube && F > 3000 ? 1.35 * (half < 1 ? 0.25 : 1) : 0), 420, dt));
+      st('AI-407', lag(g('AI-407'), 0.07 + (u.tube && F > 3000 ? 1.35 * (half < 1 ? 0.25 : 1) : 0), 900, dt));
       // ---- off-gas radiation: fission gas from the fuel, held up for some minutes in the filters
       const fl = Math.max(0, +v.fuelLeak || 0), n0 = clamp(g('NI-101') / 100, 0, 1.2); u.rad = lag(u.rad ?? 2, 2 * n0 + 42 * Math.min(3, fl) * n0 * n0, 420, dt); st('RI-409', u.rad * (steamOk || vp ? 1 : 0.2));
       // ---- hotwell: steam in, condensate out, make-up from the storage tank, 30 t/h of drains back to it
@@ -320,7 +320,7 @@
       reg(S, FW);
     },
     step(S, dt) {
-      const u = S.u.fw, v = S.u.vsl, t = S.u.tg, norm = S.u.pwr.norm, pr = g('PI-201'), L = g('LI-202'), fic = S.ctl['FIC-505'], A = S.pmp['P-505A'], B = S.pmp['P-505B'], M = S.pmp['P-506'];
+      const u = S.u.fw, v = S.u.vsl, t = S.u.tg, norm = S.u.pwr.norm, pr = g('PI-201'), L = S.u.vsl.L, fic = S.ctl['FIC-505'], A = S.pmp['P-505A'], B = S.pmp['P-505B'], M = S.pmp['P-506'];
       const cps = ['P-501A', 'P-501B', 'P-501C'], nc = nrun(S, ...cps), hot = g('LI-402');
       // ---- condensate pumps and filters
       if (u.dem) u.clog = Math.min(9, u.clog + dt * (u.clog < 2 ? 0.006 : 0.009)); else u.clog = Math.min(3, u.clog + dt * 2e-6);
@@ -337,7 +337,7 @@
       if (L > 60 && (nt || M.run)) all('high reactor level'); else if (u.lowS > 3) all('low suction pressure');
       const drive = pr > 9 && !v.iso; u.noSt = !drive && nt ? (u.noSt || 0) + dt : 0; if (u.noSt > 6) ['P-505A', 'P-505B'].forEach(id => { if (S.pmp[id].run) PL.tripPump(id, 'no drive steam'); });
       // one pump lost at high power: automatic run-back of the reactor to 65 %
-      if (u.two && nt === 1 && g('NI-101') > 66 && !S.u.rx.scram) {
+      if (u.two && nt === 1 && g('NI-101') > 66 && !S.u.rx.scram && !u.noRb) {
         NUC.runback(65);
         PL.log('sys', 'One feed pump lost: automatic run-back of the reactor to 65 %.'); PL.raise('FW.RB', 'Reactor run-back to 65 %: one feed pump lost', 2, { unit: 'fw' }); }
       u.two = nt === 2; if (nt === 2 || g('NI-101') < 66 && S.alarms['FW.RB'] && S.t - S.alarms['FW.RB'].t > 120) PL.clearAlm('FW.RB');
@@ -351,7 +351,7 @@
       u.sA = sp(A.run, u.sA); u.sB = sp(B.run, u.sB); st('SI-505', u.sA); st('SI-506', u.sB);
       const cap = clamp((u.suc - 9) / 6, 0, 1), one = (r, s, n) => { if (!r) return 0; const z = s / 5000, a = u.suc + 75 * z * z - pr; if (a <= 0) return 0; const k = 21 + 3 * n * n; const y = Math.sqrt(a / k); return Math.min(1.42, y < 0.5 ? y * y / 0.5 : y) * cap; };
       const qa = one(A.run, u.sA, nt), qb = one(B.run, u.sB, nt);
-      u.wt = lag(u.wt, Math.min(8000, (qa + qb) * 3215), 2, dt); if (!nt && u.wt < 5) u.wt = 0;
+      u.wt = lag(u.wt, Math.min(8000, (qa + qb) * 3215) * clamp(S.vlv['SV-505'].pos / 12, 0, 1), 2, dt); if (!nt && u.wt < 5) u.wt = 0;
       // ---- motor-driven start-up pump through LV-512
       const pm = u.suc + 82; u.ws = lag(u.ws, M.run ? Math.min(950, 900 * pos(S, 'LV-512') * Math.sqrt(Math.max(0, pm - pr) / 35)) * cap : 0, 2, dt); if (!M.run && u.ws < 1) u.ws = 0;
       u.w = u.wt + u.ws; u.cond = u.w; st('FI-502', u.w + (nc && u.w < 300 ? 0 : 0));
@@ -363,7 +363,7 @@
       const tt = Math.max(tc, tfw(xt, u.hf)); u.t = lag(u.t, tt, 430 * 3600 / Math.max(2200, u.w) , dt); st('TI-504', u.t);
       u.qs = u.w / 3.6 * Math.max(0, hw(tt) - hw(tc)); S.tags['TI-504'].mute = !t.brk || t.mw < 600;
       if (u.htr && !u.htrOff && g('LI-508') > 90) { u.htrOff = true; PL.raise('FW.HTR', 'High-pressure heater tripped: high level', 1, { unit: 'fw', trip: true }); PL.log('sys', 'High-pressure heater isolated on high level. The feedwater gets colder and the reactor power will rise: lower it in time.'); }
-      const di = u.htrOff ? 0 : xt * Math.min(1, u.w / W0 + 0.15) + (u.htr && u.w > 200 ? 1.7 : 0), dout = 2 * pos(S, 'LV-508') * Math.sqrt(clamp(g('LI-508') / 50, 0, 1.6));
+      const di = u.htrOff ? 0 : xt * Math.min(1, u.w / W0 + 0.15) + (u.htr && u.w > 200 ? 2.3 : 0), dout = 2 * pos(S, 'LV-508') * Math.sqrt(clamp(g('LI-508') / 50, 0, 1.6));
       st('LI-508', clamp(g('LI-508') + (di - dout) * 0.55 * dt, 0, 100));
       if (u.htrOff && !u.htr) u.htrOff = false;
       u.ok = u.w > 100;

@@ -9,6 +9,7 @@
      hold   seconds the plant has to stay steady after the last goal (default 180)
      full   true = always play to the time limit
      man    [controller ids that may be left in MAN]
+     off    [controller ids whose loop may end the shift shut down, because shutting down is the job]
      grace  seconds after an event in which trips and critical alarms are part of the event itself (a shift that starts with a trip)
      hard   on a goal: an order of work or a ramp that has to be right the first time. Breaking it earns nothing back and caps the score at 74
      par    { crit, p1 } = critical alarms, and share of the shift with a top alarm, that even a perfect run gets
@@ -146,7 +147,7 @@ window.Board = (() => {
     const a1 = Math.min(8, tr * 4), a2 = Math.min(5, cr * 1.5), p0 = 0.15 + (par.p1 || 0), a3 = p1 > p0 && !d.grace ? Math.min(4, (p1 - p0) * 8) : 0; got.stab = Math.max(0, 10 - a1 - a2 - a3);
     lose('stab', a1, `${tr} trip${tr > 1 ? 's' : ''} that could have been avoided`); lose('stab', a2, `${cr} critical (HH/LL) alarm${cr > 1 ? 's' : ''}`); lose('stab', a3, `A top-priority alarm stood for ${Math.min(100, Math.round(p1 * 100))} % of the shift`);
     // board work: hand over a board that runs itself
-    const man = Object.values(s.ctl).filter(c => c.mode === 'MAN' && r.mode0[c.id] !== 'MAN' && !(d.man || []).includes(c.id)).map(c => c.id), una = Object.values(s.alarms).filter(a => !a.acked).length, rev = {}, dir = {};
+    const man = Object.values(s.ctl).filter(c => c.mode === 'MAN' && !c.lock && r.mode0[c.id] !== 'MAN' && !(d.man || []).includes(c.id)).map(c => c.id), una = Object.values(s.alarms).filter(a => !a.acked).length, rev = {}, dir = {};
     let hunts = 0; for (const m of ops) { const q = m.text.match(/^([\w-]+) (?:setpoint|output) ([-\d.]+)/); if (!q) continue; const v = +q[2], p = dir[q[1]]; if (p && v !== p.v) { const n = v > p.v ? 1 : -1; if (p.n && n !== p.n) rev[q[1]] = (rev[q[1]] || 0) + 1; dir[q[1]] = { v, n }; } else if (!p) dir[q[1]] = { v, n: 0 }; }
     for (const n of Object.values(rev)) hunts += Math.max(0, n - 3);
     const b1 = Math.min(6, man.length * 3), b2 = Math.min(3, una), b3 = Math.min(3, hunts), hit = b => r.broke.some(t => t != null && t > b.t && t < b.t + 600), b4 = Math.min(8, r.big.reduce((a, b) => a + clamp(1 + b.x, 2, 4) + (hit(b) ? 3 : 0), 0)); got.work = Math.max(0, 10 - b1 - b2 - b3 - b4); lose('work', b4, `${r.big.length === 1 ? 'One big step' : r.big.length + ' big steps'} on ${[...new Set(r.big.map(b => b.id))].join(', ')}${r.big.some(hit) ? ', and a limit broke right after' : ''}: go in smaller steps`); lose('work', b1, `Left in MAN at the end: ${man.join(', ')}`); lose('work', b2, `${una} alarm${una > 1 ? 's' : ''} not acknowledged at the end`); lose('work', b3, 'Setpoint moved back and forth: make a move, wait, then look');
@@ -163,7 +164,7 @@ window.Board = (() => {
     // a machine stopped or a feed closed by hand and never brought back is a shutdown too, unless the model run ends that way
     const cmds = (d.run || []).flatMap(x => x[1].split(';').map(c => c.trim().split(/\s+/))), did = (re, id) => ops.some(m => m.text.startsWith(id + ' ') && re.test(m.text));
     const left = r.run0.filter(id => { const p = s.pmp[id]; return !p.run && did(/stop command/, id) && !(p.partner && s.pmp[p.partner] && s.pmp[p.partner].run && !r.run0.includes(p.partner)) && !cmds.some(c => c[0] === 'stop' && c[1] === id); });
-    const shut = Object.keys(r.pv0).filter(id => { const c = s.ctl[id], v0 = r.pv0[id], hi = s.tags[c.pv].hi; if (!/^[FSJ]/.test(id) || v0 < 0.1 * hi || !did(/setpoint|output/, id)) return false; const m = cmds.filter(x => x[1] === id && (x[0] === 'sp' || x[0] === 'op')).pop(); if (m && m[0] === 'op') return false; return s.tags[c.pv].v < 0.45 * (m ? Math.min(+m[2], v0) : v0); });
+    const shut = Object.keys(r.pv0).filter(id => { if ((d.off || []).includes(id)) return false; const c = s.ctl[id], v0 = r.pv0[id], hi = s.tags[c.pv].hi; if (!/^[FSJ]/.test(id) || v0 < 0.1 * hi || !did(/setpoint|output/, id)) return false; const m = cmds.filter(x => x[1] === id && (x[0] === 'sp' || x[0] === 'op')).pop(); if (m && m[0] === 'op') return false; return s.tags[c.pv].v < 0.45 * (m ? Math.min(+m[2], v0) : v0); });
     if (r.over && left.length + shut.length) cap(60, `${[...left, ...shut].join(', ')} shut down and not brought back`);
     if (p1 - (par.p1 || 0) > 0.5 && !d.grace) cap(75, 'A top-priority alarm stood for most of the shift');
     if (r.big.some(b => b.x > 1.9)) cap(88, 'One very big step');
