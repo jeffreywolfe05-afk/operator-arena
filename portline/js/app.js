@@ -93,7 +93,9 @@
   function updSpeed() { $('speed').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === S().speed)); if ($('speedCycle')) $('speedCycle').textContent = S().speed + '× ▸'; const ph = PH(); $('pause').textContent = ph ? (S().paused ? '▶' : '❚❚') : S().paused ? 'Resume' : 'Pause'; $('pause').setAttribute('aria-label', S().paused ? 'Resume' : 'Pause'); $('pause').classList.toggle('wait', !!(S().paused && UI.run && !UI.run.done)); }
   $('pause').onclick = () => { S().paused = !S().paused; updSpeed(); };
   setTimeout(() => { try { updSpeed(); } catch (e) {} }, 0);
-  $('vmode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; UI.view = b.dataset.v; store.set('view', UI.view); renderScreen(); });
+  $('vmode').querySelector('[data-v="sch"]').insertAdjacentHTML('afterend', '<button data-v="list" aria-pressed="false">List</button>');
+  const setView = v => { UI.view = v; if (v !== '3d') UI.flat = v; store.set('view', v); renderScreen(); };
+  $('vmode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
   $('horn').onclick = () => { UI.horn = !UI.horn; $('horn').textContent = UI.horn ? 'Sound on' : 'Sound off'; $('horn').setAttribute('aria-pressed', UI.horn); if (UI.horn) beep(660, 0.08); };
   let actx;
   function beep(f = 880, d = 0.25) { try { actx ||= new AudioContext(); const o = actx.createOscillator(), gn = actx.createGain(); o.frequency.value = f; o.type = 'square'; gn.gain.value = 0.05; o.connect(gn).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch { } }
@@ -109,75 +111,11 @@
   }
 
   // ---------- schematic ----------
-  const BASIN = { 'API separator': 'API', 'pH tank': 'NEU', 'Aeration basin': 'AER', Clarifier: 'CLR' };
-  const linesFirst = g => { const k = ['ld', 'L', 'sg', 'sa']; return [...k.flatMap(t => g.filter(e => e[0] === t)), ...g.filter(e => !k.includes(e[0]))]; };
-  const autoLd = g => { const segs = [], shapes = [], out = [];
-    for (const e of g) { if (e[0] === 'L') { const pts = e[1].split(' ').map(q => q.split(',').map(Number)); for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i], e[3]]); }
-      else if (['tank', 'col', 'drum', 'basin', 'furn', 'boiler', 'derrick'].includes(e[0])) shapes.push([e[1], e[2], e[3], e[4], e[5]]);
-      else if (['pump', 'hx', 'comp', 'gen'].includes(e[0])) shapes.push([e[1] - 14, e[2] - 14, 28, 28, e[3]]);
-      else if (e[0] === 'clar') shapes.push([e[1] - e[3], e[2] - e[3] * 0.4, e[3] * 2, e[3] * 0.8, null]); }
-    const boxes = g.filter(e => e[0] === 'v' || e[0] === 'c').map(e => [e[1], e[2], e[0] === 'v' ? 122 : 128, e[0] === 'v' ? 38 : 52]);
-    const inBox = (x, y, sk) => boxes.some(b => b !== sk && x > b[0] - 2 && x < b[0] + b[2] + 2 && y > b[1] - 2 && y < b[1] + b[3] + 2);
-    const manual = g.filter(e => e[0] === 'ld').flatMap(e => { const r = []; for (let i = 1; i < e.length; i += 2) r.push([e[i], e[i + 1]]); return r; });
-    for (const e of g) { if (e[0] !== 'v') continue; const B = [e[1], e[2], 122, 38], sk = boxes.find(b => b[0] === e[1] && b[1] === e[2]); if (manual.some(([x, y]) => x >= B[0] - 3 && x <= B[0] + B[2] + 3 && y >= B[1] - 3 && y <= B[1] + B[3] + 3)) continue;
-      const near = (px, py) => { const cx = Math.max(B[0], Math.min(px, B[0] + B[2])), cy = Math.max(B[1], Math.min(py, B[1] + B[3])); return [Math.hypot(px - cx, py - cy), cx, cy]; };
-      let best = null; const consider = (px, py, tagged) => { const [d, cx, cy] = near(px, py); const sc = d - (tagged ? 60 : 0); if (!best || sc < best.sc) best = { sc, d, px, py, cx, cy }; };
-      for (const [a, b, tg] of segs) { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i <= n; i++) consider(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, tg === e[3]); }
-      for (const sh of shapes) { const [x, y, w, h, tg] = sh; for (let i = 0; i <= 8; i++) { consider(x + w * i / 8, y, tg === e[3]); consider(x + w * i / 8, y + h, tg === e[3]); consider(x, y + h * i / 8, tg === e[3]); consider(x + w, y + h * i / 8, tg === e[3]); } }
-      if (!best || best.d < 7 || best.d > 110) continue;
-      const mx = (best.cx + best.px) / 2, my = (best.cy + best.py) / 2; if (inBox(mx, my, sk)) continue;
-      out.push(['ld', +best.cx.toFixed(1), +best.cy.toFixed(1), +best.px.toFixed(1), +best.py.toFixed(1)]); }
-    return out; };
-  // signal lines: controller to its valve, and master controller to slave (thin dashed, drawn under everything else)
-  const autoSig = g => { const out = [], cb = {}; for (const e of g) if (e[0] === 'c') cb[e[3]] = [e[1], e[2], e[1] + 140, e[2] + 54];
-    const vert = (B, vx, ty) => { const X = PL.clamp(vx, B[0] + 10, B[2] - 10), up = ty < B[1]; return [X, up ? B[1] : B[3]]; };
-    for (const e of g) { if (e[0] !== 'cv') continue; const c = ctlFor(e[3]), B = c && cb[c.id]; if (!B) continue; const vx = e[1], ay = e[2] - 20;
-      if (Math.hypot(vx - (B[0] + B[2]) / 2, ay - (B[1] + B[3]) / 2) > 380) continue;
-      if (ay > B[1] && ay < B[3]) { if (vx < B[0] || vx > B[2]) out.push(['sg', vx < B[0] ? B[0] : B[2], ay, vx < B[0] ? vx + 10 : vx - 10, ay]); continue; }
-      const [X, y0] = vert(B, vx, ay); if (Math.abs(X - vx) < 10) { if (ay > B[3]) out.push(['sg', vx, y0, vx, e[2] - 27]); else out.push(['sg', vx > X ? X : X, y0, X, e[2] + 9]); } else out.push(['sg', X, y0, X, ay, X < vx ? vx - 10 : vx + 10, ay]); }
-    for (const id in cb) { const c = S().ctl[id], M = c && c.from && cb[c.from], B = cb[id]; if (!M) continue; const ox = [Math.max(M[0], B[0]), Math.min(M[2], B[2])], oy = [Math.max(M[1], B[1]), Math.min(M[3], B[3])];
-      if (ox[1] - ox[0] > 12) { const x = (ox[0] + ox[1]) / 2, dn = B[1] > M[1]; out.push(['sg', x, dn ? M[3] : M[1], x, dn ? B[1] : B[3]], ['sa', x, dn ? B[1] : B[3], dn ? 'd' : 'u']); }
-      else if (oy[1] - oy[0] > 12) { const y = (oy[0] + oy[1]) / 2, rt = B[0] > M[0]; out.push(['sg', rt ? M[2] : M[0], y, rt ? B[0] : B[2], y], ['sa', rt ? B[0] : B[2], y, rt ? 'r' : 'l']); }
-      else { const y = (M[1] + M[3]) / 2, x = (B[0] + B[2]) / 2, rt = x > M[0], dn = B[1] > y; out.push(['sg', rt ? M[2] : M[0], y, x, y, x, dn ? B[1] : B[3]], ['sa', x, dn ? B[1] : B[3], dn ? 'd' : 'u']); } }
-    return out; };
-  function el(e) {
-    const [t, x, y] = e;
-    switch (t) {
-      case 'L': return `<polyline class="ln ${e[2]}" points="${e[1]}"/>${e[3] ? `<polyline class="fl ${e[2]}" data-flow="${e[3]}" points="${e[1]}"/>` : ''}`;
-      case 'tank': { const [, , , w, h, lvl, lb] = e; return `<g class="hot" data-k="eq" data-id="${lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><rect class="liq" data-lvl="${lvl}" data-y="${y}" data-h="${h}" x="${x + 2}" y="${y}" width="${w - 4}" height="0"/><text class="lbl" x="${x + w / 2}" y="${y + 22}" text-anchor="middle">${lb}</text></g>`; }
-      case 'col': { const [, , , w, h, lb, lvl, id] = e; let tr = ''; for (let k = y + 50; k < y + h - 60; k += 22) tr += `<line x1="${x + 6}" x2="${x + w - 6}" y1="${k}" y2="${k}" stroke="var(--hmiline)" stroke-width="1.5"/>`; const bh = h * 0.16; return `<g class="hot" data-k="eq" data-id="${id || lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2}"/>${tr}${lvl ? `<rect class="liq" data-lvl="${lvl}" data-y="${y + h - bh - 8}" data-h="${bh}" x="${x + 4}" y="${y}" width="${w - 8}" height="0"/>` : ''}<text class="lbl" x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" transform="rotate(-90 ${x + w / 2} ${y + h / 2})">${lb}</text></g>`; }
-      case 'drum': { const [, , , w, h, lvl, lb] = e; return `<g class="hot" data-k="eq" data-id="${lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/><rect class="liq" data-lvl="${lvl}" data-y="${y}" data-h="${h}" x="${x + h / 3}" y="${y}" width="${w - h / 1.5}" height="0"/><text class="lbl" x="${x + w / 2}" y="${y + h / 2 + 5}" text-anchor="middle">${lb}</text></g>`; }
-      case 'pump': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><rect x="${x - 18}" y="${y - 18}" width="36" height="42" fill="#000" fill-opacity="0"/><circle class="eqp" data-pmp="${e[3]}" cx="${x}" cy="${y}" r="15"/><path d="M${x - 9} ${y + 13} L${x - 15} ${y + 22} L${x + 15} ${y + 22} L${x + 9} ${y + 13}" fill="none" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" x="${x}" y="${y + 36}" text-anchor="middle">${e[3]}</text></g>`;
-      case 'cv': { const c = ctlFor(e[3]); return `<g class="hot" data-k="${c ? 'ctl' : 'vlv'}" data-id="${c ? c.id : e[3]}"><rect x="${x - 18}" y="${y - 26}" width="36" height="44" fill="#000" fill-opacity="0"/><path class="eqp" data-cv="${e[3]}" d="M${x - 11} ${y - 8} L${x + 11} ${y + 8} L${x + 11} ${y - 8} L${x - 11} ${y + 8} Z"/><path d="M${x} ${y} V${y - 18} M${x - 10} ${y - 18} A10 8 0 0 1 ${x + 10} ${y - 18} Z" fill="var(--hmi2)" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" data-cvp="${e[3]}" x="${e[4] === 'c' ? x : x > 880 || e[4] === 'l' ? x - 14 : x + 14}" y="${e[4] === 'b' || e[4] === 'c' ? y + 24 : y - 12}" style="font-size:11px${e[4] === 'c' ? ';text-anchor:middle' : x > 880 || e[4] === 'l' ? ';text-anchor:end' : ''}">${e[3]}</text></g>`; }
-      case 'xv': return `<g class="hot" data-k="vlv" data-id="${e[3]}"><rect x="${x - 18}" y="${y - 26}" width="36" height="44" fill="#000" fill-opacity="0"/><path class="eqp" data-xv="${e[3]}" d="M${x - 11} ${y - 8} L${x + 11} ${y + 8} L${x + 11} ${y - 8} L${x - 11} ${y + 8} Z"/><rect x="${x - 7}" y="${y - 24}" width="14" height="12" fill="var(--hmi2)" stroke="var(--hmiink)" stroke-width="2"/><line x1="${x}" x2="${x}" y1="${y - 12}" y2="${y}" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" x="${x + 13}" y="${y - 27}">${e[3]}</text></g>`;
-      case 'hx': return `<g${S().eq[e[3]] ? ` class="hot" data-k="eq" data-id="${e[3]}"` : ''}><circle class="eqp" cx="${x}" cy="${y}" r="17"/><path d="M${x - 17} ${y} l6 -8 l6 16 l6 -16 l6 16 l6 -8" fill="none" stroke="var(--hmiink)" stroke-width="2"/><text class="sm" x="${x}" y="${y + 32}" text-anchor="middle">${e[3]}</text></g>`;
-      case 'furn': { const [, , , w, h, lb] = e; return `<g class="hot" data-k="eq" data-id="${lb}"><path class="eqp" d="M${x} ${y + h} V${y + 40} L${x + w * 0.3} ${y} H${x + w * 0.7} L${x + w} ${y + 40} V${y + h} Z"/><path d="M${x + 20} ${y + 60} V${y + h - 20} M${x + w - 20} ${y + 60} V${y + h - 20}" stroke="var(--hmiink)" stroke-width="2" stroke-dasharray="6 4"/><path data-flame="1" d="M${x + w / 2 - 25} ${y + h - 6} q8 -40 12 -10 q6 -50 13 -4 q6 -40 13 4 q4 -28 12 10 Z" fill="var(--hmi2)" stroke="var(--hmiink)"/><text class="lbl" x="${x + w / 2}" y="${y + 80}" text-anchor="middle">${lb}</text><text class="sm" data-bms="1" x="${x + w / 2}" y="${y + 100}" text-anchor="middle"></text></g>`; }
-      case 'comp': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><path class="eqp" data-pmp="${e[3]}" d="M${x - 24} ${y - 26} L${x + 24} ${y - 12} V${y + 12} L${x - 24} ${y + 26} Z"/><text class="lbl" x="${x}" y="${y + 46}" text-anchor="middle">${e[4] ?? e[3]}</text></g>`;
-      case 'ld': { const q = e.slice(1); let d = ''; for (let i = 0; i < q.length; i += 2) d += (i ? ' L' : 'M') + q[i] + ' ' + q[i + 1]; return `<path class="ldr" d="${d}" fill="none"/>`; }
-      case 'sg': { const q = e.slice(1); let d = ''; for (let i = 0; i < q.length; i += 2) d += (i ? ' L' : 'M') + q[i] + ' ' + q[i + 1]; return `<path class="sig" d="${d}" fill="none"/>`; }
-      case 'sa': { const d = { r: [-7, -4, -7, 4], l: [7, -4, 7, 4], u: [-4, 7, 4, 7], d: [-4, -7, 4, -7] }[e[3]]; return `<path class="siga" d="M${x} ${y} L${x + d[0]} ${y + d[1]} L${x + d[2]} ${y + d[3]} Z"/>`; }
-      case 'eqb': return `<g class="eqb hot" data-k="eq" data-id="${e[3]}" transform="translate(${x},${y})"><rect class="frame" width="${e[5] || 128}" height="28" rx="4"/><text x="${(e[5] || 128) / 2}" y="18" text-anchor="middle">${esc(e[4] || e[3])}</text></g>`;
-      case 'ar': { const d = { r: [-9, -5, 0, 0, -9, 5], l: [9, -5, 0, 0, 9, 5], u: [-5, 9, 0, 0, 5, 9], d: [-5, -9, 0, 0, 5, -9] }[e[3] || 'r']; return `<path class="arw" d="M${x + d[0]} ${y + d[1]} L${x + d[2]} ${y + d[3]} L${x + d[4]} ${y + d[5]}" fill="none"/>`; }
-      case 'fl': return `<path class="flue" d="${e[1]}" fill="none"/>`;
-      case 'v': return `<g class="val hot" data-k="tag" data-id="${e[3]}" data-v="${e[3]}" transform="translate(${x},${y})"><rect class="frame" width="122" height="38" rx="3"/><text class="tid" x="6" y="15" style="font-size:11px">${e[3]}</text><text x="6" y="32" class="tv"></text></g>`;
-      case 'c': return `<g class="val hot" data-k="ctl" data-id="${e[3]}" data-c="${e[3]}" transform="translate(${x},${y})"><rect class="frame" width="140" height="54" rx="3" stroke-width="2"/><text x="6" y="15" style="font-size:12px;font-weight:600">${e[3]}</text><text x="134" y="15" text-anchor="end" class="cm" style="font-size:12px;font-weight:600"></text><text x="6" y="31" class="cpv"></text><text x="6" y="47" class="csp" style="font-size:12px"></text></g>`;
-      case 't': return `<text class="sm${y <= 30 && e[4] === 13 || e[3].length > 48 ? ' nz' : ''}" x="${x}" y="${y}" style="font-size:${e[4] || 14}px">${esc(e[3])}</text>`;
-      case 'go': { const gw = Math.max(120, Math.round(e[4].length * 6.9) + 30); return `<g class="go hot" data-go="${e[3]}"><rect x="${x - gw / 2}" y="${y - 14}" width="${gw}" height="28" rx="14"/><text x="${x}" y="${y + 5}" text-anchor="middle">${esc(e[4])} ›</text></g>`; }
-      case 'ship': return `<g class="hot" data-k="eq" data-id="SHIP"><path class="eqp" d="M${x} ${y} H${x + 170} L${x + 150} ${y + 50} H${x + 15} Z"/><rect class="eqp" x="${x + 10}" y="${y - 30}" width="34" height="30"/><path d="M0 ${y + 62} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0" transform="translate(${x - 20},0)" fill="none" stroke="#2f77ff" stroke-width="2"/></g>`;
-      case 'basin': { const [, , , w, h, lb] = e; return `<g class="hot" data-k="eq" data-id="${BASIN[lb] || lb}"><path class="eqp" d="M${x} ${y} V${y + h} H${x + w} V${y}"/><rect class="liq" x="${x + 2}" y="${y + 14}" width="${w - 4}" height="${h - 16}" opacity=".45"/>${lb === 'Aeration basin' ? `<g data-bubbles="1">${Array.from({ length: 18 }, (_, i) => `<circle class="bub" cx="${x + 15 + (i * 53) % (w - 30)}" cy="${y + h - 6}" r="${2 + i % 3}" style="animation-delay:${(i * 0.37) % 2.4}s"/>`).join('')}</g>` : ''}<text class="lbl" x="${x + w / 2}" y="${y + h / 2 + 8}" text-anchor="middle">${lb}</text></g>`; }
-      case 'clar': return `<g class="hot" data-k="eq" data-id="CLR"><ellipse class="eqp" cx="${x}" cy="${y}" rx="${e[3]}" ry="${e[3] * 0.45}"/><text class="lbl" x="${x}" y="${y + 5}" text-anchor="middle">${e[4]}</text></g>`;
-      case 'boiler': { const [, , , w, h, lb] = e; return `<g class="hot" data-k="eq" data-id="${lb}"><rect class="eqp" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><path d="M${x + 30} ${y + 60} V${y + h - 30} M${x + 60} ${y + 60} V${y + h - 30} M${x + 90} ${y + 60} V${y + h - 30} M${x + 120} ${y + 60} V${y + h - 30} M${x + 150} ${y + 60} V${y + h - 30}" stroke="var(--hmiline)" stroke-width="3"/><text class="lbl" x="${x + w / 2}" y="${y + h - 10}" text-anchor="middle">${lb}</text><text class="sm" data-boiler="1" x="${x + w / 2}" y="${y + h + 18}" text-anchor="middle"></text></g>`; }
-      case 'stack': return `<g><path class="eqp" d="M${x - 12} ${y + 50} L${x - 8} ${y - 30} H${x + 8} L${x + 12} ${y + 50}"/></g>`;
-      case 'gen': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><path class="eqp" data-pmp="${e[3]}" d="M${x} ${y} L${x + 60} ${y - 20} V${y + 60} L${x} ${y + 40} Z"/><circle class="eqp" cx="${x + 100}" cy="${y + 20}" r="28"/><text class="lbl" x="${x + 100}" y="${y + 26}" text-anchor="middle">G</text><text class="sm" x="${x + 30}" y="${y + 80}" text-anchor="middle">${e[3]}</text></g>`;
-      case 'blower': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><circle class="eqp" data-pmp="${e[3]}" cx="${x}" cy="${y}" r="18"/><path d="M${x - 10} ${y - 10} L${x + 10} ${y + 10} M${x + 10} ${y - 10} L${x - 10} ${y + 10}" stroke="var(--hmi)" stroke-width="3"/><text class="sm" x="${x}" y="${y + 36}" text-anchor="middle">${e[3]}</text></g>`;
-    }
-    return '';
-  }
-  const unitSvg = u => { const g = PL.U[u].g; return `<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(PL.U[u].name)} schematic">${linesFirst(g.concat(autoLd(g), autoSig(g))).map(el).join('')}</svg>`; };
+  const SK = Schem.make({ S, esc, ctlFor, fixd: (v, d) => fixd(v, d), alm: id => almState(id) }), unitSvg = SK.svg; // engine/schem.js draws the unit
   function renderScreen() {
     { const cp = document.body.dataset.cpane || 'board'; if (cp === 'board') $('cbar').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cb === (UI.view === '3d' ? '3d' : 'board'))); }
     const sc = $('screen');
-    sc.classList.toggle('auto', UI.view !== '3d' && UI.unit === 'ov'); document.body.classList.toggle('uov', UI.unit === 'ov'); sc.classList.toggle('schm', UI.view !== '3d' && UI.unit !== 'ov');
+    sc.classList.toggle('auto', UI.view !== '3d' && UI.unit === 'ov'); document.body.classList.toggle('uov', UI.unit === 'ov'); sc.classList.toggle('schm', UI.view !== '3d' && UI.view !== 'list' && UI.unit !== 'ov'); sc.classList.toggle('lst', UI.view === 'list' && UI.unit !== 'ov');
     $('vmode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === UI.view));
     if (UI.view === '3d') {
       if (!sc.querySelector('.gl')) { sc.innerHTML = `<div class="tip3d" hidden></div><button class="nightbtn" data-night>${Scene3D.isNight() ? '☀<span> Day</span>' : '☾<span> Night</span>'}</button>`; }
@@ -188,15 +126,18 @@
       <div class="ovgrid">${PL.UNITS.map(u => { const k0 = u.kpis[0], t0 = S().tags[k0]; return `<div class="ovc" role="button" tabindex="0" data-u="${u.id}" style="--h:${u.hue}" aria-label="Open ${esc(u.name)}"><header><span class="code">${esc(u.short)}</span><h5>${esc(u.name)}</h5><span class="st" data-oa="${u.id}">Normal</span></header>
         <div class="ovh"><div><small><i class="ovk">${k0.replace(/-/g, '\u2011')} · </i>${esc(shortName(k0) || t0.desc).replace(/-/g, '\u2011')}</small><b><span data-ovh="${k0}"></span><em>${t0.eu}</em></b></div><div data-ovs="${k0}"></div></div>
         <div class="ind-list">${u.kpis.slice(1).map(k => { const t = S().tags[k]; return `<div class="ind" data-ind="${k}"><span title="${esc(t.desc)}"><code>${k}</code>${esc(shortName(k) || t.desc)}</span><span class="v" data-ov="${k}"></span><div class="mai" data-mai="${k}">${t.alm && t.alm.l != null && t.alm.h != null ? `<span class="nb" style="left:${(t.alm.l - t.lo) / (t.hi - t.lo) * 100}%;width:${(t.alm.h - t.alm.l) / (t.hi - t.lo) * 100}%"></span>` : ''}<span class="pt"></span></div></div>`; }).join('')}</div></div>`; }).join('')}<button class="ov3d" data-ov3d><img src="${pic('site')}" alt=""><span>Walk the site in 3D ›</span></button></div></div>`;
+    } else if (UI.view === 'list') {
+      sc.innerHTML = `<div class="zctl lstb"><button data-vw="sch">Drawing</button><button data-vw="list" class="on" aria-pressed="true">List</button></div>` + UList.html(UI.unit);
     } else {
       const ph = PH(); Z.s = 1; Z.cx = 500; Z.cy = 280;
-      sc.innerHTML = `<div class="zctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button></div>${ph && !store.get('panHint') && !UI.hintShown && (UI.hintShown = true) ? '<div class="panhint">Drag to move</div>' : ''}${unitSvg(UI.unit)}`;
+      sc.innerHTML = `<div class="zctl"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="fit">Fit</button><button data-vw="list" class="zl">List</button></div>${ph && !store.get('panHint') && !UI.hintShown && (UI.hintShown = true) ? '<div class="panhint">Drag to move</div>' : ''}${unitSvg(UI.unit)}`;
     }
     $('screen').querySelectorAll('svg.sch:not(.mini) [data-k],svg.sch:not(.mini) [data-go]').forEach(n => { n.setAttribute('tabindex', '0'); n.setAttribute('role', 'button'); const id = n.dataset.id || n.dataset.go, d = S().tags[id] || S().ctl[id] || S().pmp[id] || S().vlv[id]; n.setAttribute('aria-label', n.dataset.go ? n.textContent.trim() : `${id}${d && d.desc ? ', ' + d.desc : ''}`); });
     updScreen(); markSel(); if (PH() && $('screen').querySelector('svg.sch')) { const zc = $('screen').querySelector('.zctl'); zc.insertAdjacentHTML('afterbegin', miniMap($('screen').querySelector('svg.sch'))); const mm = zc.querySelector('.mmap'), go = e => { const r = mm.getBoundingClientRect(), v = drawBox($('screen').querySelector('svg.sch')); if (Z.s <= 1.01) Z.s = 1.8; Z.cx = v.x - 14 + (e.clientX - r.left) / r.width * (v.width + 28); Z.cy = v.y - 14 + (e.clientY - r.top) / r.height * (v.height + 28); applyZ(); }; mm.addEventListener('pointerdown', e => { mm.setPointerCapture(e.pointerId); go(e); }); mm.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') go(e); }); }
     updScreen(); markSel(); if ($('screen').querySelector('svg.sch')) { const pz = () => { const sv = $('screen').querySelector('svg.sch'); if (!sv) return true; const bb = sv.getBoundingClientRect(); if (!bb.width) return false; Z.cover = 0; Z.keep = null; if (UI.sel) setTimeout(fpView, 0); const ar = bb.height / bb.width; const v = drawBox(sv), sT = LS() ? 0 : 8.6 / (11.1 * bb.width / 1000), s0 = LS() ? PL.clamp(890 / bb.width, 1.1, 2.6) : PL.clamp(1000 * ar / (v.height + 24), window.Screens && Screens.height && Screens.height() > 60 ? 1.75 : Math.min(2.3, sT), 2.3); mb = mainBox(), need = mb && mb[2] < 920 / s0 ? { x: mb[0], y: mb[1], width: mb[2], height: mb[3] } : null; Z.cy = (LS() || 1000 * ar / s0 < v.height * 0.8) && mb ? mb[1] + mb[3] / 2 : v.y + v.height / 2; { const lo = LS() ? s0 * 0.9 : Math.max(s0 * 0.86, Math.min(s0, sT * 0.94)), k = bestView(sv, s0, lo, need, 24); if (k) { Z.s = k.s; Z.cx = k.cx; Z.cy = k.cy; } } applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); else if (UI.run && !UI.run.done && UI.run.def.unit === UI.unit) focusTag(UI.run.def.look || shiftEq() || UI.run.tags.filter(k => S().tags[k].unit === UI.unit).join(' '), true); zCorner(); return true; }; if (PH()) { if (!pz()) { let n = 0; const rt = () => { if (!pz() && n++ < 20) setTimeout(rt, 100); }; setTimeout(rt, 50); } } else { applyZ(); if (UI.run && UI.scnFocus) focusTag(UI.scnFocus); } }
   }
   $('screen').addEventListener('click', e => {
+    const vw = e.target.closest("[data-vw]"); if (vw) { setView(vw.dataset.vw); return; }
     const go = e.target.closest('[data-go]'); if (go) { setUnit(go.dataset.go); return; }
     const ov = e.target.closest('.ovc'); if (ov) { setUnit(ov.dataset.u); return; } if (e.target.closest('[data-ov3d]')) { document.querySelector('#vmode [data-v="3d"]')?.click(); return; }
     const h = e.target.closest('[data-k]'); if (h) { let k = h.dataset.k, id = h.dataset.id; if (k === 'eq' && !S().eq[id]) return; select({ k, id }); }
@@ -219,8 +160,8 @@
       if (now - ovSparkT > 2000 || !sc.querySelector('[data-ovs] svg')) { ovSparkT = now; sc.querySelectorAll('[data-ovs]').forEach(n => { n.innerHTML = n.dataset.ovs === 'TT-SHIP' ? cargoBar(n.closest('.ovc').style.getPropertyValue('--h')) : ovSpark(n.dataset.ovs, n.closest('.ovc').style.getPropertyValue('--h')); }); }
       return;
     }
-    sc.querySelectorAll('[data-v]').forEach(n => { n.querySelector('.tv').textContent = fmtv(n.dataset.v); const a = almState(n.dataset.v); n.classList.toggle('a1', a === 1); n.classList.toggle('a2', a === 2); });
-    sc.querySelectorAll('[data-c]').forEach(n => { const c = S().ctl[n.dataset.c], t = S().tags[c.pv]; n.querySelector('.cm').textContent = c.mode; n.querySelector('.cpv').textContent = `PV ${fixd(t.v, t.dec)} ${t.eu}`; n.querySelector('.csp').textContent = `SP ${c.sp.toFixed(t.dec)}  OP ${c.op.toFixed(0)}%`; const a = almState(c.pv); n.classList.toggle('a1', a === 1); n.classList.toggle('a2', a === 2); });
+    if (sc.querySelector('.ulist')) { UList.upd(sc, almState); return; }
+    SK.upd(sc);
     sc.querySelectorAll('[data-lvl]').forEach(n => { const v = PL.clamp(PL.get(n.dataset.lvl), 0, 100), h = +n.dataset.h, y = +n.dataset.y; const hh = (h - 4) * v / 100; n.setAttribute('height', hh); n.setAttribute('y', y + h - 2 - hh); });
     sc.querySelectorAll('[data-pmp]').forEach(n => { const p = S().pmp[n.dataset.pmp]; n.classList.toggle('run', p.run); n.classList.toggle('trip', p.trip); });
     sc.querySelectorAll('[data-xv]').forEach(n => { const v = S().vlv[n.dataset.xv]; n.classList.toggle('run', v.pos > 98); n.style.opacity = v.pos > 2 && v.pos < 98 ? 0.55 : 1; });
@@ -287,7 +228,7 @@
   // ---------- phone section bar ----------
   $('cbar').addEventListener('click', e => { const b = e.target.closest('[data-cb]'); if (!b) return; const k = b.dataset.cb; const go = id => { const el = $(id); scrollTo({ top: el.getBoundingClientRect().top + scrollY - 60, behavior: 'smooth' }); };
     document.body.dataset.cpane = k === '3d' ? 'board' : k; updBanner(); if (k === 'crew') renderCrew();
-    if (k === 'board' || k === '3d') { const v = k === '3d' ? '3d' : 'sch'; if (UI.view !== v) { UI.view = v; store.set('view', v); renderScreen(); } scrollTo({ top: 0 }); }
+    if (k === 'board' || k === '3d') { const v = k === '3d' ? '3d' : UI.flat || 'sch'; if (UI.view !== v) setView(v); scrollTo({ top: 0 }); }
     else { scrollTo({ top: 0 }); if (k === 'trend') requestAnimationFrame(() => { try { drawTrend(); } catch (er) { } }); }
     $('cbar').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   function bar(t, extra = '') {
@@ -570,7 +511,8 @@
     if (best.n && !sm) return zCorner(true); // no free corner: without the small map it is half as wide
     if (best.c !== 'bl') z.dataset.at = best.c;
   }
-  function focusTag(txt, quiet) { // quiet: bring it into view without pointing at it
+  function focusTag(txt, quiet) {
+    if (UI.view === 'list' && UI.unit !== 'ov') { const r = String(txt || '').split(/\s+/).map(k => $('screen').querySelector(`.ulist [data-id="${k}"]`)).find(Boolean); if (r) { if (!quiet) r.classList.add('tgt'); const sc = $('screen'), a = r.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom - 44) sc.scrollTop += a.top - b.top - b.height / 3; } return; } // quiet: bring it into view without pointing at it
     const svg = $('screen').querySelector('svg.sch'); if (!svg) return; svg.querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt'));
     for (const id of txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || []) {
       const e = svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
