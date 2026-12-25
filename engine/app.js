@@ -546,8 +546,8 @@
   }
   function zCorner(sm) { // sideways: the map and zoom buttons take the corner with the fewest readings under them
     const sc = $('screen'), z = sc.querySelector('.zctl'), sv = sc.querySelector('svg.sch'); if (!z || !sv) return; if (!PH()) return zDesk(sc, z, sv); if (!LS()) return; delete z.dataset.at; z.classList.toggle('sm', !!sm);
-    const S0 = sc.getBoundingClientRect(), b = z.getBoundingClientRect(), T = [...sv.querySelectorAll('[data-id]')].map(e => e.getBoundingClientRect()).filter(q => q.width > 8 && q.width < S0.width * 0.5); let best = null; if (UI.run && !sm) return zCorner(true);
-    for (const c of ['bl', 'br', 'tl', 'tr']) { const x = c[1] === 'l' ? S0.left + 8 : S0.right - 8 - b.width, y = c[0] === 'b' ? S0.bottom - 8 - b.height : S0.top + 8, n = T.filter(q => q.right > x && q.left < x + b.width && q.bottom > y && q.top < y + b.height).length; if (!best || n < best.n) best = { c, n }; }
+    const S0 = sc.getBoundingClientRect(), b = z.getBoundingClientRect(), T = [...sv.querySelectorAll('[data-id]')].map(e => { const q = e.getBoundingClientRect(); return { left: q.left, right: q.right, top: q.top, bottom: q.bottom, width: q.width, k: e.dataset.c ? 4 : e.dataset.v ? 3 : 1 }; }).filter(q => q.width > 8 && q.width < S0.width * 0.5); let best = null; if (UI.run && !sm) return zCorner(true);
+    for (const c of ['bl', 'br', 'tl', 'tr']) { const x = c[1] === 'l' ? S0.left + 8 : S0.right - 8 - b.width, y = c[0] === 'b' ? S0.bottom - 8 - b.height : S0.top + 8, n = T.filter(q => q.right > x && q.left < x + b.width && q.bottom > y && q.top < y + b.height).reduce((v, q) => v + q.k, 0); if (!best || n < best.n) best = { c, n }; } // a controller under them counts most, then a reading
     if (best.n && !sm) return zCorner(true); // no free corner: without the small map it is half as wide
     if (best.c !== 'bl') z.dataset.at = best.c;
   }

@@ -4,7 +4,7 @@
   const rows = (x, y, ids) => ids.map((t, i) => ['v', x, y + 28 + i * 45, t, 'n']); // readings inside a panel (grp)
 
   // ---- reactor: the vessel cut open, rods from below, one recirculation loop on each side
-  D.rx = { main: [310, 210, 380, 320], g: [
+  D.rx = { main: [402, 200, 362, 320, 140], g: [
     ['pfm', 168, 34, 214, 214],
     ['grp', 8, 150, 142, 259, 'Neutron balance'], ...rows(16, 150, ['NI-102', 'XI-103', 'XI-115', 'XI-114', 'AI-116']), ['ld', 150, 290, 449, 290],
     ['grp', 850, 126, 142, 304, 'Fuel and heat'], ...rows(858, 126, ['TI-110', 'TI-111', 'XI-112', 'XI-113', 'JI-108', 'JI-109']), ['ld', 850, 290, 551, 290],

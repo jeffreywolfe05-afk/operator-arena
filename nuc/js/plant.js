@@ -202,7 +202,7 @@
       T('XI-406', { desc: 'Condenser tube cleanliness', eu: '%', dec: 0, v: 88, alm: { l: 65 } });
       T('AI-407', { desc: 'Condensate conductivity', eu: 'µS/cm', hi: 5, dec: 2, v: 0.07, alm: { h: 0.3, hh: 1 } });
       T('FI-408', { desc: 'Off-gas flow (air drawn out of the condenser)', eu: 'm³/h', hi: 400, dec: 0, v: v ? 40 : 0, alm: { h: 120 } });
-      T('RI-409', { desc: 'Off-gas radiation after the filters', eu: '% of limit', hi: 200, dec: 1, v: 2 * i.x, alm: { h: 30, hh: 100 } });
+      T('RI-409', { desc: 'Off-gas radiation after the filters (100 = limit)', eu: '%', hi: 200, dec: 1, v: 2 * i.x, alm: { h: 30, hh: 100 } });
       T('LI-411', { desc: 'Cooling tower basin level', eu: '%', dec: 1, v: 70, alm: { l: 40, ll: 20 } });
       V('LV-402', { desc: 'Condensate make-up valve', pos: 10, stroke: 15 });
       V('FV-408', { desc: 'Steam to the air ejectors', pos: v ? 60 : 0, stroke: 10 });
