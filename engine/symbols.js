@@ -33,7 +33,8 @@
   // a plain tank with a level: ntk x y w h tag id label
   K.ntk = ves(([, x, y, w, h, lvl, id, t, t2], { G, clip, liq }) => { const d = `M${x} ${y + h}V${y + 9}Q${x + w / 2} ${y - 7} ${x + w} ${y + 9}V${y + h}Z`; return hot(id, `<path class="eqp" ${G('v')} d="${d}"/>${lvl ? clip(d, liq(lvl, x, y + 9, w, h - 9)) : ''}<path class="edge" d="${d}"/>${lbl(x + w / 2, y + h * 0.5 + (t2 ? -2 : 8), t)}${t2 ? lbl(x + w / 2, y + h * 0.5 + 15, t2) : ''}`); });
 
-  // a cooling tower with fans on top, its cells side by side over one basin: cct x y w h id fan cells; fan is a valve (its opening is the fan speed) or a pump
+  // a cooling tower with fans on top, its cells side by side over one basin: cct x y w h id fan cells; fan is a valve (its opening is the fan speed), a pump, or a key of Schem.fan = S => 0 to 1
+  Schem.fan = {};
   K.cct = ves(([, x, y, w, h, id, fan, n = 3], { G }) => { const c = w / n; let s = ''; for (let k = 0; k < n; k++) { const X = x + k * c, m = X + c / 2, r = Math.min(20, c * 0.32); s += `<path class="eqp" ${G('v')} d="M${f1(m - r)} ${y}L${f1(m - r + 3)} ${y - 13}H${f1(m + r - 3)}L${f1(m + r)} ${y}Z"/><path class="fbl" data-n="f${k}" d="M${f1(m - r + 5)} ${y - 8}H${f1(m + r - 5)}"/><rect class="eqp" ${G('v')} x="${f1(X)}" y="${y}" width="${f1(c)}" height="${h - 13}"/><path class="lvr" d="${[0, 1, 2, 3].map(j => `M${f1(X + 7)} ${f1(y + h * 0.42 + j * h * 0.1)}h${f1(c - 14)}`).join('')}"/><path class="rnq" d="${[0.25, 0.5, 0.75].map(j => `M${f1(X + c * j)} ${y + 5}v${f1(h * 0.3)}`).join('')}"/>`; }
     return hot(id, `<g class="cct" data-fans="${fan}" data-nf="${n}">${s}<rect class="bsn" x="${x - 4}" y="${y + h - 13}" width="${w + 8}" height="13" rx="2"/>${lbl(x + w / 2, y + h * 0.62, id)}</g>`); });
   // reverse osmosis: long membrane tubes on a rack, brown when they are fouled: rom x y w h id; Schem.foul[id] = S => 0 to 1
@@ -46,7 +47,7 @@
     const on = k => { const f = Schem.on[k]; return !!(f && f(S)); };
     sc.querySelectorAll('[data-brk]').forEach(n => n.classList.toggle('on', on(n.dataset.brk)));
     sc.querySelectorAll('[data-bus],[data-ele]').forEach(n => n.classList.toggle('on', on(n.dataset.bus || n.dataset.ele)));
-    sc.querySelectorAll('[data-fans]').forEach(n => { const v = S.vlv[n.dataset.fans], p = S.pmp[n.dataset.fans], u = v ? v.pos / 100 : p && p.run ? 1 : 0, k = Math.round(u * 20); if (n._f !== k) { n._f = k; n.classList.toggle('on', u > 0.02); n.style.setProperty('--d', `${f1(1.6 - 1.2 * u)}s`); } });
+    sc.querySelectorAll('[data-fans]').forEach(n => { const v = S.vlv[n.dataset.fans], p = S.pmp[n.dataset.fans], h = Schem.fan[n.dataset.fans], u = h ? h(S) : v ? v.pos / 100 : p && p.run ? 1 : 0, k = Math.round(u * 20); if (n._f !== k) { n._f = k; n.classList.toggle('on', u > 0.02); n.style.setProperty('--d', `${f1(1.6 - 1.2 * u)}s`); } });
     sc.querySelectorAll('[data-foul]').forEach(n => { const f = Schem.foul[n.dataset.foul], k = f ? Math.round(cl(f(S), 0, 1) * 20) : 0; if (n._f !== k) { n._f = k; n.style.setProperty('--f', `${k * 5}%`); } });
     sc.querySelectorAll('[data-chg]').forEach(n => { const t = S.tags[n.dataset.soc]; if (!t) return; const c = t.v / 100; set(n, 'width', f1(n.dataset.chg * cl(c, 0, 1))); n.classList.toggle('lo', c < (t.alm?.l ?? 60) / 100); });
     sc.querySelectorAll('[data-mw]').forEach(n => { const f = Schem.mw[n.dataset.mw], v = f ? f(S) : 0, a = Math.abs(v), k = a > 0.3 ? v > 0 ? 'on' : 'on rv' : ''; if (n._k !== k) { n._k = k; n.setAttribute('class', 'pfl ' + k); } set(n, 'style', `--w:${a > 0.3 ? f1(2.4 + 5.6 * Math.sqrt(Math.min(1, a / 220))) : 2.4}`); });

@@ -401,6 +401,10 @@
   $('alist').addEventListener('click', e => {
     const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); renderAlarms(); return; }
     const r = e.target.closest('[data-key]'); if (!r) return; const a = S().alarms[r.dataset.key]; if (!a) return;
+    if (PH()) { // phone: to the drawing, with the reading or the machine that alarms in the picture and glowing
+      $('cbar').querySelector('[data-cb="board"]').click(); if (a.unit && PL.U[a.unit] && a.unit !== UI.unit) setUnit(a.unit);
+      const id = a.tag || a.pump; if (id) setTimeout(() => { focusTag(id, true); const n = tagEl(id); if (n) { n.classList.add('gfl'); setTimeout(() => n.classList.remove('gfl'), 6000); } }, 120); return;
+    }
     if (a.unit && PL.U[a.unit] && a.unit !== UI.unit) setUnit(a.unit);
     if (a.tag) select({ k: 'tag', id: a.tag }); else if (a.pump) select({ k: 'pmp', id: a.pump });
   });
@@ -522,14 +526,18 @@
   }
   function zDesk(sc, z, sv) { // wide screen: the drawing gets the full width and the zoom buttons stand in a free corner; only without one they take a strip on the left
     sc.classList.remove('zside'); delete z.dataset.at; if (innerWidth <= 1000) return; const S0 = sc.getBoundingClientRect(), b = z.getBoundingClientRect(), M = sv.getScreenCTM(); if (!S0.width || !M) return;
-    const T = [...sv.querySelectorAll('[data-id],text,.ngrp rect')].map(e => e.getBoundingClientRect()).filter(q => q.width > 4 && q.width < S0.width * 0.6), on = (x0, y0, x1, y1) => T.some(q => q.right > x0 - 5 && q.left < x1 + 5 && q.bottom > y0 - 5 && q.top < y1 + 5) || PL.U[UI.unit].g.some(e => e[0] === 'L' && Schem.P2(e[1]).some((p, i, a) => { if (!i) return false; const [q, r] = [a[i - 1], p].map(k => [k[0] * M.a + M.e, k[1] * M.d + M.f]); return Math.max(q[0], r[0]) > x0 && Math.min(q[0], r[0]) < x1 && Math.max(q[1], r[1]) > y0 && Math.min(q[1], r[1]) < y1; }));
+    const T = [...sv.querySelectorAll('[data-id],text,.ngrp rect,.go rect')].map(e => e.getBoundingClientRect()).filter(q => q.width > 4 && q.width < S0.width * 0.6), on = (x0, y0, x1, y1) => T.some(q => q.right > x0 - 5 && q.left < x1 + 5 && q.bottom > y0 - 5 && q.top < y1 + 5) || PL.U[UI.unit].g.some(e => e[0] === 'L' && Schem.P2(e[1]).some((p, i, a) => { if (!i) return false; const [q, r] = [a[i - 1], p].map(k => [k[0] * M.a + M.e, k[1] * M.d + M.f]); return Math.max(q[0], r[0]) > x0 && Math.min(q[0], r[0]) < x1 && Math.max(q[1], r[1]) > y0 && Math.min(q[1], r[1]) < y1; }));
     for (const c of ['bl', 'br', 'tl', 'tr']) { const x = c[1] === 'l' ? S0.left + 8 : S0.right - 8 - b.width, y = c[0] === 'b' ? S0.bottom - 8 - b.height : S0.top + 8; if (!on(x, y, x + b.width, y + b.height)) { if (c !== 'bl') z.dataset.at = c; return; } }
     sc.classList.add('zside');
   }
   function zCorner() { const sc = $('screen'), z = sc.querySelector('.zctl'), sv = sc.querySelector('svg.sch'); if (z && sv && !PH()) zDesk(sc, z, sv); } // on a phone on its side they have a strip of their own at the right edge (polish.css)
+  function tagEl(id) { // where a tag stands on the drawing: its own reading, the controller that shows it, or the machine
+    const sv = $('screen').querySelector('svg.sch'); if (!sv) return null;
+    return sv.querySelector(`.val[data-id="${id}"]`) || sv.querySelector(`.val[data-c="${id}"]`) || [...sv.querySelectorAll('.val[data-c]')].find(n => S().ctl[n.dataset.c]?.pv === id) || sv.querySelector(`.hot[data-id="${id}"]`);
+  }
   function goalView() { // phone: a shift opens with the reading of its first goal in the picture, and the machine next to it if both fit
     const d = UI.run.def, sv = $('screen').querySelector('svg.sch'), q = sv.getBoundingClientRect(); if (!q.width) return false;
-    const el = id => sv.querySelector(`.val[data-id="${id}"]`) || sv.querySelector(`.val[data-c="${id}"]`) || [...sv.querySelectorAll('.val[data-c]')].find(n => S().ctl[n.dataset.c]?.pv === id) || sv.querySelector(`.hot[data-id="${id}"]`);
+    const el = tagEl;
     let g = null; for (const o of d.obj || []) { for (const id of `${o.f} ${o.t}`.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || []) if ((g = el(id))) break; if (g) break; } if (!g) return false;
     const box = e => { const b = e.getBBox(), t = e.transform && e.transform.baseVal && e.transform.baseVal.consolidate(), x = b.x + (t ? t.matrix.e : 0), y = b.y + (t ? t.matrix.f : 0); return [x, y, x + b.width, y + b.height]; }, join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
     const s = LS() ? PL.clamp(890 / q.width, 1.1, 2.6) : Math.min(2.45, 11.4 / (13 * q.width / 1000)), lo = s * (LS() ? 0.9 : 0.94), w = 1000 / (lo + 0.04) * 0.956 - 8, h = 1000 / (lo + 0.04) * q.height / q.width * 0.9, fits = b => b[2] - b[0] <= (d.look ? w : w * 0.82) && b[3] - b[1] <= h; // a machine at the far edge would push out what stands round the reading
@@ -543,7 +551,7 @@
     const svg = $('screen').querySelector('svg.sch'); if (!svg) return; svg.querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt'));
     const press = txt.match(/\b(?:[Tt]ap|[Cc]lick|[Oo]pen|[Pp]ress) ([A-Z]{1,4}-\d{3}[A-Z]?)\b/); // the one to press comes before the ones the step only talks about
     for (const id of (press ? [press[1]] : []).concat(txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || [])) {
-      const e = svg.querySelector(`.val[data-c="${id}"]`) || svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
+      const e = svg.querySelector(`.val[data-c="${id}"]`) || svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || tagEl(id) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
       if (e && e.getBBox) { const g = e.closest('[data-id],[data-k]') || e; if (!quiet) g.classList.add('tgt'); if (PH()) { const sv = $('screen').querySelector('svg.sch'), b0 = g.getBBox(), tm = g.transform && g.transform.baseVal && g.transform.baseVal.consolidate(), bb = { x: b0.x + (tm ? tm.matrix.e : 0), y: b0.y + (tm ? tm.matrix.f : 0), width: b0.width, height: b0.height }; if (LS()) { const s = PL.clamp(890 / sv.getBoundingClientRect().width, 1.1, 2.6), k = bestView(sv, s, s * 0.9, bb); Z.s = k ? k.s : s; Z.cx = k ? k.cx : bb.x + bb.width / 2; Z.cy = k ? k.cy : bb.y + bb.height / 2; applyZ(); zCorner(); return; } let pick = null; const sT = Math.min(2.45, 11.4 / (13 * sv.getBoundingClientRect().width / 1000)); const nb = bb.width < 200 ? { x: Math.max(6, bb.x - 34), y: bb.y, width: bb.width + 68, height: bb.height } : bb; { const top = bb.height > 150 ? { x: nb.x, y: Math.max(bb.y - 26, 0), width: nb.width, height: 170 } : nb; pick = bestView(sv, sT + 0.1, sT * 0.94, top); } if (!pick) pick = { s: sT, cx: bestCx(sv, sT, nb).cx }; Z.s = pick.s; Z.cx = pick.cx; { const q = sv.getBoundingClientRect(), h = 1000 / Z.s * q.height / q.width; Z.cy = pick.cy || Math.min((bb.y + bb.height / 2) * 0.5 + 280 * 0.5, bb.y - 44 + h / 2); } applyZ(); /* the top of the machine stays in the picture */ } else if (Z.s > 1.01) { const bb = g.getBBox(), w = 1000 / Z.s, tx = bb.x + bb.width / 2; Z.cx = Math.max(w / 2, Math.min(tx, tx - w * 0.3)); if (tx + 60 > Z.cx + w / 2) Z.cx = tx + 60 - w / 2; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } return; }
     }
   }

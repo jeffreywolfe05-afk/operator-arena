@@ -689,7 +689,7 @@ body.fpopen .toast{left:0!important;right:0!important;width:auto!important;max-w
 
 /* the reading of the first goal lights up when a shift opens on the phone; a longer question lies over the top of the drawing */
 @keyframes gfl{0%,100%{stroke-opacity:1}50%{stroke-opacity:.25}}
-svg.sch .gfl rect.frame{stroke:#ffb36b!important;stroke-width:3!important;animation:gfl 1s ease-in-out 4}
+svg.sch .gfl rect.frame{stroke:#ffb36b!important;stroke-width:3!important;animation:gfl 1s ease-in-out 4}svg.sch .hot.gfl .eqp{stroke:#ffb36b!important;stroke-width:3!important;animation:gfl 1s ease-in-out 6}
 @media(prefers-reduced-motion:reduce){svg.sch .gfl rect.frame{animation:none}}
 /* cooling tower with fans, reverse osmosis rack, plate stack (engine/symbols.js) */
 .sch .cct .fbl{stroke:#dfe8f7;stroke-width:3;stroke-linecap:round;fill:none;transform-box:fill-box;transform-origin:50% 50%}.sch .cct.on .fbl{animation:cfan var(--d,1s) linear infinite}@keyframes cfan{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.12)}}.sch .lvr{stroke:#8ea1c4;stroke-width:1.4;opacity:.55;fill:none}.sch .rnq{stroke:#7fb8ee;stroke-width:1.8;stroke-dasharray:3 4;fill:none;opacity:.8}.sch .bsn{fill:#2c70b4;stroke:#a9bad6;stroke-width:1.2}
