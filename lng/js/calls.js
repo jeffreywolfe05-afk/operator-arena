@@ -43,6 +43,7 @@ window.CALLS = (() => {
       run: [[170, 'sp FIC-301 680', 'Sequence on hold: stretch the bed.'], [260, 'sp FIC-301 610', 'Second step, no faster than the cold box likes.'], [360, 'sp FIC-301 540', 'Third step.'], [830, 'act D-209 switch', 'Valve is free: fresh bed on line.'], [930, 'sp FIC-301 640', 'Dry gas again: ramp the feed.'], [1090, 'sp FIC-301 720', 'Next step.'], [1250, 'sp FIC-301 795', 'Full rate.']],
     },
     'foaming': {
+      look: 'PDI-204',
       limit: 2400, crew: [['agr-foam', 1300]],
       brief: 'The amine absorber has been running steadily. Hydrocarbon carry-over from offshore is on the way and it makes amine foam. Antifoam is being fetched. Until it is in, you have less absorber than you think.',
       obj: [{ k: 'keep', t: 'CO₂ in treated gas below 50 ppm', f: () => g('AI-202') < 50, why: 'CO₂ freezes solid at cold box temperatures.' }, noTrip, { k: 'keep', t: 'Absorber pressure drop below 0.78 bar', f: () => g('PDI-204') < 0.78, why: 'Foam plus full gas flow carries amine over the top.' }, { k: 'end', t: 'Train feed back above 750 kNm³/h', f: () => g('FI-301') > 750, why: 'Foam gone, full rate.' }],

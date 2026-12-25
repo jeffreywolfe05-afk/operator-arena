@@ -47,6 +47,7 @@ window.CALLS = (() => {
       run: [[60, 'sp JIC-101 90', 'First step down with the pumps.'], [180, 'sp JIC-101 80', 'Steam and feedwater follow: next step.'], [300, 'sp JIC-101 70', 'And down to 770 MW.'], [1830, 'sp JIC-101 80', 'Second call: up in the same steps.'], [2010, 'sp JIC-101 90', 'Next step.'], [2190, 'sp ZIC-104 84', 'Xenon costs flow: the rods give it back.'], [2310, 'sp JIC-101 100', 'Last step to full power.']],
     },
     'nu-fwp': {
+      look: 'P-505A',
       setup: S => { S.u.fw.noRb = true; }, par: { p1: 0.9 },
       calls: [
         { at: 45, by: 90, q: 'Feed pump A has about five minutes left. What gets your first move?', o: ['The reactor power: down to what one pump can feed', ['Stop pump A now, before it breaks', 'At full power that is the same as the trip: twice as much steam goes out as water comes in.'], ['Raise the level setpoint', 'A bigger stock of water helps for a few seconds. The pumps trip at +60 cm.'], ['Scram by hand', 'You have five minutes, and the pumps can take you to 62 % in three.']], why: 'You cannot make more water, so make less steam. And do it while both pumps still run.' },
