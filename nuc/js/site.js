@@ -40,7 +40,7 @@
     },
     ovsum: [['JI-301', 'Power to the grid'], ['NI-101', 'Reactor power'], ['LI-202', 'Reactor level'], ['PI-401', 'Condenser vacuum']],
     ovpens: ['NI-101', 'JI-301', 'PI-201', 'LI-202', 'FI-205', 'PI-401', 'TI-602'],
-    ovlabel: { 'NI-101': 'Reactor power', 'JI-301': 'Power to the grid', 'PI-201': 'Reactor pressure', 'LI-202': 'Reactor level', 'FI-204': 'Main steam', 'FI-205': 'Feedwater', 'PI-401': 'Condenser pressure', 'TI-602': 'Pool temperature', 'XI-702': 'Grid voltage' },
+    ovlabel: { 'NI-101': 'Reactor power', 'JI-301': 'Power to the grid', 'PI-201': 'Reactor pressure', 'LI-202': 'Reactor level', 'FI-204': 'Main steam', 'FI-205': 'Feedwater', 'PI-401': 'Condenser pressure', 'TI-602': 'Pool temperature', 'XI-702': 'Grid voltage', 'TI-404': 'Water to condenser', 'PI-503': 'Pump suction', 'TI-504': 'Water to reactor', 'PI-511': 'Pump discharge', 'PI-603': 'Containment', 'FI-606': 'Steam-driven pump', 'XI-112': 'Boiling margin', 'RI-409': 'Off-gas radiation', 'PDI-509': 'Condensate filters' },
     tdef: { charts: [['NI-101', 'FI-105', 'ZI-104', 'XI-113'], ['PI-201', 'LI-202', 'FI-204', 'FI-205'], ['JI-301', 'FI-303', 'PI-401', 'XI-306'], ['TI-504', 'FI-502', 'PI-503', 'SI-505'], ['TI-602', 'PI-603', 'FI-606', 'FI-607'], ['XI-702', 'JI-705', 'JI-706', 'TI-710']], stars: ['NI-101', 'LI-202', 'JI-301'] },
   };
 })();

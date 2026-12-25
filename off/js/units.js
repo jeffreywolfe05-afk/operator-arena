@@ -283,7 +283,7 @@
 
   // ================= 4. PRODUCTION SEPARATION =================
   const SEP = {
-    id: 'sep', main: [345, 180, 350, 250], tab: 'Separation', name: 'Wells and separation', short: 'SEP', hue: '#3f86d6', pad: [-75, 34, 80, 56],
+    id: 'sep', main: [358, 180, 330, 250, 90], tab: 'Separation', name: 'Wells and separation', short: 'SEP', hue: '#3f86d6', pad: [-75, 34, 80, 56],
     blurb: 'Six platform wells produce oil, gas and water through a production manifold into a three-phase separator. Gas leaves from the top, oil spills over a weir, water settles to the bottom. Hold the pressure, the oil level and the water interface and everything downstream stays happy.',
     kpis: ['FI-400', 'PI-401', 'LI-402', 'LI-403', 'FI-404', 'XI-407'],
     pens: ['FI-400', 'PI-401', 'LI-402', 'LI-403', 'FI-404', 'FI-405'],
