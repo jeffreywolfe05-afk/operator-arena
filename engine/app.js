@@ -100,7 +100,8 @@
   let actx;
   function beep(f = 880, d = 0.25) { try { actx ||= new AudioContext(); const o = actx.createOscillator(), gn = actx.createGain(); o.frequency.value = f; o.type = 'square'; gn.gain.value = 0.05; o.connect(gn).connect(actx.destination); o.start(); o.stop(actx.currentTime + d); } catch { } }
   PL.on('alarm', a => { if (a && a.prio === 1 && UI.horn) { beep(880); setTimeout(() => beep(660), 300); } });
-  $('ackAll').onclick = () => { PL.ackAll(); renderAlarms(); };
+  const ackEm = () => { const n = Object.values(S().alarms).filter(a => !a.ack).length; PL.ackAll(); renderAlarms(); if (!n) toast('Nothing to acknowledge'); return n; };
+  $('ackAll').onclick = ackEm;
 
   function setUnit(u) {
     UI.unit = u; store.set('unit', u);
@@ -403,7 +404,7 @@
     $('alist').innerHTML = $('talist').innerHTML = A.length ? `<table>${A.map(a => `<tr class="${a.acked ? '' : 'un'} ${a.active ? '' : 'clr'}" data-key="${esc(a.key)}"><td class="pr pr${a.prio}">${a.prio}</td><td><time>${PL.clock(a.t)}</time></td><td>${esc(PL.U[a.unit]?.short || 'SITE')}</td><td>${esc(a.desc)}${a.active ? '' : ' (cleared)'}${a.tag ? ` <b data-avt="${a.tag}">${fmtv(a.tag)}</b>` : ''}</td><td>${a.acked ? '' : `<button data-ack="${esc(a.key)}" style="min-height:30px;padding:0 8px">Ack</button>`}</td></tr>`).join('')}</table>` : `<div class="empty">No alarms. A quiet board is a good board.</div><ul class="ustat">${PL.UNITS.map(u => `<li><i style="background:${u.hue}"></i>${esc(u.name)}<span>Normal</span></li>`).join('')}</ul>`;
   }
   $('talist').addEventListener('click', e => { const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); renderAlarms(); return; } const r = e.target.closest('[data-key]'); const a = r && S().alarms[r.dataset.key]; if (a?.tag) trAddPen(a.tag); });
-  $('trAck').onclick = () => { PL.ackAll(); renderAlarms(); };
+  $('trAck').onclick = ackEm;
   $('alist').addEventListener('click', e => {
     const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); renderAlarms(); return; }
     const r = e.target.closest('[data-key]'); if (!r) return; const a = S().alarms[r.dataset.key]; if (!a) return;
@@ -533,8 +534,9 @@
   function focusTag(txt, quiet) {
     if (UI.view === 'list' && UI.unit !== 'ov') { const r = String(txt || '').split(/\s+/).map(k => $('screen').querySelector(`.ulist [data-id="${k}"]`)).find(Boolean); if (r) { if (!quiet) r.classList.add('tgt'); const sc = $('screen'), a = r.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom - 44) sc.scrollTop += a.top - b.top - b.height / 3; } return; } // quiet: bring it into view without pointing at it
     const svg = $('screen').querySelector('svg.sch'); if (!svg) return; svg.querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt'));
-    for (const id of txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || []) {
-      const e = svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
+    const press = txt.match(/\b(?:[Tt]ap|[Cc]lick|[Oo]pen|[Pp]ress) ([A-Z]{1,4}-\d{3}[A-Z]?)\b/); // the one to press comes before the ones the step only talks about
+    for (const id of (press ? [press[1]] : []).concat(txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || [])) {
+      const e = svg.querySelector(`.val[data-c="${id}"]`) || svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
       if (e && e.getBBox) { const g = e.closest('[data-id],[data-k]') || e; if (!quiet) g.classList.add('tgt'); if (PH()) { const sv = $('screen').querySelector('svg.sch'), b0 = g.getBBox(), tm = g.transform && g.transform.baseVal && g.transform.baseVal.consolidate(), bb = { x: b0.x + (tm ? tm.matrix.e : 0), y: b0.y + (tm ? tm.matrix.f : 0), width: b0.width, height: b0.height }; if (LS()) { const s = PL.clamp(890 / sv.getBoundingClientRect().width, 1.1, 2.6), k = bestView(sv, s, s * 0.9, bb); Z.s = k ? k.s : s; Z.cx = k ? k.cx : bb.x + bb.width / 2; Z.cy = k ? k.cy : bb.y + bb.height / 2; applyZ(); zCorner(); return; } let pick = null; const sT = Math.min(2.3, 8.6 / (11.1 * sv.getBoundingClientRect().width / 1000)); const nb = bb.width < 200 ? { x: Math.max(6, bb.x - 34), y: bb.y, width: bb.width + 68, height: bb.height } : bb; { const top = bb.height > 150 ? { x: nb.x, y: Math.max(bb.y - 26, 0), width: nb.width, height: 170 } : nb; pick = bestView(sv, sT + 0.1, sT * 0.94, top); } if (!pick) pick = { s: sT, cx: bestCx(sv, sT, nb).cx }; Z.s = pick.s; Z.cx = pick.cx; { const q = sv.getBoundingClientRect(), h = 1000 / Z.s * q.height / q.width; Z.cy = pick.cy || Math.min((bb.y + bb.height / 2) * 0.5 + 280 * 0.5, bb.y - 44 + h / 2); } applyZ(); /* the top of the machine stays in the picture */ } else if (Z.s > 1.01) { const bb = g.getBBox(), w = 1000 / Z.s, tx = bb.x + bb.width / 2; Z.cx = Math.max(w / 2, Math.min(tx, tx - w * 0.3)); if (tx + 60 > Z.cx + w / 2) Z.cx = tx + 60 - w / 2; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } return; }
     }
   }
@@ -836,7 +838,7 @@
     const nav = document.querySelector('.site nav a[href="#control"]'); let nb = nav.querySelector('.nb'); if (un) { if (!nb) { nb = document.createElement('span'); nb.className = 'nb'; nav.appendChild(nb); } nb.textContent = un; nb.classList.toggle('p2', !A.some(a => a.prio === 1 && !a.acked)); } else if (nb) nb.remove();
   }
   $('abGo').onclick = () => { location.hash = 'control'; setTimeout(() => { if (PH()) { $('cbar').querySelector('[data-cb="alm"]').click(); return; } const el = $('almPanel'); scrollTo({ top: el.getBoundingClientRect().top + scrollY - 110, behavior: 'smooth' }); }, 50); };
-  $('abAck').onclick = () => { PL.ackAll(); almDirty = true; };
+  $('abAck').onclick = () => { ackEm(); almDirty = true; };
 
   // ---------- main loop ----------
   let last = performance.now(), acc = 0;

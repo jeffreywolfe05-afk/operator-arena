@@ -124,12 +124,12 @@ window.CREW = (() => {
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-crew]'); if (!b) return; const a = b.dataset.crew;
-    if (a === 'operator' || a === 'instructor') { ss.set('room', $('xRoom').value); return join(a, $('xRoom').value); }
+    if (a === 'operator' || a === 'instructor') { const r = $('xRoom') ? $('xRoom').value : C.room; if (!r) return; ss.set('room', r); return join(a, r); }
     if (a === 'both') { const rc = code(), w = window.open(location.pathname + '#crew/instructor-' + rc, '', matchMedia('(pointer:coarse)').matches ? '' : `popup,width=${Math.min(1280, screen.availWidth - 80)},height=${Math.min(820, screen.availHeight - 80)}`); if (!w) { $('xBoth').textContent = 'The browser did not open a second window. Allow pop-ups for this site, or open the page in a second tab yourself and use the room code.'; return; } return join('operator', rc); }
     if (a === 'leave') return leave();
     if (!C.peer && C.role === 'instructor' && a !== 'leave') { APP.toast('No operator connected yet'); }
     if (a === 'fault') { send({ type: 'fault', unit: b.dataset.u, id: b.dataset.f }); const f = PL.U[b.dataset.u].faults.find(q => q.id === b.dataset.f); C.sent.unshift({ kind: 'fault', text: 'Fault: ' + (f ? (f.label || f.name || f.id) : b.dataset.f) }); b.textContent = 'Sent'; setTimeout(() => { if (b.isConnected) b.textContent = 'Inject'; }, 1500); status(); }
-    if (a === 'msg' || a === 'quick') { const text = a === 'quick' ? QUICK[+b.dataset.i] : $('xMsg').value.trim(); if (!text) return; const id = Math.random().toString(36).slice(2, 8); send({ type: 'msg', id, text }); C.sent.unshift({ kind: 'msg', id, text, roger: null }); if (a === 'msg') $('xMsg').value = ''; status(); }
+    if (a === 'msg' || a === 'quick') { const text = a === 'quick' ? QUICK[+b.dataset.i] : $('xMsg').value.trim(); if (!text) { $('xMsg').focus(); return; } const id = Math.random().toString(36).slice(2, 8); send({ type: 'msg', id, text }); C.sent.unshift({ kind: 'msg', id, text, roger: null }); if (a === 'msg') $('xMsg').value = ''; status(); }
     if (a === 'pause' || a === 'resume') send({ type: 'pause', v: a === 'pause' });
     if (a === 'speed') send({ type: 'speed', v: +b.dataset.v });
   });

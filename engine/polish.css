@@ -422,3 +422,7 @@ header.site{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--plant) 55%,transpa
 .zctl.lstb{display:none}.screen .zctl .zl{display:none}
 @media(max-width:700px),(max-height:520px) and (max-width:1000px){.screen.schm .zctl .zl{display:inline-flex!important;align-items:center;justify-content:center;color:#ffc79f;border-color:#6b4428}.screen.schm .zctl button{min-width:46px!important}
 .screen.lst{position:relative;padding:0!important}.screen.lst .zctl.lstb{display:flex!important;position:sticky!important;top:0!important;bottom:auto!important;left:0!important;right:0!important;flex-direction:row!important;gap:0;z-index:6;background:#0d1524;padding:8px 10px 6px!important;border-bottom:1px solid #22314e}.screen.lst .zctl.lstb button{flex:1;min-height:36px!important;border-radius:0;background:#142038;opacity:1;font-size:14px!important}.screen.lst .zctl.lstb button:first-child{border-radius:9px 0 0 9px;border-right:0}.screen.lst .zctl.lstb button:last-child{border-radius:0 9px 9px 0}.screen.lst .zctl.lstb .on{background:#d5deec;color:#0d1524}.ulist{padding:0 8px 12px}}
+
+/* footer links: whole words and a finger's height */
+footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2px}
+@media (max-width:700px){.enote a,.xlink{display:inline-block;padding:9px 0;margin:-9px 0}}
