@@ -153,7 +153,7 @@
   Schem.crv['fd-sc'] = { tag: 'XI-106', t: 'Process steam (t/h) against natural gas (t/h)', x: [0, 36, [10, 20, 30]], y: [0, 140, [0, 40, 80, 120]], txt: [[24, 25, 'Carbon forms on the catalyst', 'middle']], cur: [['cu', S => S.ctl['XIC-106'].sp, (x, S) => x * RT * S.ctl['XIC-106'].sp], ['lim o', () => 1, x => x * RT * 2.8], ['lim', () => 1, x => x * RT * 2.5]],
     now: () => [PL.get('FI-101'), PL.get('FI-105')], al: () => PL.get('FI-101') > 1.2 && PL.get('XI-106') < 2.8, leg: [['cu', 'Setpoint'], ['lim o', 'Alarm'], ['lim', 'Trip']] };
   Schem.brs['fd-zn'] = { tag: 'XI-104', t: 'Sulphur in the zinc oxide beds (% used)', max: 100, rows: [['First bed', '#c9b23c', S => S.u.fds.zno * 100, S => `${Math.min(100, S.u.fds.zno * 100).toFixed(0)} %`, 92], ['Second bed', '#c9b23c', S => Math.max(0, S.u.fds.zno - 0.9) * 100, S => `${(Math.max(0, S.u.fds.zno - 0.9) * 100).toFixed(0)} %`, 92], ['Sulphur after the beds', '#ff8a5c', () => PL.get('AI-103') / 2, () => `${PL.get('AI-103').toFixed(0)} ppb`]], foot: S => S.u.fds.zno > 0.92 ? ['The first bed lets sulphur through', 'al'] : ['The second bed is the guard', ''] };
-  PL.U.fds.main = [282, 74, 345, 250, 220]; PL.U.fds.graph = [6, 410, 340, 188];
+  PL.U.fds.main = [10, 6, 380, 330, 220]; PL.U.fds.graph = [6, 410, 340, 188];
   PL.U.fds.g = [
     ['t', 8, 20, 'Natural gas from the grid', 13], ['L', '8,54 215,54', 'g', 'FI-101'], ['v', 6, 70, 'PI-101'], ['ld', 66, 70, 66, 56], ['cv', 118, 54, 'FV-101'], ['c', 126, 120, 'FIC-101'], ['v', 6, 176, 'FI-101'], ['ld', 40, 176, 40, 56],
     ['hx', 232, 54, 'E-102'], ['t', 268, 42, 'Heated in the reformer stack', 13], ['L', '249,54 325,54 325,96', 'g', 'FI-101'], ['v', 156, 196, 'TI-102'], ['ld', 282, 212, 300, 206],

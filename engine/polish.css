@@ -217,7 +217,7 @@ body.docked{padding-bottom:var(--dock)!important}
 .dk-p header button{min-height:26px;padding:0 7px;font-size:12.5px;border:0;background:none;color:#a9c4ff;white-space:nowrap}.dk-p header button:hover{background:#ffffff14}.dk-p .sic{width:15px;height:15px}.dk-r{display:flex;align-items:center;flex:none;margin-left:auto}
 .dk-l{flex:1;min-width:0;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;font:500 12px/1 'IBM Plex Mono',ui-monospace,monospace;color:#b9c6de;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);padding-right:18px}.dk-l span{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}.dk-l i{width:9px;height:9px;border-radius:2px}.dk-l b{color:#fff;font-weight:600}.dk-l .a1 b{color:#ff8f86}.dk-l .a2 b{color:#ffc65c}
 .dk-c{flex:1;min-height:0;position:relative;overflow:auto}.dk-c>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-x pan-y}.k-trend .dk-c{overflow:hidden}
-.k-unit .dk-c{background:var(--hmi);overflow:hidden}.k-unit svg.sch{width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;display:block}
+.k-unit .dk-c{overflow:hidden}.k-unit svg.sch{width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;display:block}
 .dk-kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;padding:8px}.dk-kv button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:6px 9px;border:1px solid #26365a;background:#101a2e;border-radius:7px;text-align:left;color:inherit;font-weight:500}.dk-kv small{font-size:11.5px;color:#9db0d0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk-kv b{font:600 16px/1.25 'IBM Plex Mono',ui-monospace,monospace;white-space:nowrap}.dk-kv .a1{background:#4a1517;border-color:#e0403a}.dk-kv .a2{background:#3d2c08;border-color:#c88a12}
 .dk-c .alist{height:auto!important;max-height:none!important}.dk-c .alist table{width:100%}.dk-c .alist button{min-height:28px;padding:0 9px;font-size:12.5px}
 .dk-go{padding:8px 12px}.dk-go h6{margin:0 0 6px;font-size:14px;display:flex;gap:10px;justify-content:space-between}.dk-go h6 b{color:#ffb36b;font-variant-numeric:tabular-nums;white-space:nowrap}.dk-go ul{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:1.35}.dk-go li{padding:3px 0 3px 22px;position:relative}.dk-go li:before{content:'○';position:absolute;left:2px;color:#8aa0c8}.dk-go li.ok:before{content:'✓';color:#4fd18b;font-weight:800}.dk-go li.hold:before{content:'●';color:#4f9f74}.dk-go li.bad:before{content:'✗';color:#ff7a70;font-weight:800}.dk-go li.ok{color:#a8b8d4}
@@ -713,3 +713,11 @@ body.scnover #v-control .cgrid>.panel[data-nm]:not([data-nm=""])::before{opacity
 /* a short page: the footer reaches down to the edge of the window */
 footer{box-shadow:0 100vh 0 100vh #070d19;clip-path:inset(0 0 -100vh 0)}
 .scn .sct h5,.job h3,.mcard h3{text-wrap:balance}
+/* a tripped vessel, heater or boiler */
+.sch .tpv{display:none;pointer-events:none}.sch .etr>.tpv{display:block}.sch .tpv rect{fill:#6d0c0c;stroke:#ffb4b4;stroke-width:1.4}.sch .tpv text{font:800 14px Archivo,sans-serif;fill:#fff;stroke:none}
+.sch .etr .eqp:not(.mch){fill:#a3221f!important;stroke:#ffb4b4}.sch .etr [data-boiler],.sch .etr [data-bms]{fill:#ffb0a8;font-weight:700}
+.sch .rof.tp rect{fill:#6d0c0c!important;fill-opacity:1!important;stroke:#ffb4b4!important}.sch .rof.tp text{fill:#fff!important;font-weight:800!important}
+/* the names over a pinned chart: whole entries only, the rest stands beside the lanes */
+.dk-l{flex-wrap:wrap;height:18px;overflow:hidden;row-gap:14px;-webkit-mask-image:none;mask-image:none;padding-right:0}.dk-l span{height:18px}
+/* phone upright with a faceplate open: the brief folds away, in a guided shift the readings do, so that the open loop stays in view */
+@media(max-width:700px){body.fpopen[data-view=control] .scn.on:not(.open):not(.gd) .hint,body.fpopen[data-view=control] .scn.on.gd:not(.open):not(.ask) .bwr{display:none!important}}

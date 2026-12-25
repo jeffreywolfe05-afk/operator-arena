@@ -272,7 +272,7 @@
       const coPct = in2.CO ? o2.CO / dry(o2) * 100 : 0, co2Pct = g('AI-308') / 10000;
       const tout = g('TI-310') + X.methRise(coPct, co2Pct) * pos(S, 'XV-313');
       st('TI-311', lag(g('TI-311'), pos(S, 'XV-313') > 0.05 ? tout : g('TI-310') - 20, 25, dt));
-      if (!u.trip && g('TI-311') > 400) { u.trip = 'methanator outlet high-high'; S.vlv['XV-313'].cmd = 0; S.ctl['PIC-314'].sp = 29; PL.raise('MET.TRIP', 'Methanator trip: outlet temperature high-high, XV-313 closed, front end venting', 1, { unit: 'shf', trip: true }); }
+      if (!u.trip && g('TI-311') > 400) { u.trip = 'methanator outlet high-high'; S.vlv['XV-313'].cmd = 0; S.ctl['PIC-314'].sp = 29; PL.raise('MET.TRIP', 'Methanator R-311 tripped on high temperature', 1, { unit: 'shf', trip: true }); }
       const actM = clamp((g('TI-310') - 250) / 40, 0, 1);
       st('AI-312', lag(g('AI-312'), clamp(1.5 + (1 - actM) * (coPct + co2Pct) * 10000 * 0.5, 0, 50), 20, dt));
       // make-up gas to the loop (after methanation, CO and CO2 turned into methane; water knocked out)

@@ -59,7 +59,7 @@
     foot: () => { const n = g('FI-541') - g('FI-603') - g('FI-605') - g('FI-611'), P = g('PI-601'); if (P > 295) return ['Storage is full', 'al']; if (P < 70) return ['Storage is nearly empty', 'al']; if (Math.abs(n) < 25) return ['Storage holds its pressure', '']; const t = (n > 0 ? 295 - P : P - 70) * vol() / Math.abs(n); return [`Storage is ${n > 0 ? 'full' : 'at its low alarm'} in ${hrs(t)}`, t < 0.5 ? 'al' : '']; } };
   Schem.crv['sr-pip'] = { tag: 'FI-601', t: 'Pipeline flow (kg/h) against valve FV-601 (%)', x: [0, 100, [25, 50, 75]], y: [0, 5000, [0, 1000, 2000, 3000, 4000]], bad: [],
     cur: [['cu', S => `${Math.round(g('PI-502'))}/${Math.round(g('PI-604'))}/${Math.round(g('FI-601') / 60)}`, (x, S) => { const p = S.vlv['FV-601'].pos; return p > 3 ? g('FI-601') * x / p : 0; }], ['cu f', S => Math.round(S.ctl['FIC-601'].sp / 20), (x, S) => S.ctl['FIC-601'].sp]], now: S => [S.vlv['FV-601'].pos, g('FI-601')], al: S => g('FI-601') < S.ctl['FIC-601'].sp * 0.9 - 30, leg: [['cu', 'At this pressure'], ['cu f', 'Setpoint']] };
-  PL.U.sto.main = [440, 176, 390, 230, 220]; PL.U.sto.graph = [6, 410, 330, 188];
+  PL.U.sto.main = [36, 6, 386, 380, 220]; PL.U.sto.graph = [6, 410, 330, 188];
   PL.U.sto.g = [
     ['go', 118, 22, 'cmp', '70 bar header'], ['L', '118,36 118,74 300,74 300,24 846,24', 'g', 'FI-601'], ['cv', 200, 74, 'FV-601', 'b'], ['c', 126, 102, 'FIC-601'], ['ar', 850, 24, 'r'], ['t', 860, 29, 'Pipeline', 13], ['v', 560, 40, 'FI-601'], ['v', 700, 40, 'PI-604'],
     ['L', '340,206 340,24', 'g', 'FI-603'], ['cv', 340, 104, 'PV-602'], ['v', 360, 132, 'FI-603'], ['t', 360, 74, 'Storage gives back', 13],

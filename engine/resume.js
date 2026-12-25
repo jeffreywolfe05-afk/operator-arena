@@ -40,11 +40,11 @@
   const unhist = (S, h) => { for (const t of Object.values(S.tags)) if (h['t' + t.id]) unpack(h['t' + t.id], t.h, S.hi); for (const c of Object.values(S.ctl)) if (h['s' + c.id]) { unpack(h['s' + c.id], c.sph, S.hi); unpack(h['o' + c.id], c.oph, S.hi); } };
   function saveFree() {
     const S = PL.S; if (!window.APP || S.settling) return; try { if (APP.run || S.t < 2) { sessionStorage.removeItem(FREE); return; } if (window.CREW && CREW.role === 'instructor') return;
-      sessionStorage.setItem(FREE, JSON.stringify({ v: 1, at: Date.now(), random: !!APP.random, root: enc({ S }, [], new Map()), h: hist(S) })); } catch { try { sessionStorage.removeItem(FREE); } catch {} }
+      sessionStorage.setItem(FREE, JSON.stringify({ v: 1, at: Date.now(), random: !!APP.random, sel: APP.sel, unit: APP.unit, root: enc({ S }, [], new Map()), h: hist(S) })); } catch { try { sessionStorage.removeItem(FREE); } catch {} }
   }
   function goOn() {
     let k = null; try { k = JSON.parse(sessionStorage.getItem(FREE)); } catch {} if (!k || k.v !== 1 || Date.now() - k.at > 12 * 36e5) return;
-    try { const root = { S: PL.S }; dec(root, k.root); link(root, root); unhist(PL.S, k.h); APP.refresh(); if (k.random) APP.random = true; if (/^#(control|trends|alarms)/.test(location.hash)) { if (location.hash === '#trends') APP.renderTrends(); APP.toast('Free play goes on where you left it.', true); } } catch (e) { console.error('free play', e); PL.reset({}); APP.refresh(); }
+    try { const root = { S: PL.S }; dec(root, k.root); link(root, root); unhist(PL.S, k.h); APP.refresh(); if (k.random) APP.random = true; if (/^#(control|trends|alarms)/.test(location.hash)) { if (location.hash === '#trends') APP.renderTrends(); APP.toast('Free play goes on where you left it.', true); if (k.sel && innerWidth > 1000 && k.unit === APP.unit && APP.sel) APP.select(k.sel); } } catch (e) { console.error('free play', e); PL.reset({}); APP.refresh(); }
   }
   const watching = () => { if (window.CREW && CREW.role) return CREW.role === 'instructor'; try { return (JSON.parse(sessionStorage.getItem('arena.crew.s')) || {}).role === 'instructor'; } catch { return false; } }; // the instructor's window: the shift belongs to the operator's
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, drop = () => { try { localStorage.removeItem(KEY); } catch {} };

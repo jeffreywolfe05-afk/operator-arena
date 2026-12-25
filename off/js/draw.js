@@ -142,7 +142,7 @@
       const T = n._t ||= []; if (T.length && t < T[T.length - 1][0]) T.length = 0; if (!T.length || t - T[T.length - 1][0] > 4) { T.push([t, rpm, wob]); if (T.length > 30) T.shift(); set(q(n, 'tr'), 'd', T.map((e, k) => `${k ? 'L' : 'M'}${X(e[1])} ${Y(e[2])}`).join('')); } });
   });
   // ---- drilling: the rig on the left from the crown block to the bit, the driller's console on the right
-  PL.U.drl.main = [230, 4, 296, 340, 220];
+  PL.U.drl.main = [64, 4, 366, 340, 220, -36];
   PL.U.drl.graph = [498, 306, 494, 286];
   PL.U.drl.g = [
     ['rig', 176, 4, 260, 590],
