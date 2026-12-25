@@ -1,0 +1,7 @@
+/* Saltmarsh: colours and movement of the symbols in js/draw.js */
+.sch .tw{fill:#e8eef7;stroke:#5b6f93;stroke-width:.7}.sch .bl{fill:#f5f8fd;stroke:#5b6f93;stroke-width:.6}.sch .hub{fill:#c9d6ec;stroke:#33435f;stroke-width:.8}.sch .hl{fill:#3f6b3e}.sch .wxf{fill:none;stroke:#2c3c59;stroke-width:1.4;pointer-events:none}.sch .wfm:hover+.wxf,.sch .pvf:hover+.wxf{stroke:var(--orange)}
+.sch .wfm.on .rot{animation:wrot var(--t,3s) linear infinite}
+@keyframes wrot{to{transform:rotate(360deg)}}
+.sch .pv{fill:#1d3f7a;stroke:#d5e3f7;stroke-width:1.2}.sch .pvl{stroke:#7fa6dc;stroke-width:.7;fill:none;opacity:.8}.sch .leg2{stroke:#c9d4e8;stroke-width:2}.sch .gnd{fill:#5d7a45}.sch .cld path{fill:#e6edf5}.sch .ngt{fill:#070d18}.sch .cld,.sch .pvf circle{transition:opacity 1s}
+.sch .bm{stroke:#c9d4e8;stroke-width:1.5;fill:none}.sch .ins{stroke:#7fd1ff;stroke-width:2;fill:none}.sch .rcs{fill:none;stroke:#d5deee;stroke-width:1.5}.sch .bsd{stroke:#8594ad;stroke-width:1.4;fill:none}
+.sch .cpb path{fill:none;stroke:#4b5a76;stroke-width:2.4}.sch .cpb.on path{stroke:#ffc95c}

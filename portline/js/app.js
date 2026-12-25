@@ -346,7 +346,7 @@
       if (a === 'mode') { if (c.lock && b.dataset.m !== 'MAN') { toast(`${c.id} is held by the interlock: ${c.why}`); return; } PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
       if (a === 'sp') { const v = num('fpSp'); if (v == null) toast(`Type a number for the setpoint, from ${t.lo} to ${t.hi} ${t.eu}.`); if (v != null && !spHeld(c)) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); if (c.sp !== v) toast(`${c.id} setpoint limited to ${c.sp} ${t.eu}. Its range is ${t.lo} to ${t.hi}.`); } }
       if (a === 'op') { const v = num('fpOp'); if (v == null) toast('Type a number for the output, from 0 to 100 %.'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); if (c.lock) toast(`${c.id} is held by the interlock: ${c.why}`); else if (c.op !== v) toast(`${c.id} output limited to ${c.op} %.`); } }
-      if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && !spHeld(c)) c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (b.dataset.w === 'op') { c.op = PL.clamp(c.op + d, 0, 100); if (c.lock) toast(`${c.id} is held by the interlock: ${c.why}`); } clearTimeout(UI.opT); const w = b.dataset.w, now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', w === 'op' ? `${c.id} output ${c.op.toFixed(0)} %` : `${c.id} setpoint ${c.sp.toFixed(t.dec)}`); }, 900); }
+      if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && !spHeld(c)) c.sp = PL.clamp(nextSp(c.sp, d, t), t.lo, t.hi); if (b.dataset.w === 'op') { c.op = PL.clamp(c.op + d, 0, 100); if (c.lock) toast(`${c.id} is held by the interlock: ${c.why}`); } clearTimeout(UI.opT); const w = b.dataset.w, now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', w === 'op' ? `${c.id} output ${c.op.toFixed(0)} %` : `${c.id} setpoint ${c.sp.toFixed(t.dec)}`); }, 900); }
       if (a === 'tune') { const kp = num('fpKp'), ti = num('fpTi'); if (!(kp > 0 && ti > 0)) { toast('Kp and Ti must be numbers above 0. The tuning is unchanged.'); renderFP(true); return; } if (kp > 0) c.kp = kp; if (ti > 0) c.ti = ti; c.e1 = null; toast(`${c.id} tuning: Kp ${c.kp}, Ti ${c.ti} s`); }
     }
     if (s.k === 'pmp') {
@@ -525,13 +525,7 @@
     for (const c of ['bl', 'br', 'tl', 'tr']) { const x = c[1] === 'l' ? S0.left + 8 : S0.right - 8 - b.width, y = c[0] === 'b' ? S0.bottom - 8 - b.height : S0.top + 8; if (!on(x, y, x + b.width, y + b.height)) { if (c !== 'bl') z.dataset.at = c; return; } }
     sc.classList.add('zside');
   }
-  function zCorner(sm) { // sideways: the map and zoom buttons take the corner with the fewest readings under them
-    const sc = $('screen'), z = sc.querySelector('.zctl'), sv = sc.querySelector('svg.sch'); if (!z || !sv) return; if (!PH()) return zDesk(sc, z, sv); if (!LS()) return; delete z.dataset.at; z.classList.toggle('sm', !!sm);
-    const S0 = sc.getBoundingClientRect(), b = z.getBoundingClientRect(), T = [...sv.querySelectorAll('[data-id]')].map(e => e.getBoundingClientRect()).filter(q => q.width > 8 && q.width < S0.width * 0.5); let best = null; if (UI.run && !sm) return zCorner(true);
-    for (const c of ['bl', 'br', 'tl', 'tr']) { const x = c[1] === 'l' ? S0.left + 8 : S0.right - 8 - b.width, y = c[0] === 'b' ? S0.bottom - 8 - b.height : S0.top + 8, n = T.filter(q => q.right > x && q.left < x + b.width && q.bottom > y && q.top < y + b.height).length; if (!best || n < best.n) best = { c, n }; }
-    if (best.n && !sm) return zCorner(true); // no free corner: without the small map it is half as wide
-    if (best.c !== 'bl') z.dataset.at = best.c;
-  }
+  function zCorner() { const sc = $('screen'), z = sc.querySelector('.zctl'), sv = sc.querySelector('svg.sch'); if (z && sv && !PH()) zDesk(sc, z, sv); } // on a phone on its side they have a strip of their own at the right edge (polish.css)
   function focusTag(txt, quiet) {
     if (UI.view === 'list' && UI.unit !== 'ov') { const r = String(txt || '').split(/\s+/).map(k => $('screen').querySelector(`.ulist [data-id="${k}"]`)).find(Boolean); if (r) { if (!quiet) r.classList.add('tgt'); const sc = $('screen'), a = r.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom - 44) sc.scrollTop += a.top - b.top - b.height / 3; } return; } // quiet: bring it into view without pointing at it
     const svg = $('screen').querySelector('svg.sch'); if (!svg) return; svg.querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt'));
@@ -900,6 +894,8 @@
 
   // ---------- global alarm banner ----------
   let abSig = '';
+  // the − and + buttons move a setpoint in round steps of about a hundredth of its range: 1, 2 or 5 times a power of ten
+  const nextSp = (v, d, t) => { const r = (t.hi - t.lo) / 100, p = 10 ** Math.floor(Math.log10(r)), m = r / p, s = Math.max((m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, 10 ** -t.dec), e = s * 1e-6; return +(d > 0 ? Math.floor((v + e) / s + 1) * s : Math.ceil((v - e) / s - 1) * s).toFixed(6); };
   const spHeld = c => c.mode === 'CAS' || (c.mode === 'MAN' && c.track); // the setpoint is not the operator's to move
   function updBanner() {
     const A = Object.values(S().alarms).filter(a => a.active || !a.acked), un = A.filter(a => !a.acked).length;
