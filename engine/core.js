@@ -116,6 +116,14 @@ window.PL = (() => {
   }
   // an interlock holds a controller: the faceplate says why, and with lock it cannot leave MAN
   function hold(id, why, lock) { const c = S.ctl[id]; if (!c) return; c.why = why || null; c.lock = !!(why && lock); if (c.lock) { c.mode = 'MAN'; c.e1 = null; } }
+  // a loop whose machine stands still is held: output at rest (null: where it was), setpoint waiting. When the machine runs again the loop goes back to the mode and the output it had.
+  function needs(id, ok, why, rest = 0) {
+    const c = S.ctl[id]; if (!c) return;
+    if (!ok) { if (!c.back) c.back = { m: c.mode, op: c.op, tr: c.track }; c.track = false; c.at = null; hold(id, why, true); c.op = rest ?? c.back.op; }
+    else if (c.back) { const b = c.back; c.back = null; hold(id, null); c.mode = b.m; c.track = b.tr; c.op = b.op; c.e1 = null; }
+  }
+  const names = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]} are stopped` : `${l[0]} is stopped`;
+  function driven() { for (const c of Object.values(S.ctl)) if (c.drv) needs(c.id, c.drv.some(p => S.pmp[p] && S.pmp[p].run), names(c.drv), c.rest); } // drv: the machines that make this loop work
   function setMode(id, m) {
     const c = S.ctl[id]; if (!c) return;
     if (m === 'CAS' && !c.cas) return;
@@ -228,6 +236,7 @@ window.PL = (() => {
   function step(dt) {
     stepValves(dt);
     for (const u of UNITS) u.step(S, dt);
+    driven();
     for (const c of Object.values(S.ctl)) stepCtl(c, dt);
     stepPumps();
     stepOps(dt);
@@ -266,5 +275,5 @@ window.PL = (() => {
   function fmt(id) { const t = S.tags[id]; if (!t) return '--'; return t.v.toFixed(t.dec); }
   function clock(t) { if (t < 0) return '−' + clock(-t); t = Math.floor(t); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
 
-  return { autotune, vchar, vf, vflow, bal, balAcc, UNITS, HN, clamp, lag, tag, set, get, valve, pump, ctl, eq, field, log, raise, clearAlm, ack, ackAll, tripPump, startPump, stopPump, resetPump, setMode, hold, dispatch, jobOf, series, advance, reset, on, emit, fmt, clock, S: null };
+  return { autotune, vchar, vf, vflow, bal, balAcc, UNITS, HN, clamp, lag, tag, set, get, valve, pump, ctl, eq, field, log, raise, clearAlm, ack, ackAll, tripPump, startPump, stopPump, resetPump, setMode, hold, needs, dispatch, jobOf, series, advance, reset, on, emit, fmt, clock, S: null };
 })();

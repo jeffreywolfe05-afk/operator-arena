@@ -112,7 +112,7 @@
         sic.ohi = clamp(need / Math.max(1, u.kv), 0.2, 60); sic.op = Math.min(sic.op, sic.ohi);
         gov.cmd = sic.op; if (pic) { pic.op = gov.pos; pic.e1 = null; }
       }
-      u.wasBrk = u.brk;
+      u.wasBrk = u.brk; PL.needs('JIC-301', u.brk, 'the generator is not on the grid. The setpoint waits for the breaker');
       // ---- load rejection: the breaker opens at full load and the governor valves slam shut on oil pressure
       if (u.reject) { u.reject = 0; if (u.brk) {
         const big = u.mw > 0.4 * MW0; u.brk = false; PL.raise('TG.BRK', 'Generator breaker open: the grid rejected the load', 1, { unit: 'tg' }); PL.log('sys', `The grid rejected ${u.mw.toFixed(0)} MW. Governor valves close in a quarter of a second.`);

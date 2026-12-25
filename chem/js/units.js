@@ -256,7 +256,7 @@
       P('P-215', { desc: 'Ethyl chloride dosing pump', rated: 4, run: true });
       C('PIC-205', { desc: 'Steam drum pressure (coolant temperature)', pv: 'PI-205', out: 'PV-205', sp: D.Pd, hi: 45, kp: 3, ti: 200, dir: -1, op: 65, from: 'TIC-201', cas: () => 15 + S.ctl['TIC-201'].op * 0.3 });
       C('TIC-201', { desc: 'Catalyst temperature (master of PIC-205 in CAS)', pv: 'TI-201', out: '', sp: D.T, lo: 150, hi: 350, kp: 1.2, ti: 300, op: 50, mode: 'MAN' });
-      C('LIC-206', { desc: 'Steam drum level', pv: 'LI-206', out: 'LV-206', sp: 50, kp: 2.5, ti: 120, op: 58 });
+      C('LIC-206', { drv: ['P-207A', 'P-207B'], desc: 'Steam drum level', pv: 'LI-206', out: 'LV-206', sp: 50, kp: 2.5, ti: 120, op: 58 });
       C('AIC-215', { desc: 'Ethyl chloride moderator', pv: 'AI-215', out: 'FV-215', sp: o.ecl ?? 2.0, hi: 6, kp: 0.8, ti: 150, op: 50 * (o.ecl ?? 2.0) / 2 });
       S.vlv['FV-215'].pos = S.vlv['FV-215'].cmd = S.ctl['AIC-215'].op;
       F('rx-bfw', { at: 'P-207', label: 'Check boiler feed water pumps P-207A/B', dur: 90, act: S => { const p = S.pmp['P-207A']; if (p.fault) { p.fault = false; return 'P-207A tripped on motor overload: the thrust bearing is hot. Electricians found a failed contactor and replaced it; the pump can be reset and restarted. Leave B running for now.'; } return 'Both BFW pumps sound normal, balance line pressure OK.'; } });
@@ -405,11 +405,11 @@
       P('K-301', { drv: 'Steam turbine', desc: 'Recycle compressor (steam turbine drive)', rated: 600, run: true, kind: 'comp' });
       P('P-312A', { desc: 'Lean carbonate pump A', rated: 220, run: true, partner: 'P-312B' });
       P('P-312B', { desc: 'Lean carbonate pump B', rated: 220, partner: 'P-312A', auto: o.p312Auto ?? true });
-      C('FIC-301', { desc: 'Cycle gas flow (K-301 speed)', pv: 'FI-301', out: 'SV-301', sp: 1025, hi: 1400, kp: 0.3, ti: 8, op: 90.5 });
+      C('FIC-301', { drv: ['K-301'], desc: 'Cycle gas flow (K-301 speed)', pv: 'FI-301', out: 'SV-301', sp: 1025, hi: 1400, kp: 0.3, ti: 8, op: 90.5 });
       C('UIC-302', { desc: 'K-301 anti-surge (surge margin)', pv: 'XI-302', out: 'FV-302', sp: 12, lo: -20, hi: 80, kp: 2, ti: 6, op: 0 });
       C('FIC-305', { desc: 'Purge flow', pv: 'FI-305', out: 'FV-305', sp: 1.49, hi: 5, kp: 0.6, ti: 10, op: 50 });
-      C('FIC-310', { desc: 'Gas through the CO₂ absorber', pv: 'FI-310', out: 'FV-310', sp: 389, hi: 800, kp: 0.4, ti: 8, op: 48.6 });
-      C('FIC-312', { desc: 'Lean carbonate circulation', pv: 'FI-312', out: 'FV-312', sp: 1100, hi: 1800, kp: 0.4, ti: 8, op: 68.75 });
+      C('FIC-310', { drv: ['K-301'], desc: 'Gas through the CO₂ absorber', pv: 'FI-310', out: 'FV-310', sp: 389, hi: 800, kp: 0.4, ti: 8, op: 48.6 });
+      C('FIC-312', { drv: ['P-312A', 'P-312B'], desc: 'Lean carbonate circulation', pv: 'FI-312', out: 'FV-312', sp: 1100, hi: 1800, kp: 0.4, ti: 8, op: 68.75 });
       C('FIC-313', { desc: 'Regenerator steam', pv: 'FI-313', out: 'FV-313', sp: 20, hi: 45, kp: 0.5, ti: 10, op: 50 });
       C('LIC-317', { desc: 'Carbonate absorber level', pv: 'LI-317', out: 'LV-317', sp: 50, kp: 2, ti: 90, dir: -1, op: 61 });
       S.pmp['K-301'].permit = () => !S.u.mix.trip ? 'Start permissive: oxygen must be isolated (reactor tripped) before the recycle compressor is started.' : g('PI-120') < 12 ? 'Start permissive: loop pressure must be above 12 barg.' : null;
@@ -546,7 +546,7 @@
       V('FV-414', { desc: 'C-403 reboiler steam valve', pos: 48 });
       P('P-401A', { desc: 'Lean water pump A', rated: 260, run: true, partner: 'P-401B' });
       P('P-401B', { desc: 'Lean water pump B', rated: 260, partner: 'P-401A', auto: o.p401Auto ?? true });
-      C('FIC-401', { desc: 'Lean water to the absorber', pv: 'FI-401', out: 'FV-401', sp: 1400, hi: 2000, kp: 0.4, ti: 8, op: 77.8 });
+      C('FIC-401', { drv: ['P-401A', 'P-401B'], desc: 'Lean water to the absorber', pv: 'FI-401', out: 'FV-401', sp: 1400, hi: 2000, kp: 0.4, ti: 8, op: 77.8 });
       C('TIC-402', { desc: 'Lean water temperature', pv: 'TI-402', out: 'TV-402', sp: 32, hi: 70, kp: 3, ti: 60, dir: -1, op: 67.6 });
       C('FIC-404', { desc: 'Stripping steam', pv: 'FI-404', out: 'FV-404', sp: 60, hi: 120, kp: 0.5, ti: 10, op: 50 });
       C('LIC-407', { desc: 'EO absorber bottoms level', pv: 'LI-407', out: 'LV-407', sp: 50, kp: 2, ti: 90, dir: -1, op: 70 });
@@ -672,7 +672,7 @@
       V('PV-506', { desc: 'Glycol reactor back-pressure valve', pos: 50 });
       P('P-502A', { desc: 'Recycle water pump A', rated: 180, run: true, partner: 'P-502B' });
       P('P-502B', { desc: 'Recycle water pump B', rated: 180, partner: 'P-502A', auto: o.p502Auto ?? true });
-      C('FFIC-502', { desc: 'Water to EO ratio', pv: 'XI-503', out: 'FV-502', sp: Rw, hi: 40, kp: 0.6, ti: 12, op: 58.4 });
+      C('FFIC-502', { drv: ['P-502A', 'P-502B'], desc: 'Water to EO ratio', pv: 'XI-503', out: 'FV-502', sp: Rw, hi: 40, kp: 0.6, ti: 12, op: 58.4 });
       C('TIC-504', { desc: 'Reactor inlet temperature', pv: 'TI-504', out: 'FV-504', sp: 130, hi: 250, kp: 1.5, ti: 60, op: 52.7 });
       C('PIC-506', { desc: 'Reactor pressure', pv: 'PI-506', out: 'PV-506', sp: 18, hi: 40, kp: 1.2, ti: 20, dir: -1, op: 50 });
       F('gly-p502', { at: 'P-502', label: 'Check recycle water pumps P-502A/B', dur: 90, act: S => { const p = S.pmp['P-502A']; if (p.fault) { p.fault = false; return 'P-502A tripped on low suction pressure: its strainer is blocked with scale. Cleaned the strainer; the pump can be reset and restarted.'; } return 'Recycle water pumps normal, strainer dP low.'; } });

@@ -37,7 +37,7 @@
       P('P-120A', { desc: 'Crude transfer pump A', rated: 95, run: true, partner: 'P-120B' });
       P('P-120B', { desc: 'Crude transfer pump B', rated: 95, partner: 'P-120A', auto: true });
       C('FIC-101', { desc: 'Unloading flow', pv: 'FI-101', out: 'FV-101', sp: 1800, hi: 3000, kp: 0.25, ti: 12, mode: 'MAN', op: 0, track: false });
-      C('FIC-120', { desc: 'Crude transfer flow', pv: 'FI-120', out: 'FV-120', sp: 300, hi: 600, kp: 0.4, ti: 8, op: o.cduCold ? 0 : 66, mode: o.cduCold ? 'MAN' : 'AUTO', track: false });
+      C('FIC-120', { drv: ['P-120A', 'P-120B'], desc: 'Crude transfer flow', pv: 'FI-120', out: 'FV-120', sp: 300, hi: 600, kp: 0.4, ti: 8, op: o.cduCold ? 0 : 66, mode: o.cduCold ? 'MAN' : 'AUTO', track: false });
       [1, 2, 3].forEach(i => F('tt-dip' + i, { at: 'T-10' + i, label: `Hand-dip tank T-10${i}`, dur: 90, act: S => `T-10${i} hand dip reads ${S.u.tt.L[i - 1].toFixed(1)} %. Transmitter shows ${g('LI-11' + i).toFixed(1)} %.` }));
       F('tt-arm', { at: 'JETTY', label: 'Inspect the loading arm', dur: 60, act: S => `Loading arm checked. Swivels dry, no drips. Local gauge ${g('PI-101').toFixed(1)} bar.` });
       F('tt-lt', { at: 'T-102', label: 'Inspect and reset level transmitters', dur: 180, act: S => { const f = ['LI-111', 'LI-112', 'LI-113'].filter(i => S.tags[i].frozen); f.forEach(i => S.tags[i].frozen = false); return f.length ? `Found ${f.join(', ')} frozen: the radar head was iced over. Cleaned and reset, reading live again.` : 'All three radar transmitters look healthy.'; } });
@@ -145,9 +145,9 @@
       V('FV-206', { desc: 'Naphtha draw valve', pos: 45 });
       V('FV-207', { desc: 'Column pressure valve', pos: 52 });
       V('FV-208', { desc: 'Residue valve', pos: 48 });
-      C('FIC-201', { desc: 'Furnace coil flow', pv: 'FI-201', out: 'FV-201', sp: 300, hi: 600, kp: 0.4, ti: 8, op: cold ? 0 : 60, mode: cold ? 'MAN' : 'AUTO', track: false });
+      C('FIC-201', { drv: ['P-201A', 'P-201B'], desc: 'Furnace coil flow', pv: 'FI-201', out: 'FV-201', sp: 300, hi: 600, kp: 0.4, ti: 8, op: cold ? 0 : 60, mode: cold ? 'MAN' : 'AUTO', track: false });
       C('TIC-201', { desc: 'Coil outlet temperature', pv: 'TI-201', out: 'FV-202', sp: 355, hi: 450, kp: 1.2, ti: 90, op: cold ? 0 : 60, mode: cold ? 'MAN' : 'AUTO' });
-      C('FIC-204', { desc: 'Reflux flow (set by TIC-204 in CAS)', pv: 'FI-204', out: 'FV-204', sp: 90, hi: 200, kp: 0.4, ti: 8, op: 50, mode: 'CAS', from: 'TIC-204', cas: () => S.ctl['TIC-204'].op * 1.8 });
+      C('FIC-204', { drv: ['P-203'], desc: 'Reflux flow (set by TIC-204 in CAS)', pv: 'FI-204', out: 'FV-204', sp: 90, hi: 200, kp: 0.4, ti: 8, op: 50, mode: 'CAS', from: 'TIC-204', cas: () => S.ctl['TIC-204'].op * 1.8 });
       C('TIC-204', { desc: 'Column top temperature (master of FIC-204)', pv: 'TI-204', sp: 135, hi: 250, kp: 1.2, ti: 80, dir: -1, op: 50, mode: cold ? 'MAN' : 'AUTO' });
       C('LIC-206', { desc: 'Overhead drum level', pv: 'LI-206', out: 'FV-206', sp: 50, kp: 2, ti: 120, dir: -1, op: 45 });
       C('PIC-207', { desc: 'Column pressure', pv: 'PI-207', out: 'FV-207', sp: 1, hi: 4, kp: 2, ti: 30, dir: -1, op: 52 });
@@ -294,7 +294,7 @@
       V('FV-303', { desc: 'Reboiler steam valve', pos: 48 });
       V('PV-306', { desc: 'Acid gas pressure valve', pos: 22 });
       V('FV-307', { desc: 'Bottoms valve', pos: 50 });
-      C('FIC-302', { desc: 'Stripper feed', pv: 'FI-302', out: 'FV-302', sp: 15, hi: 30, kp: 0.5, ti: 8, op: 50 });
+      C('FIC-302', { drv: ['P-301A', 'P-301B'], desc: 'Stripper feed', pv: 'FI-302', out: 'FV-302', sp: 15, hi: 30, kp: 0.5, ti: 8, op: 50 });
       C('FIC-303', { desc: 'Reboiler steam', pv: 'FI-303', out: 'FV-303', sp: 2.4, hi: 5, kp: 0.5, ti: 8, op: 48 });
       C('PIC-306', { desc: 'Acid gas pressure', pv: 'PI-306', out: 'PV-306', sp: 0.9, hi: 3, kp: 2, ti: 20, dir: -1, op: 22 });
       C('LIC-307', { desc: 'Stripper bottoms level', pv: 'LI-307', out: 'FV-307', sp: 50, kp: 3, ti: 60, dir: -1, op: 50 });
@@ -376,7 +376,7 @@
       V('FV-410', { desc: 'Rich amine valve', pos: 44 });
       V('FV-411', { desc: 'Regenerator steam valve', pos: 50 });
       C('FIC-402', { desc: 'Anti-surge flow', pv: 'FI-402', out: 'FV-402', sp: 14.5, hi: 30, kp: 1.2, ti: 4, op: 0 });
-      C('FIC-407', { desc: 'Lean amine flow', pv: 'FI-407', out: 'FV-407', sp: 40, hi: 80, kp: 0.5, ti: 8, op: 50 });
+      C('FIC-407', { drv: ['P-407A', 'P-407B'], rest: null, desc: 'Lean amine flow', pv: 'FI-407', out: 'FV-407', sp: 40, hi: 80, kp: 0.5, ti: 8, op: 50 });
       C('LIC-410', { desc: 'Absorber bottoms level', pv: 'LI-410', out: 'FV-410', sp: 50, kp: 2, ti: 60, dir: -1, op: 44 });
       V('TV-414', { desc: 'Lean amine cooler bypass valve', pos: 35 });
       C('TDIC-414', { desc: 'Lean amine kept above gas temperature', pv: 'TDI-414', out: 'TV-414', sp: 5.5, lo: -10, hi: 30, kp: 0.8, ti: 60, op: 35 });
@@ -610,7 +610,7 @@
       P('P-607', { desc: 'Sludge return pump', rated: 20, run: true });
       V('FV-604', { desc: 'Acid dosing pump', pos: 5, stroke: 3 });
       C('AIC-604', { desc: 'Effluent pH', pv: 'AI-604', out: 'FV-604', sp: 7.5, lo: 0, hi: 14, kp: 0.8, ti: 90, dir: -1, op: 5 });
-      C('AIC-606', { desc: 'Dissolved oxygen', pv: 'AI-606', sp: 2, hi: 8, kp: 4, ti: 90, op: 55, outFn: op => { S.u.wwt.bl = op / 100; } });
+      C('AIC-606', { drv: ['B-606'], desc: 'Dissolved oxygen', pv: 'AI-606', sp: 2, hi: 8, kp: 4, ti: 90, op: 55, outFn: op => { S.u.wwt.bl = op / 100; } });
       F('wwt-skim', { at: 'API', label: 'Hand-skim the separator', dur: 300, act: S => { st('LI-602', Math.max(0, g('LI-602') - 15)); return 'Rolled the slotted skimmer pipe down and drained 15 cm of oil to the slop tank.'; } });
       F('wwt-divert', { at: 'API', label: 'Divert inflow to the emergency basin', dur: 90, act: S => { S.u.wwt.divert = 1800; return 'Inlet gate turned to the emergency basin. We have about 30 minutes of holding capacity.'; } });
       F('wwt-sample', { at: 'CLR', label: 'Take an effluent sample', dur: 200, act: S => `Effluent grab sample: pH ${g('AI-604').toFixed(2)}, oil ${g('AI-605').toFixed(0)} ppm, TSS ${g('AI-608').toFixed(0)} mg/L.` });
@@ -699,7 +699,7 @@
       V('XV-704', { desc: 'Ejector motive steam valve', kind: 'xv', stroke: 15, pos: 100 });
       V('FV-707', { desc: 'Clay dosing screw', pos: 40 });
       V('FV-711', { desc: 'Residue valve', pos: 20 });
-      C('FIC-702', { desc: 'Vacuum unit feed', pv: 'FI-702', out: 'FV-702', sp: 8, hi: 15, kp: 0.5, ti: 8, op: 53 });
+      C('FIC-702', { drv: ['P-702A', 'P-702B'], desc: 'Vacuum unit feed', pv: 'FI-702', out: 'FV-702', sp: 8, hi: 15, kp: 0.5, ti: 8, op: 53 });
       C('TIC-703', { desc: 'Heater outlet temperature', pv: 'TI-703', out: 'FV-703', sp: 320, hi: 450, kp: 1.2, ti: 100, op: 78 });
       C('PIC-704', { desc: 'Column vacuum', pv: 'PI-704', out: 'FV-704', sp: 20, hi: 200, kp: 0.6, ti: 30, op: 22 });
       C('FIC-707', { desc: 'Bleaching clay dosing', pv: 'FI-707', out: 'FV-707', sp: 80, hi: 200, kp: 0.5, ti: 8, op: 40 });

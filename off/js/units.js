@@ -49,7 +49,7 @@
       const shut = w.shut;
       const pwr = S.u.utl ? !S.u.utl.tdShed : true;
       // top drive: speed follows the command, stops if power is shed or the pipe rams are closed on a rotating string
-      const rpmT = pwr ? 220 * pos(S, 'SV-101') : 0;
+      const rpmT = pwr ? 220 * pos(S, 'SV-101') : 0; PL.needs('SIC-101', pwr, 'the generators dropped the top drive to save the platform');
       st('SI-101', lag(g('SI-101'), rpmT, 2, dt));
       if (shut && g('SI-101') > 10) PL.raise('BOP.ROT', 'Rotating with the BOP closed: element damage', 1, { unit: 'wct', crit: true }); else PL.clearAlm('BOP.ROT');
       // weight on bit: the brake lets the string down; off bottom when the brake is shut or the well is shut in
@@ -130,7 +130,7 @@
     step(S, dt) {
       const u = S.u.mud, w = S.u.wct;
       const shed = S.u.utl ? S.u.utl.tdShed : false;
-      const n = shed ? 0 : nrun(S, 'MP-201A', 'MP-201B', 'MP-201C');
+      const n = shed ? 0 : nrun(S, 'MP-201A', 'MP-201B', 'MP-201C'); PL.needs('FIC-201', n > 0, shed ? 'the generators dropped the mud pumps to save the platform' : 'all three mud pumps are stopped');
       ['MP-201A', 'MP-201B', 'MP-201C'].forEach(id => { S.pmp[id].load = S.pmp[id].run ? pos(S, 'SV-201') : 0; });
       u.q = lag(u.q, 1900 * n * pos(S, 'SV-201'), 2, dt); st('FI-201', u.q);
       // mud weight: barite raises it; the well side follows in wct (displacement)
@@ -453,7 +453,7 @@
       V('PDV-606', { desc: 'Hydrocyclone reject valve', pos: 50 });
       P('P-601A', { desc: 'Oil export pump A', rated: 300, run: true, partner: 'P-601B' });
       P('P-601B', { desc: 'Oil export pump B', rated: 300, partner: 'P-601A', auto: true });
-      C('LIC-601', { desc: 'Surge drum level (export flow)', pv: 'LI-601', out: 'FV-602', sp: 50, kp: 2, ti: 90, dir: -1, op: 55 });
+      C('LIC-601', { drv: ['P-601A', 'P-601B'], desc: 'Surge drum level (export flow)', pv: 'LI-601', out: 'FV-602', sp: 50, kp: 2, ti: 90, dir: -1, op: 55 });
       C('PDIC-606', { desc: 'Hydrocyclone reject ratio', pv: 'XI-606', out: 'PDV-606', sp: 2, hi: 5, kp: 10, ti: 15, op: 50 });
       F('exp-flush', { at: 'HC', label: 'Back-flush the hydrocyclone reject orifices', dur: 300, act: S => { const was = S.u.exp.hc > 0; S.u.exp.hc = 0; return was ? 'Reject orifices were half blocked with scale and sand. Flushed clear.' : 'Orifices clean.'; } });
       F('exp-sample', { at: 'HC', label: 'Take an oil-in-water lab sample', dur: 240, act: S => `Lab (infrared): ${g('AI-604').toFixed(1)} mg/L oil in water. ${g('AI-604') > 30 ? 'Over the 30 mg/L limit: this must be reported.' : 'Within the 30 mg/L limit.'}` });

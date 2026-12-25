@@ -105,6 +105,7 @@
       const ren = g('JI-101') + g('JI-102'); st('JI-103', ren);
       // ---- battery inverter: +/- 50 MW, tapers near empty and full
       const soc = g('XI-105');
+      PL.needs('JIC-104', u.bess, 'the battery inverter is tripped. JIC-101 works to its setpoint with the electrolysers now', 50);
       let pb = u.bess ? (pos(S, 'BV-104') - 0.5) * 100 : 0;
       if (pb > 0) pb *= clamp((soc - 3) / 5, 0, 1); else pb *= clamp((97 - soc) / 5, 0, 1);
       pb = clamp(pb, -50, 50);
@@ -235,7 +236,7 @@
       C('JIC-201', { desc: 'PEM DC power (rectifier current)', pv: 'JI-203', out: 'IV-201', sp: 108, hi: 145, kp: 0.6, ti: 3, op: 80, mode: o.pemMode ?? 'CAS', from: 'JIC-101', cas: () => S.u.split ? S.u.split.pem : g('JI-203') });
       C('TIC-205', { desc: 'Stack outlet temperature (cooling water)', pv: 'TI-205', out: 'TV-205', sp: o.pemT ?? 60, hi: 100, kp: 3, ti: 150, dir: -1, op: 45 });
       C('PIC-209', { desc: 'Cathode hydrogen pressure', pv: 'PI-209', out: 'PV-209', sp: 30, hi: 40, kp: 2, ti: 15, dir: -1, op: 45 });
-      C('LIC-210', { desc: 'Oxygen separator level (make-up)', pv: 'LI-210', out: 'LV-210', sp: 55, kp: 2, ti: 200, op: 60 });
+      C('LIC-210', { drv: ['P-702A', 'P-702B'], desc: 'Oxygen separator level (make-up)', pv: 'LI-210', out: 'LV-210', sp: 55, kp: 2, ti: 200, op: 60 });
       F('pem-cvm', { at: 'S-PEM', label: 'Read the cell voltage monitors on every stack', dur: 150, act: S => { const u = S.u.pem; return u.pin > 0.05 && !u.iso ? `CVM printout: stack S-207 has a group of cells reading ${Math.round(40 + 4 * u.pin)} mV low and its end plate is warmer than its neighbours. That is a membrane pinhole: hydrogen burning through to the anode. Isolate S-207.` : `CVM printout: all ${u.nS} stacks within ±${g('XI-213').toFixed(0)} mV, no hot cells.`; } });
       F('pem-polish', { at: 'D-210', label: 'Change the anode-loop polisher resin', dur: 420, act: S => { const u = S.u.pem; const was = u.polish < 0.8; u.polish = 1; return was ? 'Polisher resin was exhausted: brown and swollen. New mixed-bed resin loaded. Loop conductivity will fall over the next few minutes.' : 'Changed the polisher resin. The old bed still had some capacity.'; } });
       F('pem-p208', { at: 'P-208', label: 'Check circulation pumps P-208A/B', dur: 90, act: S => S.pmp['P-208A'].fault ? (S.pmp['P-208A'].fault = false, 'P-208A tripped on motor winding temperature. Cleaned the clogged cooling fins and meggered the motor: OK to reset and restart.') : 'Both circulation pumps sound normal, seals dry.' });
@@ -403,7 +404,7 @@
       P('P-309B', { desc: 'Lye circulation pump B', rated: 220, partner: 'P-309A', auto: true });
       C('JIC-301', { desc: 'Alkaline DC power (rectifier current)', pv: 'JI-303', out: 'IV-301', sp: 72, hi: 90, kp: 0.4, ti: 6, op: 78, mode: o.aweMode ?? 'CAS', from: 'JIC-101', cas: () => S.u.split ? S.u.split.awe : g('JI-303') });
       C('TIC-305', { desc: 'Lye outlet temperature (lye cooler)', pv: 'TI-305', out: 'TV-306', sp: 85, hi: 110, kp: 2.5, ti: 200, dir: -1, op: 30 });
-      C('FIC-309', { desc: 'Lye circulation flow', pv: 'FI-309', out: 'FV-309', sp: 1200, hi: 2000, kp: 0.4, ti: 6, op: 80 });
+      C('FIC-309', { drv: ['P-309A', 'P-309B'], desc: 'Lye circulation flow', pv: 'FI-309', out: 'FV-309', sp: 1200, hi: 2000, kp: 0.4, ti: 6, op: 80 });
       C('PIC-313', { desc: 'Hydrogen separator pressure', pv: 'PI-313', out: 'PV-313', sp: 30, hi: 40, kp: 2, ti: 15, dir: -1, op: 45 });
       C('LDIC-312', { desc: 'Separator level balance (sets O₂ − H₂ pressure)', pv: 'LDI-312', sp: 0, lo: -50, hi: 50, kp: 1.2, ti: 120, dir: 1, op: 50 });
       C('PDIC-314', { desc: 'O₂ − H₂ separator pressure difference', pv: 'PDI-314', out: 'PV-314', sp: 0, lo: -300, hi: 300, kp: 0.8, ti: 12, dir: -1, op: 50, mode: 'CAS', from: 'LDIC-312', cas: () => (S.ctl['LDIC-312'].op - 50) * 3 });
@@ -962,7 +963,7 @@
       C('LIC-705', { desc: 'Demin tank level (RO/EDI production)', pv: 'LI-705', out: 'FV-701', sp: 62, kp: 3, ti: 300, op: 55 });
       C('TIC-708', { desc: 'Cooling water supply temperature (tower fans)', pv: 'TI-708', out: 'SV-708', sp: 24, hi: 50, kp: 4, ti: 120, dir: -1, op: 70 });
       C('FIC-717', { desc: 'Nitrogen purge flow', pv: 'FI-717', out: 'FV-717', sp: 0, hi: 500, kp: 0.3, ti: 5, op: 0, mode: 'MAN' });
-      C('FIC-720', { desc: 'Oxygen sales flow', pv: 'FI-720', out: 'FV-720', sp: o.o2Sp ?? 15000, hi: 30000, kp: 0.3, ti: 8, op: 55 });
+      C('FIC-720', { drv: ['K-720'], desc: 'Oxygen sales flow', pv: 'FI-720', out: 'FV-720', sp: o.o2Sp ?? 15000, hi: 30000, kp: 0.3, ti: 8, op: 55 });
       F('utl-edi', { at: 'RO-701', label: 'Reset the EDI stacks and the diversion valve', dur: 300, act: S => { const u = S.u.utl; u.divFail = false; if (!u.edi) { u.edi = true; PL.clearAlm('EDI.TRIP'); return 'EDI rectifier had tripped on a low-flow interlock while the RO was cleaning. Flushed the concentrate loop and reset the power supply: product conductivity coming back to 0.06 µS/cm.'; } return 'EDI stacks all running, current and voltage normal.'; } });
       F('utl-ro', { at: 'RO-701', label: 'Clean the RO membranes (CIP)', dur: 540, act: S => { const u = S.u.utl; const was = u.ro > 0.3; u.ro = 0.05; u.roRate = 0; return was ? 'Clean-in-place done: acid then caustic wash. Feed pressure and permeate conductivity are back near new.' : 'CIP done; the membranes were only lightly fouled.'; } });
       F('utl-p710', { at: 'P-710', label: 'Check cooling water pumps P-710A/B', dur: 120, act: S => S.pmp['P-710A'].fault ? (S.pmp['P-710A'].fault = false, 'P-710A tripped on a motor earth fault: the terminal box had flooded in the rain. Dried and re-sealed it, insulation test OK: reset and restart.') : 'Both cooling water pumps sound fine.' });

@@ -115,8 +115,8 @@
       P('K-206', { desc: 'Induced draught fan', rated: 260, run: true, kind: 'comp' });
       P('K-208', { desc: 'Process air compressor', rated: 600, run: true, kind: 'comp' });
       C('TIC-201', { desc: 'Primary outlet temperature (fuel)', pv: 'TI-201', out: 'FV-204', sp: 800, lo: 300, hi: 900, kp: 1.1, ti: 140, td: 10, op: 86 });
-      C('PIC-205', { desc: 'Radiant box draught (ID fan)', pv: 'PI-205', out: 'SV-210', sp: -5, lo: -30, hi: 10, kp: 2, ti: 15, dir: -1, op: 92 });
-      C('FIC-207', { desc: 'Process air flow', pv: 'FI-207', out: 'FV-207', sp: o.air ?? 68, hi: 100, kp: 0.5, ti: 10, op: 88 });
+      C('PIC-205', { drv: ['K-206'], desc: 'Radiant box draught (ID fan)', pv: 'PI-205', out: 'SV-210', sp: -5, lo: -30, hi: 10, kp: 2, ti: 15, dir: -1, op: 92 });
+      C('FIC-207', { drv: ['K-208'], desc: 'Process air flow', pv: 'FI-207', out: 'FV-207', sp: o.air ?? 68, hi: 100, kp: 0.5, ti: 10, op: 88 });
       F('ref-walk', { at: 'H-201', label: 'Walk the reformer peepholes and check tube colour', dur: 300, act: S => { const u = S.u.ref; return u.hot > 0.3 ? `Hot bands on row 4: tubes glowing pinkish-orange in the lower third. Pyrometer says ${g('TI-202').toFixed(0)} °C. That is carbon or poisoned catalyst. Raise steam-to-carbon and ease the firing.` : `Tubes an even cherry red, no hot spots. Burners stable, flames not touching tubes.`; } });
       F('ref-fan', { at: 'K-206', label: 'Check the ID fan K-206', dur: 150, act: S => { const p = S.pmp['K-206']; if (p.fault) { p.fault = false; return 'ID fan tripped on high bearing vibration: a coupling bolt worked loose. Tightened and checked alignment. Fan can be reset and restarted.'; } return 'ID fan running smoothly, vibration normal.'; } });
       reg(S, REF);
@@ -235,7 +235,7 @@
       P('P-307B', { desc: 'Lean solvent pump B', rated: 420, partner: 'P-307A', auto: o.p307auto ?? true });
       C('TIC-301', { desc: 'HTS inlet temperature', pv: 'TI-301', out: 'TV-301', sp: 370, hi: 500, kp: 1.2, ti: 60, op: 40 });
       C('TIC-304', { desc: 'LTS inlet temperature', pv: 'TI-304', out: 'TV-304', sp: 210, hi: 300, kp: 1.2, ti: 60, op: 45 });
-      C('FIC-306', { desc: 'Lean solvent flow', pv: 'FI-306', out: 'FV-306', sp: 1700, hi: 2500, kp: 0.4, ti: 8, op: 62 });
+      C('FIC-306', { drv: ['P-307A', 'P-307B'], desc: 'Lean solvent flow', pv: 'FI-306', out: 'FV-306', sp: 1700, hi: 2500, kp: 0.4, ti: 8, op: 62 });
       C('TIC-309', { desc: 'Regenerator temperature (reboiler steam)', pv: 'TI-309', out: 'TV-309', sp: 118, hi: 140, kp: 2, ti: 90, op: 55 });
       C('TIC-310', { desc: 'Methanator inlet temperature', pv: 'TI-310', out: 'TV-310', sp: 300, hi: 400, kp: 1, ti: 60, op: 50 });
       C('PIC-314', { desc: 'Front-end pressure (vent to flare)', pv: 'PI-315', out: 'PV-314', sp: 30.5, lo: 0, hi: 40, kp: 3, ti: 10, dir: -1, op: 0 });
@@ -339,7 +339,7 @@
       V('FV-406', { desc: 'Anti-surge recycle valve', pos: 0, stroke: 3 });
       P('K-401', { drv: 'Steam turbine', meter: 'SI-401', desc: 'Synthesis gas compressor and turbine', rated: 0, run: true, kind: 'comp' });
       P('P-409B', { desc: 'Auxiliary lube oil pump', rated: 30, auto: true, kind: 'pump' });
-      C('PIC-403', { desc: 'Suction pressure (turbine speed)', pv: 'PI-403', out: 'SV-401', sp: 28.5, hi: 40, kp: 2.2, ti: 25, dir: -1, op: 64 });
+      C('PIC-403', { drv: ['K-401'], desc: 'Suction pressure (turbine speed)', pv: 'PI-403', out: 'SV-401', sp: 28.5, hi: 40, kp: 2.2, ti: 25, dir: -1, op: 64 });
       C('FIC-406', { desc: 'Anti-surge (surge margin)', pv: 'XI-405', out: 'FV-406', sp: 10, hi: 60, kp: 3, ti: 6, dir: 1, op: 0 });
       C('AIC-407', { desc: 'H₂/N₂ ratio (trims process air)', pv: 'AI-407', sp: 3.0, lo: 1, hi: 5, kp: 0.5, ti: 300, dir: -1, op: 50, mode: o.hnMan ? 'MAN' : 'AUTO' });
       S.pmp['K-401'].permit = () => g('PI-409') < 1.8 ? 'Start permissive: lube oil header must be above 1.8 bar, start P-409B.' : g('PI-701') < 100 ? 'Start permissive: HP steam must be above 100 barg.' : null;
@@ -361,8 +361,8 @@
       if (run && g('PI-409') < 1.2) PL.tripPump('K-401', 'lube oil pressure low-low');
       // speed follows the governor and the steam
       const steamOk = clamp((g('PI-701') - 80) / 40, 0, 1.1);
-      const spd = run ? 6000 + 6200 * pos(S, 'SV-401') * steamOk : Math.max(0, g('SI-401') - 300 * dt);
-      { const up = lag(g('SI-401'), spd, 6, dt); st('SI-401', run && g('SI-401') < 8500 ? Math.min(up, g('SI-401') + 110 * dt) : up); } // slow roll and run-up take over a minute
+      const spd = run ? 6000 + 6200 * pos(S, 'SV-401') * steamOk : 0;
+      { const up = run ? lag(g('SI-401'), spd, 6, dt) : Math.max(0, lag(g('SI-401'), 0, 45, dt) - 4 * dt); /* a trip: the train runs down in about three minutes */ st('SI-401', run && g('SI-401') < 8500 ? Math.min(up, g('SI-401') + 110 * dt) : up); } // slow roll and run-up take over a minute
       S.tags['XI-405'].mute = !run || g('SI-401') < 8000; S.tags['SI-401'].mute = !run; PL.hold('FIC-406', run ? null : 'K-401 is stopped, the recycle valve is held open for the next start');
       if (run && g('SI-401') > 11600) PL.tripPump('K-401', 'overspeed');
       const s = g('SI-401') / 10400;
@@ -440,7 +440,7 @@
       C('TIC-515', { desc: 'Bed 2 inlet (quench)', pv: 'TI-516', out: 'TV-515', sp: 420, hi: 600, kp: 0.8, ti: 90, dir: -1, op: 30 });
       T('TI-516', { desc: 'Bed 2 inlet', eu: '°C', hi: 600, v: 420 });
       C('FIC-508', { desc: 'Purge gas flow', pv: 'FI-508', out: 'FV-508', sp: 520, hi: 1500, kp: 0.4, ti: 10, op: 50 });
-      C('TIC-509', { desc: 'Loop chiller temperature', pv: 'TI-509', out: 'TV-509', sp: -5, lo: -30, hi: 40, kp: 2, ti: 60, dir: -1, op: 60 });
+      C('TIC-509', { drv: ['K-512'], desc: 'Loop chiller temperature', pv: 'TI-509', out: 'TV-509', sp: -5, lo: -30, hi: 40, kp: 2, ti: 60, dir: -1, op: 60 });
       C('LIC-510', { desc: 'Separator level', pv: 'LI-510', out: 'LV-510', sp: 50, kp: 1.5, ti: 120, dir: -1, op: 50 });
       C('PIC-517', { desc: 'Loop pressure relief to flare', pv: 'PI-501', out: 'PV-517', sp: 162, hi: 200, kp: 3, ti: 8, dir: -1, op: 0 });
       F('syn-quench', { at: 'R-501', label: 'Check the bed 2 quench valve', dur: 240, act: S => { const v = S.vlv['TV-515']; if (v.stuck) { v.stuck = false; return 'TV-515 positioner feedback arm was broken: valve sat wide open. Replaced the arm; it follows its signal again.'; } return 'TV-515 follows its signal correctly.'; } });
@@ -623,7 +623,7 @@
       P('P-707A', { drv: 'Steam turbine', desc: 'Boiler feedwater pump A (turbine)', rated: 400, run: true, partner: 'P-707B' });
       P('P-707B', { desc: 'Boiler feedwater pump B (motor)', rated: 400, partner: 'P-707A', auto: o.bfwAuto ?? true });
       C('PIC-701', { desc: 'HP header pressure (aux boiler firing)', pv: 'PI-701', out: 'FV-704', sp: 118, hi: 140, kp: 1.5, ti: 60, op: 45 });
-      C('FIC-708', { desc: 'Feedwater flow', pv: 'FI-708', out: 'FV-708', sp: 180, hi: 400, kp: 0.3, ti: 6, op: 60, mode: 'CAS', from: 'LIC-702', cas: () => { const c = PL.S.ctl['LIC-702']; return clamp(g('FI-703') + (c.op - 50) * 3, 0, 400); } });
+      C('FIC-708', { drv: ['P-707A', 'P-707B'], desc: 'Feedwater flow', pv: 'FI-708', out: 'FV-708', sp: 180, hi: 400, kp: 0.3, ti: 6, op: 60, mode: 'CAS', from: 'LIC-702', cas: () => { const c = PL.S.ctl['LIC-702']; return clamp(g('FI-703') + (c.op - 50) * 3, 0, 400); } });
       C('LIC-702', { desc: 'Drum level (three-element: trims feedwater)', pv: 'LI-702', sp: 50, kp: 1.2, ti: 200, op: 50 });
       C('TIC-706', { desc: 'Superheat temperature (attemperator)', pv: 'TI-706', out: 'TV-706', sp: 510, hi: 600, kp: 1, ti: 40, dir: -1, op: 30 });
       F('utl-glass', { at: 'D-702', label: 'Check the drum level against the gauge glass', dur: 150, act: S => { const u = S.u.utl; const real = u.inv; if (Math.abs(u.ltOff) > 3) { const o = u.ltOff; u.ltOff = 0; return `Gauge glass shows ${real.toFixed(0)} %, transmitter showed ${(real + o).toFixed(0)} %. The transmitter impulse line had a gas pocket. Vented it; reading true again.`; } return `Gauge glass ${real.toFixed(0)} %, matches the transmitter.`; } });

@@ -80,7 +80,7 @@ window.CONTENT = (() => {
     {
       id: 'nh-surge', unit: 'sgc', level: 3, limit: 25 * 60, title: 'Anti-surge left in manual',
       brief: 'After maintenance someone left the anti-surge valve in manual, closed. Production planning wants the feed cut to 24 t/h.',
-      opts: { settle: 400 }, events: [[20, () => fault('sgc', 'sgc-asman')]],
+      opts: { settle: 400 }, setup: () => fault('sgc', 'sgc-asman'),
       hint: 'Less make-up gas moves the compressor towards surge. Put FIC-406 back in AUTO before you cut the feed.',
       obj: [noK401, { k: 'reach', t: 'Feed cut to 24.5 t/h or less', f: () => g('FI-101') <= 24.5, why: 'The gas is needed elsewhere.' }, { k: 'keep', t: 'Surge margin above 4 %', f: () => g('XI-405') > 4, why: 'Surge cycles destroy thrust bearings.' }],
     },

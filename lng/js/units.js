@@ -131,9 +131,9 @@
       C('TDIC-213', { desc: 'Lean amine kept above gas temperature', pv: 'TDI-213', out: 'TV-213', sp: 5.5, lo: -10, hi: 30, kp: 0.8, ti: 60, op: 35 });
       P('P-203A', { desc: 'Lean amine pump A', rated: 140, run: true, partner: 'P-203B' });
       P('P-203B', { desc: 'Lean amine pump B', rated: 140, partner: 'P-203A', auto: true });
-      C('FIC-203', { desc: 'Lean amine circulation', pv: 'FI-203', out: 'FV-203', sp: 560, hi: 900, kp: 0.5, ti: 8, op: 62 });
+      C('FIC-203', { drv: ['P-203A', 'P-203B'], desc: 'Lean amine circulation', pv: 'FI-203', out: 'FV-203', sp: 560, hi: 900, kp: 0.5, ti: 8, op: 62 });
       C('LIC-205', { desc: 'Absorber bottoms level', pv: 'LI-205', out: 'LV-205', sp: 50, kp: 2, ti: 60, dir: -1, op: 62 });
-      C('TIC-206', { desc: 'Reboiler temperature', pv: 'TI-206', out: 'FV-207', sp: 121, hi: 160, kp: 1.2, ti: 90, op: 55 });
+      C('TIC-206', { drv: ['P-706A', 'P-706B'], desc: 'Reboiler temperature', pv: 'TI-206', out: 'FV-207', sp: 121, hi: 160, kp: 1.2, ti: 90, op: 55 });
       F('agr-tv213', { at: 'C-201', label: 'Free the lean amine cooler bypass TV-213', dur: 180, act: S => { const v = S.vlv['TV-213'], was = v.stuck; v.stuck = false; return was ? 'TV-213 was stuck shut on a dry stem. Greased and stroked it: it follows the board again.' : 'TV-213 strokes freely.'; } });
       F('agr-foam', { at: 'C-201', label: 'Inject antifoam into the absorber', dur: 120, act: S => { S.u.agr.foamOn = false; return 'Injected antifoam at the absorber lean amine inlet. The sight glass foam is collapsing. Ask the lab to check the amine for hydrocarbons and solids.'; } });
       F('agr-xv', { at: 'D-209', label: 'Free the dryer switching valves', dur: 240, act: S => { const u = S.u.agr; if (u.hold) { u.hold = false; PL.clearAlm('D-209.SEQ'); return 'XV-209C was stuck on its seat: the actuator air regulator had iced. Replaced the regulator and stroked the valve. The dryer sequence can run again.'; } return 'All dryer switching valves stroke cleanly, limit switches OK.'; } });
@@ -240,7 +240,7 @@
       P('P-303B', { desc: 'Scrub column reflux pump B', rated: 45, partner: 'P-303A', auto: true });
       C('FIC-301', { desc: 'Train feed rate', pv: 'FI-301', out: 'FV-301', sp: 795, hi: 1100, kp: 0.4, ti: 10, op: 56.8, from: 'TIC-306', cas: () => S.ctl['TIC-306'].op * 11 });
       C('TIC-306', { desc: 'LNG temperature (sets the feed when FIC-301 is in CAS)', pv: 'TI-305', sp: -157, lo: -170, hi: -90, kp: 0.6, ti: 400, op: 72.3 });
-      C('TIC-305', { desc: 'LNG temperature (MR JT valve)', pv: 'TI-305', out: 'FV-309', sp: -157, lo: -170, hi: -90, kp: 1.4, ti: 70, dir: -1, op: 69 });
+      C('TIC-305', { drv: ['K-401'], desc: 'LNG temperature (MR JT valve)', pv: 'TI-305', out: 'FV-309', sp: -157, lo: -170, hi: -90, kp: 1.4, ti: 70, dir: -1, op: 69 });
       C('LIC-303', { desc: 'Scrub column level', pv: 'LI-303', out: 'LV-303', sp: 50, kp: 2, ti: 100, dir: -1, op: 32 });
       F('liq-cb', { at: 'E-305', label: 'Walk the cold box and look for cold spots', dur: 150, act: S => { const i = S.u.liq.ice; return i > 0.25 ? `Frost patches on the cold box shell around the middle bundle, and the dP gauge reads ${g('PDI-307').toFixed(2)} bar. Something is freezing inside: check CO₂, water and heavies upstream.` : i > 0.08 ? 'A faint frost line on one side of the shell. Worth watching.' : 'Cold box casing even, no cold spots, nitrogen purge flowing.'; } });
       F('liq-p303', { at: 'P-303', label: 'Check reflux pumps P-303A/B', dur: 75, act: S => S.pmp['P-303A'].fault ? 'P-303A has iced up at the seal and tripped. Isolated; B is your pump.' : 'Both reflux pumps fine, seal pots topped up.' });
