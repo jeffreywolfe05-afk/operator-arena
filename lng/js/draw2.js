@@ -1,4 +1,4 @@
-/* Kestrel Bay: the inlet and the LNG storage drawings. The graphs use the same equations as the units (units.js). */
+/* Kestrel Bay: the inlet, the gas treating and the LNG storage drawings. The graphs use the same equations as the units (units.js). */
 (() => {
   const cl = PL.clamp, g = id => PL.get(id), pos = (S, id) => S.vlv[id].pos / 100, run = (S, ...a) => a.filter(p => S.pmp[p].run).length, n0 = (f, u) => () => `${Math.round(f())} ${u}`;
   const hrs = h => h >= 48 ? `${Math.round(h / 24)} days` : h >= 1 ? `${Math.floor(h)} h ${String(Math.round(h % 1 * 60)).padStart(2, '0')} min` : `${Math.max(1, Math.round(h * 60))} min`;
@@ -23,6 +23,30 @@
     ['L', '300,220 300,314 345,314', 'p', 'FI-103'], ['cv', 300, 262, 'LV-102'], ['c', 124, 246, 'LIC-102'], ['L', '316,314 316,374 345,374', 'p', 'P-103B'], ['pump', 360, 314, 'P-103A', 'u'], ['pump', 360, 374, 'P-103B', 'u'], ['L', '375,374 410,374 410,314', 'p', 'P-103B'],
     ['L', '375,314 500,314', 'p', 'FI-103'], ['v', 432, 240, 'FI-103'], ['ld', 486, 280, 486, 312], ['tank', 500, 290, 116, 110, 'LI-106', 'T-106'], ['v', 634, 312, 'LI-106'], ['L', '616,384 700,384', 'p', 'LI-106'], ['ar', 704, 384, 'r'], ['t', 714, 389, 'Condensate to export', 13],
     ['crv', 6, 410, 330, 188, 'in-gas'], ['brs', 346, 410, 330, 188, 'in-bal'], ['brs', 686, 410, 306, 188, 'in-liq'],
+  ];
+
+  // ================= acid gas removal and dryers
+  const co2 = (x, F, L, foam) => cl(6 + 900 * Math.exp(-4 * x / Math.max(F * 0.7, 1)) * (L / 0.012) ** 1.5 * (1 + 4 * foam), 0, 200);
+  Schem.crv['ag-co2'] = { tag: 'AI-202', t: 'CO₂ left in the gas (ppm) against amine (m³/h)', x: [250, 850, [400, 550, 700]], y: [0, 200, [0, 50, 100, 150]], bad: [[250, 80, 850, 200]], lim: [[250, 50, 850, 50, 'o']], txt: [[844, 184, 'Freezes in the cold box', 'end']],
+    cur: [['cu f', () => Math.round(g('FI-201') / 5), x => co2(x, g('FI-201'), 0.012, 0)], ['cu', S => `${Math.round(g('FI-201') / 5)}/${Math.round(g('AI-212') * 2000)}/${Math.round(S.u.agr.foam * 50)}`, (x, S) => co2(x, g('FI-201'), g('AI-212'), S.u.agr.foam)]],
+    now: () => [g('FI-203'), g('AI-202')], al: () => g('AI-202') > 50, off: S => !run(S, 'P-203A', 'P-203B') ? 'No amine pump runs' : g('FI-201') < 30 ? 'No gas flows' : '', leg: [['cu', 'This amine'], ['cu f', 'Clean, no foam']] };
+  Schem.brs['ag-bed'] = { tag: 'XI-209', t: 'Dryer beds', max: 112, rows: [['Water in the bed on line', '#4a9ae0', () => g('XI-209'), () => `${g('XI-209').toFixed(0)} %, alarm 88`, 88], ['The other bed is dry again', '#ffd35c', () => g('XI-210'), () => `${g('XI-210').toFixed(0)} %`, 100], ['Heat to dry it', '#ff9a5c', () => g('TI-211') / 2.4 * 0.8, () => `${g('TI-211').toFixed(0)}, needs 240 °C`, 80], ['Water left in the gas', '#7fd0ff', () => g('AI-208') * 100, () => `${g('AI-208').toFixed(2)}, alarm 0.5 ppm`, 50]],
+    foot: S => { const u = S.u.agr, T = g('TI-211'), F = g('FI-201') / 800, a = F > 0.05 ? Math.max(0, 0.8 - u.b) * 3000 / F / 3600 : 99, k = T >= 240 ? 1 : T >= 200 ? 0.3 : 0, b = u.r >= 1 ? 0 : k ? (1 - u.r) * 1500 / k / 3600 : 99; return u.hold && u.b > 0.7 ? ['The switching valve is stuck', 'al'] : !u.seq ? ['The sequence is off: switch the beds yourself', 'al'] : b > a + 0.02 ? ['The other bed will not be ready in time', 'al'] : a > 48 ? ['No gas flows', ''] : a <= 0 ? ['The beds switch now', ''] : [`The beds switch in ${hrs(a)}`, '']; } };
+  Schem.crv['ag-reg'] = { tag: 'FI-207', t: 'Regenerator (°C) against hot oil (m³/h)', x: [0, 600, [150, 300, 450]], y: [90, 135, [100, 110, 120, 130]], bad: [], lim: [[0, 115, 600, 115, 'o']], txt: [[592, 93.5, 'Too cold: CO₂ stays in the amine', 'end']],
+    cur: [['cu', () => `${Math.round(g('TI-705') / 2)}/${Math.round(g('FI-203') / 5)}`, x => 95 + 26 * Math.min(1.3, x * cl((g('TI-705') - 140) / 90, 0, 1.6) / 330 / Math.max(g('FI-203') / 560, 0.25))]], now: () => [g('FI-207'), g('TI-206')], al: () => g('TI-206') < 115, leg: [['cu', 'This much amine'], ['lim o', 'Alarm']] };
+  PL.U.agr.main = [92, 6, 374, 390, 220]; PL.U.agr.graph = [6, 410, 330, 188];
+  PL.U.agr.g = [
+    ['go', 62, 22, 'inl', 'From inlet'], ['L', '58,36 58,290 110,290', 'g', 'FI-201'], ['v', 4, 354, 'FI-201'], ['ld', 58, 354, 58, 292],
+    ['col', 110, 52, 72, 290, 'C-201', 'LI-205'], ['L', '146,52 146,18 762,18 762,56', 'g', 'FI-201'], ['v', 192, 28, 'AI-202'], ['t', 192, 232, 'Amine absorber', 13], ['v', 192, 172, 'PDI-204'],
+    ['L', '146,342 146,386 620,386 620,337', 'a', 'FI-203'], ['cv', 400, 386, 'LV-205'], ['c', 192, 312, 'LIC-205'], ['L', '620,303 620,100 660,100', 'a', 'FI-203'], ['ar', 658, 100, 'r'], ['hx', 620, 320, 'E-204', 'n'], ['t', 652, 351, 'Heats the used amine', 13],
+    ['col', 660, 60, 60, 240, 'C-202'], ['t', 590, 48, 'Regenerator', 13], ['L', '690,60 690,38 714,38', 'a', 'AI-212'], ['ar', 718, 38, 'r'], ['t', 726, 43, 'CO₂', 13],
+    ['L', '690,300 690,320 637,320', 'a', 'FI-203'], ['L', '603,320 555,320', 'a', 'FI-203'], ['L', '555,320 570,320 570,262 555,262', 'a', 'P-203B'], ['L', '525,262 510,262 510,320 525,320', 'a', 'P-203B'], ['pump', 540, 320, 'P-203A'], ['pump', 540, 262, 'P-203B'],
+    ['L', '525,320 457,320', 'a', 'FI-203'], ['hx', 440, 320, 'Cooler', 'n'], ['t', 418, 353, 'Cooler', 13], ['L', '423,320 352,320 352,80 182,80', 'a', 'FI-203'], ['L', '486,320 486,262 394,262 394,320', 'a', 'TV-213'], ['cv', 440, 262, 'TV-213', 'b'], ['c', 376, 173, 'TDIC-213'], ['v', 192, 88, 'TI-213'],
+    ['cv', 352, 141, 'FV-203', 'l'], ['c', 376, 112, 'FIC-203'], ['v', 440, 34, 'AI-212', 'n'],
+    ['col', 740, 56, 44, 130, 'D-209A', null, 'D-209'], ['col', 800, 56, 44, 130, 'D-209B', null, 'D-209'], ['L', '762,186 762,206 822,206 822,186', 'g', 'FI-201'], ['L', '792,206 792,236 836,236', 'g', 'FI-201'], ['go', 908, 236, 'liq', 'To liquefaction'], ['t', 786, 43, 'Dryers', 13],
+    ['v', 862, 28, 'XI-209', 'n'], ['v', 862, 72, 'XI-210', 'n'], ['v', 862, 116, 'AI-208', 'n'], ['v', 862, 160, 'TI-211', 'n'], ['L', '900,212 834,212 834,190', 'o', 'TI-211'], ['ar', 834, 188, 'u'], ['t', 906, 217, 'Hot gas', 13],
+    ['L', '992,280 720,280', 'o', 'FI-207'], ['ar', 726, 280, 'l'], ['cv', 780, 280, 'FV-207', 'b'], ['c', 826, 300, 'TIC-206'], ['t', 946, 274, 'Hot oil', 13],
+    ['crv', 6, 410, 330, 188, 'ag-co2'], ['brs', 346, 410, 330, 188, 'ag-bed'], ['crv', 686, 410, 306, 188, 'ag-reg'],
   ];
 
   // ================= LNG storage
