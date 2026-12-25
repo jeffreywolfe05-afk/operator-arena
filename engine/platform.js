@@ -62,7 +62,7 @@ window.ArenaX = (() => {
 
   document.addEventListener('arena:result', async ev => {
     const d = ev.detail, def = d.def, objs = def.obj || [];
-    if (d.repeat) { const mb = $('modalBody'), c = RT.lastBox; if (mb && c) { const sc = mb.querySelector('.grade') || mb.querySelector('.score'); const n = c.cloneNode(true); if (sc) sc.after(n); else mb.prepend(n); } return; }
+    if (d.repeat) { const mb = $('modalBody'), c = RT.lastBox; if (mb && c) { const sc = mb.querySelector('.bd-s + p') || mb.querySelector('.grade') || mb.querySelector('.score'); const n = c.cloneNode(true); if (sc) sc.after(n); else mb.prepend(n); } return; }
     RT.lastBox = null;
     const kind = k => objs.map((o, i) => [o, d.st[i]]).filter(([o]) => o.k === k);
     const keep = kind('keep'), reach = kind('reach');
@@ -73,8 +73,8 @@ window.ArenaX = (() => {
     const res = await NET.submit(Object.assign({}, entry, { meta: undefined })).catch(e => (console.error(e), null));
     const mb = $('modalBody'); if (!res || !mb || !$('modal').classList.contains('on')) { emit('result', { entry, res }); return; }
     const box = document.createElement('div'); box.className = 'xres';
-    box.innerHTML = `<div title="100 minus trips, critical alarms and alarm floods"><small>${SHOP ? 'Safe work' : 'Safety score'}</small><b>${entry.safety}<em>/100</em></b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div>${entry.score >= 65 || (res.prevBest || 0) >= 65 ? `<div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>` : '<div><small>To pass</small><b>65</b></div>'}${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
-    const sc = mb.querySelector('.grade') || mb.querySelector('.score'); if (sc) (sc.className === 'grade' && sc.nextElementSibling && sc.nextElementSibling.tagName === 'P' ? sc.nextElementSibling : sc).after(box); else mb.prepend(box);
+    box.innerHTML = `<div title="100 minus trips, critical alarms and alarm floods"><small>${SHOP ? 'Safe work' : 'Safety score'}</small><b>${entry.safety}<em>/100</em></b></div><div><small>Time</small><b>${fmtT(entry.time)}</b></div>${entry.score >= 65 || (res.prevBest || 0) >= 65 ? `<div><small>Board rank</small><b>${res.rank ? '#' + res.rank : '--'}<em>/${res.of}</em></b></div>` : mb.querySelector('.bd-s') ? '' : '<div><small>To pass</small><b>65</b></div>'}${res.pb && entry.score >= 65 ? '<span class="xpb">Personal best</span>' : res.prevBest != null ? `<span class="xpb2">Best ${res.prevBest}</span>` : ''}<a href="#ranks/${encodeURIComponent(def.id)}" class="xlink" data-m="x-goto">Leaderboard ›</a>`;
+    const sc = mb.querySelector('.bd-s + p') || mb.querySelector('.grade') || mb.querySelector('.score'); if (sc) (sc.className === 'grade' && sc.nextElementSibling && sc.nextElementSibling.tagName === 'P' ? sc.nextElementSibling : sc).after(box); else mb.prepend(box);
     RT.lastBox = box.cloneNode(true);
     emit('result', { entry, res });
   });
