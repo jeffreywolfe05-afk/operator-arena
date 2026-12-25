@@ -287,17 +287,17 @@
       T('AI-305', { desc: 'Stripped water H₂S', eu: 'ppm', hi: 100, v: 5, alm: { h: 10, hh: 30 } });
       T('PI-306', { desc: 'Acid gas pressure', eu: 'barg', hi: 3, dec: 2, v: 0.9, alm: { h: 1.4, hh: 1.8 } });
       T('LI-307', { desc: 'Stripper bottoms level', eu: '%', v: 50, alm: { h: 80, l: 20, ll: 8 } });
-      T('FI-307', { desc: 'Stripped water to treatment', eu: 'm³/h', hi: 40, v: 16 });
+      T('FI-307', { desc: 'Stripped water to treatment', eu: 'm³/h', hi: 40, v: 15 });
       P('P-301A', { desc: 'Stripper feed pump A', rated: 30, run: true, partner: 'P-301B' });
       P('P-301B', { desc: 'Stripper feed pump B', rated: 30, partner: 'P-301A', auto: false });
       V('FV-302', { desc: 'Feed flow valve', pos: 50 });
       V('FV-303', { desc: 'Reboiler steam valve', pos: 48 });
       V('PV-306', { desc: 'Acid gas pressure valve', pos: 22 });
-      V('FV-307', { desc: 'Bottoms valve', pos: 54 });
+      V('FV-307', { desc: 'Bottoms valve', pos: 50 });
       C('FIC-302', { desc: 'Stripper feed', pv: 'FI-302', out: 'FV-302', sp: 15, hi: 30, kp: 0.5, ti: 8, op: 50 });
       C('FIC-303', { desc: 'Reboiler steam', pv: 'FI-303', out: 'FV-303', sp: 2.4, hi: 5, kp: 0.5, ti: 8, op: 48 });
       C('PIC-306', { desc: 'Acid gas pressure', pv: 'PI-306', out: 'PV-306', sp: 0.9, hi: 3, kp: 2, ti: 20, dir: -1, op: 22 });
-      C('LIC-307', { desc: 'Stripper bottoms level', pv: 'LI-307', out: 'FV-307', sp: 50, kp: 3, ti: 60, dir: -1, op: 54 });
+      C('LIC-307', { desc: 'Stripper bottoms level', pv: 'LI-307', out: 'FV-307', sp: 50, kp: 3, ti: 60, dir: -1, op: 50 });
       F('sws-trap', { at: 'C-301', label: 'Check the reboiler steam trap', dur: 120, act: S => { if (S.u.sws.trap < 1) { S.u.sws.trap = 1; return 'Reboiler steam trap was stuck shut, condensate backing up into the bundle. Opened the bypass, trap cracked free. Reboiler should pick up.'; } return 'Steam trap cycling normally, condensate hot and clear.'; } });
       F('sws-sample', { at: 'C-301', label: 'Take a stripped water sample', dur: 240, act: S => `Lab result on stripped water: H₂S ${g('AI-305').toFixed(1)} ppm, NH₃ ${(g('AI-305') * 3.2 + 12).toFixed(0)} ppm.` });
       reg(S, SWS);
@@ -316,7 +316,7 @@
       st('PI-306', lag(g('PI-306'), Math.max(0, 0.2 + 0.4 * g('FI-303') - 1.2 * pos(S, 'PV-306')), 20, dt));
       u.relief = g('PI-306') > 1.8 ? (g('PI-306') - 1.7) * 6 : 0;
       st('FI-307', lag(g('FI-307'), g('LI-307') > 1 ? 30 * pos(S, 'FV-307') : 0, 2, dt));
-      st('LI-307', clamp(g('LI-307') + (g('FI-302') + 0.5 * g('FI-303') - g('FI-307')) / 20 * 100 / 3600 * dt, 0, 100));
+      st('LI-307', clamp(g('LI-307') + (g('FI-302') - g('FI-307')) / 20 * 100 / 3600 * dt, 0, 100));
     },
     faults: [
       { id: 'sws-trap', label: 'Reboiler steam trap sticks', apply: S => { S.u.sws.trap = 0.62; } },

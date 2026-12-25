@@ -27,7 +27,7 @@ window.LABS = (() => {
     const lv = L => y0 + (y100 - y0) * L / 100;
     return {
       stage(el) {
-        el.innerHTML = `<svg viewBox="0 0 400 440" class="rsvg" role="img" aria-label="Tank with a level transmitter"><defs><linearGradient id="lqg" x1="0" x2="1"><stop offset="0" stop-color="#2b6cb0"/><stop offset=".5" stop-color="#4c95dc"/><stop offset="1" stop-color="#245a94"/></linearGradient><clipPath id="tk"><rect x="${tankL}" y="${top}" width="${tankR - tankL}" height="${336 - top}" rx="${c.kind === 'open' ? 4 : 26}"/></clipPath></defs>
+        el.innerHTML = `<svg viewBox="13 37 386 405" class="rsvg big" role="img" aria-label="Tank with a level transmitter"><defs><linearGradient id="lqg" x1="0" x2="1"><stop offset="0" stop-color="#2b6cb0"/><stop offset=".5" stop-color="#4c95dc"/><stop offset="1" stop-color="#245a94"/></linearGradient><clipPath id="tk"><rect x="${tankL}" y="${top}" width="${tankR - tankL}" height="${336 - top}" rx="${c.kind === 'open' ? 4 : 26}"/></clipPath></defs>
         <g clip-path="url(#tk)"><rect x="${tankL}" y="${top}" width="120" height="270" fill="#101a2c"/><g id="rl"><rect x="${tankL}" y="0" width="120" height="360" fill="url(#lqg)"/><path id="rw" d="" fill="#7fb9f0" opacity=".6"/></g></g>
         <rect x="${tankL}" y="${top}" width="120" height="${336 - top}" rx="${c.kind === 'open' ? 4 : 26}" class="tank"/>${c.kind === 'open' ? `<path d="M${tankL - 2} ${top}h124" stroke="#0b1424" stroke-width="5"/><text x="150" y="58" text-anchor="middle" class="cap">Open to air</text>` : `<text x="150" y="58" text-anchor="middle" class="cap">Closed, gas above</text>`}
         <rect x="62" y="${y100 - 8}" width="12" height="${y0 - y100 + 16}" rx="5" class="glass"/><rect id="rg" x="64" width="8" fill="#5aa9f0"/><path d="M74 ${y100}h16M74 ${y0}h16" class="ln"/><text x="58" y="${y100 + 4}" text-anchor="end" class="cap">100%</text><text x="58" y="${y0 + 4}" text-anchor="end" class="cap">0%</text>
@@ -35,7 +35,7 @@ window.LABS = (() => {
         <g data-a="tx"><rect x="286" y="${yT - 13}" width="48" height="26" rx="5" class="tcap"/><circle cx="310" cy="${yT - 34}" r="21" class="thead"/><text x="310" y="${yT - 30}" text-anchor="middle" class="tt">LT</text><text x="291" y="${yT + 4}" class="hl">H</text><text x="322" y="${yT + 4}" class="hl">L</text></g>
         ${dim(232, y100, y0, H + ' mm')}${h0 ? dim(232, y0, tapB, h0 + ' mm') : ''}${drop ? dim(262, tapB, yT, drop + ' mm', -1) : ''}${hw ? dim(384, spanTop - 22, tapB, '', -1) + `<text x="390" y="80" text-anchor="end" class="dimt">${hw} mm</text>` : ''}
         <text x="150" y="325" text-anchor="middle" class="cap" style="fill:#dcebff">SG ${sg.toFixed(2)}</text>
-        <g transform="translate(6,352)"><rect width="230" height="78" rx="9" class="fpb"/><text x="12" y="20" class="cap">${W.id} on the DCS</text><text id="rd" x="12" y="54" class="bigv">--</text><text x="124" y="20" class="cap">Sight glass</text><text id="rs" x="124" y="54" class="bigv" style="fill:#8cc6ff">--</text><text id="rm" x="12" y="71" class="cap mono"></text></g></svg>`;
+        <g transform="translate(15,358)"><rect width="236" height="82" rx="9" class="fpb"/><text x="12" y="20" class="cap">${W.id} on the DCS</text><text id="rd" x="12" y="51" class="bigv">--</text><text x="144" y="20" class="cap">Sight glass</text><text id="rs" x="144" y="51" class="bigv" style="fill:#8cc6ff">--</text><text id="rm" x="12" y="73" class="cap mono"></text></g></svg>`;
         this.el = el; this.tick(0);
       },
       tick(dt) {
