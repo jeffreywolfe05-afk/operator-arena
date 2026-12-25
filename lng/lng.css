@@ -6,5 +6,5 @@
 .sch .swe .frs{fill:#f2fbff;stroke:#bfe6ff;stroke-width:1}
 .sch .swe .rof rect{fill:#0c1526;fill-opacity:.94;stroke:#ff9a5c}.sch .swe .rof text{font-size:13px;font-weight:700;fill:#ffb98a;stroke:none;letter-spacing:.4px}
 .sch .egr .cg{stroke:#43c7ad;stroke-width:2.8;fill:none}.sch .egr .cr{stroke:#b592e8;stroke-width:2.4;fill:none}.sch .egr text.cgt{fill:#7fe0cb}.sch .egr text.crt{fill:#d0b6f7}
-.sch .egr .lgb{fill:#1c2942}.sch .egr .fzb{fill:#4aa8d8}.sch .egr .fzb.al{fill:#ff5a52}.sch .egr .fzl{stroke:#ffb040;stroke-width:2;fill:none}
+.sch .egr .fzb{fill:#4aa8d8}.sch .egr .fzb.al{fill:#ff5a52}.sch .egr .fzl{stroke:#ffb040;stroke-width:2;fill:none}
 @media(prefers-reduced-motion:reduce){.sch .swe .drp path{animation:none!important;opacity:.6}}

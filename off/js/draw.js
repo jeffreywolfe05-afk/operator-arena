@@ -198,4 +198,24 @@
     ['L', '170,356 520,356', 'w', 'FI-703'], ['ar', 524, 356, 'r'], ['v', 352, 372, 'FI-703'], ['ld', 415, 372, 415, 358], ['t', 404, 346, 'Cooling, fire water', 13],
     ['v', 352, 454, 'XI-706', 'n'], ['v', 352, 502, 'WI-707', 'n'], ['t', 352, 562, 'Wave height and wind', 13], ['staff', 528, 456, 120],
   ];
+
+  // ---- the export compressor on its gas turbine, the surge map, and where the gas goes
+  Schem.smap['K-501'] = { tag: 'XI-503', t: 'K-501: head (%) against flow (%)', m0: 0.17, rpm: [[0.8, '7,200'], [0.9, '8,200'], [1, '9,100']], now: S => ({ run: S.pmp['K-501'].run, n: PL.get('SI-501') / 9060, m: PL.get('XI-503') / 100, set: S.ctl['FIC-502'].mode === 'MAN' ? 0 : S.ctl['FIC-502'].sp / 100, lo: 0.08 }) };
+  // three bars: export, own fuel, flare: gwt x y w h
+  const GW = [['To shore', '#e07a2e', () => PL.get('FI-505')], ['Own turbines', '#e5b84c', S => S.u.utl ? S.u.utl.fuel : 0], ['Flare', '#e2574c', () => PL.get('FI-FLR')]], GM = 0.8;
+  K.gwt = ([, x, y, w, h]) => `<g class="hot egr" data-k="tag" data-id="FI-505" data-gw="${w - 24}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 12}" y="${y + 19}">Where the gas goes (MSm³/d)</text>${GW.map(([t, c], k) => { const Y = y + 36 + k * 36; return `<text class="sm" x="${x + 12}" y="${Y + 12}">${t}</text><text class="sm" data-n="v${k}" x="${x + w - 12}" y="${Y + 12}" text-anchor="end"></text><rect class="lgb" x="${x + 12}" y="${Y + 17}" width="${w - 24}" height="8" rx="3"/><rect data-n="r${k}" x="${x + 12}" y="${Y + 17}" height="8" rx="3" width="0" fill="${c}"/>`; }).join('')}<text class="sm" x="${x + 12}" y="${y + 160}">Gas that cannot go to shore is burnt</text><text class="sm" x="${x + 12}" y="${y + 177}">at the flare boom.</text></g>`;
+  K.gwt.map = 1;
+  Schem.live.push((sc, S) => sc.querySelectorAll('[data-gw]').forEach(n => GW.forEach(([, , f], k) => { const v = f(S) || 0, t = v.toFixed(2), e = q(n, 'v' + k); set(q(n, 'r' + k), 'width', f1(+n.dataset.gw * cl(v / GM, 0.003, 1))); if (e._t !== t) { e._t = t; e.textContent = t; } })));
+
+  PL.U.gas.main = [298, 50, 340, 310, 260]; PL.U.gas.graph = [6, 410, 430, 188];
+  PL.U.gas.g = [
+    ['go', 76, 180, 'sep', 'From separator'], ['L', '146,180 200,180', 'f', 'FI-505'], ['col', 200, 104, 52, 166, 'D-508', 'LI-508'], ['t', 196, 92, 'Scrubber', 13], ['L', '252,130 532,130 532,196', 'f', 'FI-505'],
+    ['L', '226,270 226,300 308,300', 'w'], ['cv', 270, 300, 'LV-508', 'b'], ['ar', 312, 300, 'r'], ['t', 322, 305, 'Closed drain', 13], ['c', 6, 226, 'LIC-508'],
+    ['trn', 300, 246, 'K-501', 'gt', ''], ['L', '411,350 411,284', 'f', 'SI-501'], ['cv', 411, 322, 'SV-501'], ['t', 330, 350, 'Fuel gas', 13], ['c', 440, 314, 'PIC-401'], ['v', 330, 146, 'SI-501'], ['ld', 392, 186, 392, 206],
+    ['L', '612,196 612,130 764,130', 'f', 'FI-505'], ['go', 876, 130, 'gas', 'Export pipeline to shore'], ['L', '612,130 612,60 532,60 532,130', 'f', 'FV-502'], ['cv', 572, 60, 'FV-502', 'b'], ['c', 640, 20, 'FIC-502'],
+    ['v', 642, 150, 'TI-509'], ['ld', 660, 150, 660, 132], ['v', 780, 158, 'PI-504'], ['ld', 800, 158, 800, 146], ['v', 780, 204, 'FI-505'],
+    ['L', '172,180 172,380 640,380', 'f', 'FI-FLR'], ['cv', 230, 380, 'PV-406'], ['c', 6, 326, 'PIC-406'], ['go', 698, 380, 'utl', 'Flare boom'], ['v', 780, 352, 'FI-FLR'], ['ld', 780, 380, 753, 380],
+    ['smap', 6, 410, 430, 188, 'K-501'], ['gwt', 446, 410, 270, 188],
+    ['grp', 726, 410, 272, 188, 'The machine'], ['v', 734, 440, 'XI-503', 'n'], ['t', 736, 508, 'PIC-401 holds the separator pressure', 13], ['t', 736, 525, 'with the speed of the turbine.', 13], ['t', 736, 554, 'Liquid in the scrubber wrecks the', 13], ['t', 736, 571, 'wheels, so a high level trips it.', 13],
+  ];
 })();

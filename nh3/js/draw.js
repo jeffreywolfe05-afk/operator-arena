@@ -102,4 +102,23 @@
     ['cdia', 6, 410, 480, 188], ['lgas', 496, 410, 230, 188],
     ['grp', 736, 410, 262, 188, 'Why the beds are cooled'], ['t', 746, 450, 'Making ammonia gives heat, and', 13], ['t', 746, 467, 'hot gas can hold less ammonia.', 13], ['t', 746, 484, 'So the gas is cooled after each', 13], ['t', 746, 501, 'bed. Too cold and the catalyst', 13], ['t', 746, 518, 'stops working.', 13], ['t', 746, 547, 'Keep bed 1 inlet above 360 °C.', 13],
   ];
+
+  // ---- the synthesis gas compressor on its steam turbine, the surge map, and the mix of hydrogen and nitrogen it is given
+  Schem.smap['K-401'] = { tag: 'XI-405', t: 'K-401: head (%) against flow (%)', m0: 0.5, rpm: [[0.8, '8,200'], [0.9, '9,200'], [1, '10,300']], now: S => ({ run: S.pmp['K-401'].run, n: g('SI-401') / 10260, m: g('XI-405') / 100, set: S.ctl['FIC-406'].mode === 'MAN' ? 0 : S.ctl['FIC-406'].sp / 100, lo: 0.08 }) };
+  // the ratio on a scale from 2 to 4: rat x y w tag
+  const NA = 2, NB = 4;
+  K.rat = ([, x, y, w, id]) => { const X_ = v => f1(x + (v - NA) / (NB - NA) * w); return `<g class="hot egr" data-k="tag" data-id="${id}" data-rt="${x},${w}"><rect x="${x - 8}" y="${y - 14}" width="${w + 16}" height="46" fill="#000" fill-opacity="0"/><rect class="lgb" x="${x}" y="${y}" width="${w}" height="12" rx="4"/><rect class="rgd" x="${X_(2.85)}" y="${y}" width="${f1((3.15 - 2.85) / (NB - NA) * w)}" height="12"/><path class="ax" d="M${X_(2)} ${y + 14}v5M${X_(2.5)} ${y + 14}v5M${X_(3)} ${y + 14}v5M${X_(3.5)} ${y + 14}v5M${X_(4)} ${y + 14}v5"/><path class="rnd" data-n="nd" data-y="${y}" d="M-7 ${y - 12}h14l-7 11z"/>${[2, 3, 4].map(v => lbl(+X_(v), y + 32, v, 'sm')).join('')}</g>`; };
+  Schem.live.push(sc => sc.querySelectorAll('[data-rt]').forEach(n => { const [x, w] = n.dataset.rt.split(',').map(Number), v = g('AI-407'); set(q(n, 'nd'), 'transform', `translate(${f1(x + (cl(v, NA, NB) - NA) / (NB - NA) * w)} 0)`); n.classList.toggle('alx', Math.abs(v - 3) > 0.25); }));
+
+  PL.U.sgc.main = [148, 40, 345, 330, 260]; PL.U.sgc.graph = [6, 410, 430, 188];
+  PL.U.sgc.g = [
+    ['go', 72, 54, 'shf', 'Make-up gas'], ['L', '137,54 382,54 382,200', 'g', 'FI-402'], ['v', 156, 72, 'PI-403'], ['ld', 262, 72, 262, 56], ['trn', 150, 250, 'K-401', 'st', 'Steam turbine'], ['L', '462,200 462,110 640,110', 'g', 'FI-402'], ['go', 696, 110, 'syn', 'To loop'],
+    ['L', '462,110 462,54 382,54', 'g', 'FV-406'], ['cv', 422, 54, 'FV-406', 'b'], ['c', 500, 14, 'FIC-406'], ['v', 520, 128, 'FI-402'], ['ld', 600, 128, 600, 112],
+    ['c', 6, 122, 'PIC-403'], ['t', 8, 226, 'HP steam', 13], ['L', '6,206 194,206 194,216', 's', 'FI-408'], ['cv', 120, 206, 'SV-401', 'b'], ['v', 6, 238, 'FI-408'], ['ld', 72, 238, 72, 208],
+    ['pump', 420, 352, 'P-409B'], ['ld', 420, 334, 420, 314], ['t', 330, 344, 'Aux lube oil', 13], ['v', 462, 332, 'PI-409'], ['ld', 462, 352, 438, 352],
+    ['grp', 770, 14, 228, 372, 'Hydrogen to nitrogen'], ['rat', 792, 66, 184, 'AI-407'], ['v', 784, 112, 'AI-407', 'n'], ['c', 784, 162, 'AIC-407'], ['t', 784, 244, 'The loop uses three of', 13], ['t', 784, 261, 'hydrogen to one of', 13], ['t', 784, 278, 'nitrogen. AIC-407 moves', 13], ['t', 784, 295, 'the air setpoint FIC-207', 13], ['t', 784, 312, 'on the reformer screen.', 13], ['t', 784, 341, 'The analyser is slow:', 13], ['t', 784, 358, 'wait two minutes.', 13],
+    ['smap', 6, 410, 430, 188, 'K-401'],
+    ['grp', 446, 410, 270, 188, 'The machine'], ['v', 454, 440, 'SI-401', 'n'], ['v', 584, 440, 'XI-405', 'n'], ['t', 456, 508, 'PIC-403 holds the suction pressure', 13], ['t', 456, 525, 'with the speed. More gas makes it', 13], ['t', 456, 542, 'run faster, less gas slower.', 13], ['t', 456, 571, 'FIC-406 opens the recycle before', 13], ['t', 456, 588, 'the red line is reached.', 13],
+    ['grp', 726, 410, 272, 188, 'When it surges'], ['t', 736, 450, 'The gas runs backwards through the', 13], ['t', 736, 467, 'wheels, several times a second. The', 13], ['t', 736, 484, 'thrust bearing takes the blows.', 13], ['t', 736, 513, 'Open the recycle at once, then find', 13], ['t', 736, 530, 'out why the flow was lost.', 13],
+  ];
 })();

@@ -9,5 +9,6 @@
 .sch .srf .lin{stroke:#0e1420;stroke-width:.8}.sch .srf .noz2{fill:#b9a9e6;stroke:#0e1420;stroke-width:.8}.sch .sbd{stroke:#0e1420;stroke-width:1.6;stroke-dasharray:5 3;fill:none;opacity:.7}
 .sch .chm .chb{stroke:#e2574c;stroke-width:5;fill:none}.sch .chm .plm{fill:#c9d4e8;opacity:.3}
 .sch .cnv .cga{fill:#1d4a4d;stroke:#0e1829;stroke-width:1}.sch .cnv .bsk{fill:#2b3346;stroke:#8ea1c4;stroke-width:1}.sch .cnv .bed{stroke:#0e1829;stroke-width:1}.sch .cnv .dnf{stroke:#7fe0d0;stroke-width:1.8;fill:none;opacity:.8}
-.sch .egr .ovr{fill:#c23b3b;opacity:.16}.sch .egr .pth2{stroke:#ffc15a;stroke-width:3.2;fill:none;stroke-linecap:round}.sch .egr .pth3{stroke:#8fd0ff;stroke-width:2;fill:none;stroke-dasharray:5 4}.sch .egr .lgb{fill:#1c2942}
+.sch .egr .ovr{fill:#c23b3b;opacity:.16}.sch .egr .pth2{stroke:#ffc15a;stroke-width:3.2;fill:none;stroke-linecap:round}.sch .egr .pth3{stroke:#8fd0ff;stroke-width:2;fill:none;stroke-dasharray:5 4}
+.sch .egr .rgd{fill:#2f9c86}.sch .egr .rnd{fill:#4be08a;stroke:#07101f;stroke-width:1.2}.sch .egr.alx .rnd{fill:#ff5a52}
 @media(prefers-reduced-motion:reduce){.sch .flm,.sch .rfm .flu{animation:none}}
