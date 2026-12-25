@@ -10,7 +10,9 @@
     nh3: { u: 'ref', tag: 'TIC-201', name: 'Primary reformer outlet', eu: '°C', sp: 800, dec: 1, step: 2, a: 18, t: 32, op: 72, dir: 1, tau: 6.5, kp: 3, ti: 5, valve: 'FV-204', what: 'fuel valve', up: 'Richer fuel gas', up2: 'Fuel back to normal', hit2: 'The fuel is back to normal. The tubes are cooling off.', hit: 'The fuel burns hotter. The tubes feel it first.', trip: 'The reformer tripped to protect the tubes.' },
     chem: { u: 'rx', tag: 'PIC-205', name: 'Reactor steam drum', eu: 'barg', sp: 30, dec: 2, step: 0.2, a: 2, t: 3.4, op: 63, dir: -1, tau: 4.2, kp: 3.6, ti: 3.6, valve: 'PV-205', what: 'steam valve', up: 'More reaction heat', up2: 'Heat back to normal', hit2: 'The reactor settles, and the drum pressure drops with it.', hit: 'More heat into the drum. Hold the pressure or lose the cooling.', trip: 'The reactor tripped. Oxygen is shut off.' },
     h2: { u: 'pem', tag: 'PIC-209', name: 'Hydrogen off the stacks', eu: 'barg', sp: 30, dec: 1, step: 0.2, a: 2, t: 3.5, op: 55, dir: -1, tau: 3.4, kp: 3.4, ti: 3, valve: 'PV-209', what: 'outlet valve', up: 'Gust of wind', up2: 'Wind drops', hit2: 'The wind drops. The stacks make less hydrogen.', hit: 'A gust at the wind farm. The stacks make more hydrogen.', trip: 'The stacks tripped on high pressure.' },
-    off: { u: 'sep', tag: 'LIC-402', name: 'Separator oil level', eu: '%', sp: 50, dec: 1, step: 1, a: 18, t: 32, op: 50, dir: -1, tau: 6, kp: 2.4, ti: 6, lvl: true, valve: 'LV-402', what: 'oil valve', up: 'Slug from a well', up2: 'Slug has passed', hit2: 'The slug has passed and the level is falling.', hit: 'A slug of oil lands in the separator.', trip: 'High level. The wells are shut in.' }
+    off: { u: 'sep', tag: 'LIC-402', name: 'Separator oil level', eu: '%', sp: 50, dec: 1, step: 1, a: 18, t: 32, op: 50, dir: -1, tau: 6, kp: 2.4, ti: 6, lvl: true, valve: 'LV-402', what: 'oil valve', up: 'Slug from a well', up2: 'Slug has passed', hit2: 'The slug has passed and the level is falling.', hit: 'A slug of oil lands in the separator.', trip: 'High level. The wells are shut in.' },
+    // power follows the pump speed: more flow sweeps the bubbles out of the core, and water without bubbles speeds the reaction up
+    nuc: { u: 'rx', tag: 'JIC-101', name: 'Reactor power', eu: '%', sp: 100, dec: 1, step: 1, a: 8, t: 18, op: 88, dir: 1, tau: 5, kp: 3, ti: 4.4, valve: 'SV-105', what: 'pump speed', lab: 'Speed', pos: 'speed', turn: ['Raise', 'Lower'], up: 'Feed heater lost', up2: 'Heater back on', hit2: 'Warmer feedwater, more bubbles in the core. The power sags.', hit: 'Colder feedwater, fewer bubbles in the core, more power.', trip: 'The reactor scrammed at 118 %. All control rods are in.' }
   };
   const N = 600, DT = 0.1, KV = 0.075, DIST = 2.1; // 60 seconds on the chart; one second here is about twenty on the board
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
@@ -45,17 +47,17 @@
         if (v.hand) say(s.best && sec > s.best ? `Back on setpoint in ${sec} min, peak ${top} ${k.eu}. The controller took ${s.best}.` : s.best ? `Back in ${sec} min, peak ${top} ${k.eu}. You beat the controller.` : `Back on setpoint in ${sec} min, peak ${top} ${k.eu}. That is board work.`, 'ok');
         else { s.best = sec; say(`Back on setpoint in ${sec} min, peak ${top} ${k.eu}. Can you do it by hand?`, 'ok'); } paint(); } }
   }
-  const turn = () => `${(s.x > s.sp) === (k.dir > 0) ? 'Close' : 'Open'} the ${k.what} a little.`; // which way brings the reading back
+  const turn = () => `${(k.turn || ['Open', 'Close'])[(s.x > s.sp) === (k.dir > 0) ? 1 : 0]} the ${k.what} a little.`; // which way brings the reading back
   function upset(hand) { if (s.trip) return; const on = !s.d; s.d = on ? DIST : 0; s.ev = { at: s.t, peak: s.sp, ok: 0, hand }; s.done = false;
     say((on ? k.hit : k.hit2) + (hand ? ` You have the ${k.what}.` : ''), hand ? 'warn' : ''); paint(); }
   function say(t, c) { const m = q('.lmsg'); m.textContent = t; m.className = 'lmsg ' + (c || ''); }
   function paint() {
     box.classList.toggle('man', s.man); box.classList.toggle('trip', s.trip);
     q('.lpv').textContent = fx(k.sp + s.x * k.a); q('.lm').textContent = s.trip ? 'TRIP' : s.man ? 'MAN' : 'AUTO';
-    q('.lk').textContent = s.man ? `Valve ${k.valve}` : 'Setpoint'; q('.lv').textContent = s.man ? `${Math.round(s.op)} %` : fx(k.sp + s.sp * k.a);
-    q('.lop').textContent = `${k.valve} ${Math.round(s.trip ? s.op : s.pos)} % open`; q('.lop').style.setProperty('--p', s.pos.toFixed(0) + '%');
+    q('.lk').textContent = s.man ? `${k.lab || 'Valve'} ${k.valve}` : 'Setpoint'; q('.lv').textContent = s.man ? `${Math.round(s.op)} %` : fx(k.sp + s.sp * k.a);
+    q('.lop').textContent = `${k.valve} ${Math.round(s.trip ? s.op : s.pos)} % ${k.pos || 'open'}`; q('.lop').style.setProperty('--p', s.pos.toFixed(0) + '%');
     q('.lman').textContent = s.trip ? 'Reset' : s.man ? 'Back to AUTO' : 'Take it in manual'; q('.lup').disabled = s.trip; q('.lup b').textContent = s.d ? k.up2 : k.up;
-    box.querySelectorAll('.lst button').forEach(b => { b.disabled = s.trip; b.setAttribute('aria-label', `${b.dataset.d > 0 ? 'Raise' : 'Lower'} the ${s.man ? 'valve opening' : 'setpoint'}`); });
+    box.querySelectorAll('.lst button').forEach(b => { b.disabled = s.trip; b.setAttribute('aria-label', `${b.dataset.d > 0 ? 'Raise' : 'Lower'} the ${s.man ? k.lab ? k.what : 'valve opening' : 'setpoint'}`); });
   }
   const cv = q('canvas'), g = cv.getContext('2d');
   function draw() {
@@ -77,7 +79,7 @@
     acc += Math.min(0.25, (now - last) / 1000); last = now; if (acc < (still ? 0.5 : 0.0999)) return;
     while (acc >= DT) { step(); acc -= DT; }
     if (!used) { if (!s.ev && !s.done && s.t > 4) upset(false); if (s.done && !s.ev && s.t - s.rest > 9) upset(false); }
-    q('.lpv').textContent = fx(k.sp + s.x * k.a); q('.lop').textContent = `${k.valve} ${Math.round(s.pos)} % open`; q('.lop').style.setProperty('--p', s.pos.toFixed(0) + '%'); if (s.man) q('.lv').textContent = `${Math.round(s.op)} %`;
+    q('.lpv').textContent = fx(k.sp + s.x * k.a); q('.lop').textContent = `${k.valve} ${Math.round(s.pos)} % ${k.pos || 'open'}`; q('.lop').style.setProperty('--p', s.pos.toFixed(0) + '%'); if (s.man) q('.lv').textContent = `${Math.round(s.op)} %`;
     draw();
   }
   // ---------- the visitor's hands ----------

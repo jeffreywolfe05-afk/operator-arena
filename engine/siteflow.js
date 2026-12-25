@@ -18,13 +18,13 @@ window.SiteFlow = (() => {
     off: { cols: 5, u: { mud: ['Mud pumps, pits', 'FI-201', [0, 0], [0, 0]], drl: ['Drill floor', 'ZI-104', [1, 0], [1, 0]], wct: ['Well control', 'PI-311', [1, 1], [2, 0]], sep: ['Separation', 'FI-400', [2, 0], [0, 1]], gas: ['Gas compression', 'FI-505', [3, 0], [1, 1]], exp: ['Oil and water', 'FI-602', [3, 1], [0, 2]], utl: ['Power', 'JI-702', [4, 0], [2, 1]] },
       l: [['mud', 'drl', 'o', 'Mud', 'FI-201'], ['drl', 'wct', 'o', 'Returns', 'FI-207'], ['wct', 'mud', 'o', 'Mud to pits', 'FI-207', 'hv', 'u'], ['sep', 'gas', 'g', 'Gas', 'FI-505'], ['sep', 'exp', 'p', 'Oil and water', 'FI-404', 'vh', 's'], ['gas', 'utl', 'f', 'Fuel gas', 'JI-702']] },
     // the steam loop runs round the outside: reactor, vessel, turbine, condenser, feedwater and back. A link with several tags flows when any of them does.
-    nuc: { cols: 5, u: { rx: ['Reactor core', 'NI-101', [1, 0], [0, 0]], vsl: ['Vessel and steam', 'PI-201', [2, 0], [1, 0]], tg: ['Turbine', 'JI-301', [3, 0], [2, 0]], cnd: ['Condenser', 'PI-401', [4, 0], [2, 1]], fw: ['Feedwater', 'FI-205', [2.5, 1], [1, 1]], saf: ['Emergency cooling', 'TI-602', [0, 0], [0, 2]], pwr: ['Power supply', 'XI-702', [0, 1], [1, 2]] },
-      l: [['rx', 'vsl', 's', 'Steam', 'FI-204'], ['vsl', 'tg', 's', 'To turbine', 'FI-303'], ['tg', 'cnd', 's', 'Exhaust', 'FI-303'], ['cnd', 'fw', 'w', 'Condensate', 'FI-502', 'vh', 's'], ['fw', 'rx', 'w', 'Feedwater back to the reactor', 'FI-205', 'hv', 'hv'], ['saf', 'rx', 'a', 'If needed', 'FI-606 FI-607 FI-608', 's', 's-'], ['pwr', 'saf', 'p', 'Safe power', 'XI-703 XI-704']] }
+    nuc: { cols: 5, bw: 144, u: { rx: ['Reactor core', 'NI-101', [1, 0], [0, 0]], vsl: ['Vessel and steam', 'PI-201', [2, 0], [1, 0]], tg: ['Turbine', 'JI-301', [3, 0], [2, 0]], cnd: ['Condenser', 'PI-401', [4, 0], [2, 1]], fw: ['Feedwater', 'FI-205', [2.5, 1], [1, 1]], saf: ['Emergency cooling', 'TI-602', [0, 0], [0, 2]], pwr: ['Power supply', 'XI-702', [0, 1], [1, 2]] },
+      l: [['rx', 'vsl', 's', 'Wet steam', 'FI-204'], ['vsl', 'tg', 's', 'Dry steam', 'FI-303'], ['tg', 'cnd', 's', 'Exhaust', 'FI-303'], ['cnd', 'fw', 'w', 'Condensate', 'FI-502', 'vh', 's'], ['fw', 'rx', 'w', 'Feedwater back to the reactor', 'FI-205', 'hv', 'hv'], ['saf', 'rx', 'a', 'If needed', 'FI-606 FI-607 FI-608', 's', 's-'], ['pwr', 'saf', 'p', 'Safety power', 'XI-703 XI-704']] }
   };
   const key = () => window.MAPKEY === 'portline' || !window.MAPKEY ? 'portline' : String(window.MAPKEY).replace('arena-', '');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   function geo(m, small) {
-    const cols = small ? 3 : m.cols, W = small ? 360 : 1000, bw = small ? 104 : cols === 4 ? 168 : 138, bh = small ? 56 : 58, py = small ? 80 : 92, top = small ? 6 : 8, rows = 1 + Math.max(...Object.values(m.u).map(q => q[small ? 3 : 2][1]));
+    const cols = small ? 3 : m.cols, W = small ? 360 : 1000, bw = small ? 104 : m.bw || (cols === 4 ? 168 : 138), bh = small ? 56 : 58, py = small ? 80 : 92, top = small ? 6 : 8, rows = 1 + Math.max(...Object.values(m.u).map(q => q[small ? 3 : 2][1]));
     const at = id => { const [c, r] = m.u[id][small ? 3 : 2], cw = small ? 124 : W / cols; const x = small ? 4 + c * 124 + bw / 2 : (c + 0.5) * cw; return { x, y: top + bh / 2 + r * py, c, r }; };
     return { W, H: top * 2 + bh + (rows - 1) * py, bw, bh, py, at };
   }
