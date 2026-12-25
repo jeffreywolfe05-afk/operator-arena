@@ -844,13 +844,13 @@
     return SK.part(SYM[s] || [], s === 'ship' ? '0 0 190 120' : s === 'carrier' ? '0 0 580 140' : s === 'gen' ? '0 0 140 120' : '0 0 96 96');
   }
   let lwhere = 'all';
-  const onSite = l => !!(l.at && l.at.length);
+  const onSite = l => !!(l.at && l.at.some(([u]) => PL.U[u]));
   const siteUnits = l => [...new Set((l.at || []).map(([u]) => PL.U[u]?.short).filter(Boolean))].join(' · ');
   const isModel = l => { if (!Models.has(l) || l.steps || l.ce) return false; const k = Models.keyFor(l); return LIB.findIndex(x => !x.steps && !x.ce && Models.keyFor(x) === k) === LIB.indexOf(l); };
   const inText = (l, q) => [l.n, l.c, l.sum, l.how, l.watch, l.wrong].join(' ').toLowerCase().includes(q);
   function libItems() { const q = $('libq').value.trim().toLowerCase(); return LIB.filter(l => (lcat === 'All' || l.c === lcat) && (lwhere === 'all' || (lwhere === 'site') === onSite(l)) && (!q || inText(l, q))); }
   function renderLib() {
-    const here = c => LIB.filter(l => l.c === c && onSite(l)).length, cats = ['All', ...[...new Set(LIB.map(l => l.c))].sort((a, b) => here(b) - here(a))]; // what this plant has most of comes first
+    const own = PL.MAP.libFirst || [], lead = c => own.includes(c) ? own.indexOf(c) - 9 : c === 'Concepts' ? 1 : 0, here = c => LIB.filter(l => l.c === c && onSite(l)).length, cats = ['All', ...[...new Set(LIB.map(l => l.c))].sort((a, b) => lead(a) - lead(b) || here(b) - here(a))]; // the machines only this plant has, then what it has most of; ideas come after machines
     const sq = $('libq').value.trim().toLowerCase(), scoped = LIB.filter(l => (lwhere === 'all' || (lwhere === 'site') === onSite(l)) && (!sq || inText(l, sq)));
     $('libcat').innerHTML = cats.map(c => { const n = c === 'All' ? scoped.length : scoped.filter(l => l.c === c).length; return sq && !n && lcat !== c ? '' : `<button data-c="${c}" aria-pressed="${lcat === c}"${n ? '' : ' class="zero"'}>${c}<i>${n}</i></button>`; }).join('');
     requestAnimationFrame(() => { const c = $('libcat'); c.classList.toggle('fits', c.scrollWidth <= c.clientWidth + 2); });

@@ -109,6 +109,6 @@
     sc.querySelectorAll('[data-pool]').forEach(n => { const [y, h] = n.dataset.pool.split(',').map(Number), v = cl(g('LI-601') / 5.4, 0.05, 0.97) * h; set(n, 'y', f1(y + h - v)); set(n, 'height', f1(v - 2)); n.nextElementSibling.style.opacity = cl((g('TI-602') - 35) / 60, 0, 0.6).toFixed(2); });
     sc.querySelectorAll('[data-sfp]').forEach(n => { const [y, h] = n.dataset.sfp.split(',').map(Number), v = cl(g('LI-712') / 8, 0.05, 0.98) * (h - 60) + 50; set(n, 'y', f1(y + h - v)); set(n, 'height', f1(v)); });
     sc.querySelectorAll('.npf').forEach(n => { const [x, y, w, h] = n.dataset.pf.split(',').map(Number), X = f => f1(x + 30 + cl(f, 0, 110) / 110 * (w - 40)), Y = p => f1(y + h - 30 - cl(p, 0, 125) / 125 * (h - 58)), pt = q(n, 'pt'), hot = g('XI-112') < 1.25; set(pt, 'cx', X(g('FI-105'))); set(pt, 'cy', Y(g('NI-101'))); pt.classList.toggle('al', hot);
-      const a = S.tags['FI-105'].h, b = S.tags['NI-101'].h, H = PL.HN, m = S.hi; if (a && b && n._hi !== m) { n._hi = m; let d = ''; for (let k = Math.min(1800, m); k > 0; k -= 30) { const i = ((m - k) % H + H) % H; if (a[i] != null && b[i] != null) d += (d ? 'L' : 'M') + X(a[i]) + ' ' + Y(b[i]); } set(q(n, 'trl'), 'd', d); } });
+      const a = S.tags['FI-105'].h, b = S.tags['NI-101'].h, H = PL.HN, m = S.hi; if (a && b && n._hi !== m) { n._hi = m; let d = ''; for (let k = Math.min(1800, m); k > 0; k -= 30) { const i = ((m - k) % H + H) % H; if (Number.isFinite(a[i]) && Number.isFinite(b[i])) d += (d ? 'L' : 'M') + X(a[i]) + ' ' + Y(b[i]); } set(q(n, 'trl'), 'd', d); } });
   });
 })();
