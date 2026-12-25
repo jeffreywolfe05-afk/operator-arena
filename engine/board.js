@@ -197,8 +197,8 @@ window.Board = (() => {
   function briefHtml(d) {
     const s = S(), tags = keyTags(d).slice(0, 5);
     const m = (window.MAPKEY || 'portline').replace('arena-', ''), pic = d.custom ? '' : `<img src="../assets/asg/${m}-${d.id}.jpg" alt="" draggable="false">`;
-    return `<div class="bhero">${pic}<div><p class="note bc-k">${d.board ? 'Board scenario' : d.guided ? 'Guided shift' : 'Control room'} · ${Math.round(d.limit / 60)} min of plant time</p><h2 class="bb-t">${esc(d.title)}</h2></div></div><p>${esc(d.brief)}</p>
-      <h3>Your goals</h3><ul class="deb bb-g">${d.obj.map((o, i) => `<li>${esc(o.t)}${i ? '' : ' <em>counts double</em>'}</li>`).join('')}</ul>
+    return `<div class="bhero">${pic}<div><p class="note bc-k">${d.board ? 'Board scenario' : d.guided ? 'Guided shift' : 'Control room'} · ${Math.round(d.limit / 60)} min of plant time</p><h2 class="bb-t">${esc(d.title)}</h2></div></div><div class="bb-c"><p>${esc(d.brief)}</p>
+      <h3>Your goals</h3><ul class="deb bb-g">${d.obj.map((o, i) => `<li>${esc(o.t)}${i ? '' : ' <em>counts double</em>'}</li>`).join('')}</ul></div>
       ${tags.length ? `<h3>Keep an eye on</h3><div class="bb-w">${tags.map(id => { const t = s.tags[id]; return `<span><small>${id} · ${esc(t.desc)}</small><b>${fixd(t.v, t.dec)} ${esc(t.eu)}</b></span>`; }).join('')}</div>` : ''}
       <p class="note">${(d.crew || []).length ? 'The outside crew handles the repair on its own clock. Your job is the board. ' : ''}Scored on goals 45, decisions 20, response 15, stability 10 and board work 10.</p>
       <div class="mbtns stick"><button class="pri" data-m="bd-go">Take the board</button><button data-m="list">Back to the list</button></div>`;

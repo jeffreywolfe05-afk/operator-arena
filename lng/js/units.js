@@ -346,8 +346,8 @@
       T('LI-415', { desc: 'Propane suction drum level', eu: '%', v: 6, alm: { h: 50, hh: 80 } });
       V('FV-404', { desc: 'K-401 anti-surge recycle valve', pos: 0, stroke: 2 });
       V('FV-408', { desc: 'K-402 hot gas bypass / anti-surge valve', pos: 0, stroke: 2 });
-      P('K-401', { desc: 'MR compressor string (GT-401)', rated: 900, run: true, kind: 'comp' });
-      P('K-402', { desc: 'Propane compressor string (GT-402)', rated: 600, run: true, kind: 'comp' });
+      P('K-401', { drv: 'Gas turbine GT-401', desc: 'MR compressor string (GT-401)', rated: 900, run: true, kind: 'comp' });
+      P('K-402', { drv: 'Gas turbine GT-402', desc: 'Propane compressor string (GT-402)', rated: 600, run: true, kind: 'comp' });
       P('P-407B', { desc: 'K-401 auxiliary lube oil pump', rated: 12, auto: true });
       C('FIC-404', { desc: 'K-401 anti-surge', pv: 'FI-404', out: 'FV-404', sp: 1500, hi: 3000, kp: 1.2, ti: 4, op: 0 });
       C('PIC-409', { desc: 'Propane suction pressure (hot gas bypass)', pv: 'PI-409', out: 'FV-408', sp: 0.2, lo: -0.5, hi: 3, kp: 1.2, ti: 8, op: 0 });
@@ -667,9 +667,9 @@
       T('XI-709', { desc: 'Spinning reserve', eu: 'MW', hi: 100, v: 24, alm: { l: 8 } });
       V('FV-704', { desc: 'Fuel gas make-up from feed', pos: 58 });
       V('FV-705', { desc: 'Hot oil heater fuel valve', pos: 55 });
-      P('GTG-701A', { desc: 'Gas turbine generator A', rated: 400, run: true, kind: 'gen', partner: 'GTG-701C' });
-      P('GTG-701B', { desc: 'Gas turbine generator B', rated: 400, run: true, kind: 'gen', partner: 'GTG-701C' });
-      P('GTG-701C', { desc: 'Gas turbine generator C (standby)', rated: 400, kind: 'gen', auto: o.gtgAuto ?? true });
+      P('GTG-701A', { drv: 'Gas turbine', desc: 'Gas turbine generator A', rated: 400, run: true, kind: 'gen', partner: 'GTG-701C' });
+      P('GTG-701B', { drv: 'Gas turbine', desc: 'Gas turbine generator B', rated: 400, run: true, kind: 'gen', partner: 'GTG-701C' });
+      P('GTG-701C', { drv: 'Gas turbine', desc: 'Gas turbine generator C (standby)', rated: 400, kind: 'gen', auto: o.gtgAuto ?? true });
       P('P-706A', { desc: 'Hot oil pump A', rated: 90, run: true, partner: 'P-706B' });
       P('P-706B', { desc: 'Hot oil pump B', rated: 90, partner: 'P-706A', auto: true });
       P('P-708', { desc: 'Flare KO drum pump', rated: 20, auto: true });

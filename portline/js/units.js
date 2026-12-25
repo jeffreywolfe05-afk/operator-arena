@@ -492,7 +492,7 @@
       P('P-504B', { desc: 'Feedwater pump B', rated: 180, partner: 'P-504A', auto: !o.noAuto504 });
       P('K-501', { desc: 'Boiler forced draught fan', rated: 140, run: true, kind: 'blower' });
       P('K-502', { desc: 'Boiler induced draught fan', rated: 160, run: true, kind: 'blower' });
-      P('TG-501', { desc: 'Turbine generator', rated: 400, run: true, kind: 'tg' });
+      P('TG-501', { drv: 'Steam turbine', meter: 'JI-508', desc: 'Turbine generator', rated: 400, run: true, kind: 'tg' });
       V('FV-502', { desc: 'Boiler firing valve', pos: 58, stroke: 15 });
       V('FV-503', { desc: 'Feedwater valve', pos: 47 });
       V('FV-506', { desc: 'Deaerator make-up valve', pos: 44 });

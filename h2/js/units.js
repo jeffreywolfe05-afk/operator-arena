@@ -826,7 +826,7 @@
       V('XV-605', { desc: 'Trailer bay ESD valve', kind: 'xv', stroke: 2, pos: 100 });
       V('IV-610', { desc: 'Fuel cell power demand', pos: 0, stroke: 30 });
       P('K-609', { desc: 'Trailer fill precooler (chiller)', rated: 90, kind: 'comp', run: !!o.precool });
-      P('FC-610', { desc: 'Fuel cell peaker (10 MW PEMFC)', rated: 120, kind: 'gen', run: !!o.fc });
+      P('FC-610', { drv: 'Fuel cell stacks', meter: 'JI-610', desc: 'Fuel cell peaker (10 MW PEMFC)', rated: 120, kind: 'gen', run: !!o.fc });
       S.pmp['FC-610'].permit = () => g('PI-601') < 30 ? 'Start permissive: storage must be above 30 barg.' : null;
       C('FIC-601', { desc: 'Pipeline injection (nomination)', pv: 'FI-601', out: 'FV-601', sp: o.nom ?? 3100, hi: 5000, kp: 0.3, ti: 8, op: 60 });
       C('FIC-605', { desc: 'Trailer filling rate', pv: 'FI-605', out: 'FV-605', sp: o.fillSp ?? 0, hi: 2000, kp: 0.25, ti: 6, op: 0, mode: o.fillSp ? 'AUTO' : 'MAN' });

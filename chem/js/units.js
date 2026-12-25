@@ -412,7 +412,7 @@
       V('FV-312', { desc: 'Lean carbonate valve', pos: 68.75 });
       V('FV-313', { desc: 'Regenerator steam valve', pos: 50 });
       V('LV-317', { desc: 'Rich carbonate level valve', pos: 61 });
-      P('K-301', { desc: 'Recycle compressor (steam turbine drive)', rated: 600, run: true, kind: 'comp' });
+      P('K-301', { drv: 'Steam turbine', desc: 'Recycle compressor (steam turbine drive)', rated: 600, run: true, kind: 'comp' });
       P('P-312A', { desc: 'Lean carbonate pump A', rated: 220, run: true, partner: 'P-312B' });
       P('P-312B', { desc: 'Lean carbonate pump B', rated: 220, partner: 'P-312A', auto: o.p312Auto ?? true });
       C('FIC-301', { desc: 'Cycle gas flow (K-301 speed)', pv: 'FI-301', out: 'SV-301', sp: 1025, hi: 1400, kp: 0.3, ti: 8, op: 90.5 });

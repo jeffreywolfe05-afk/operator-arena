@@ -307,8 +307,8 @@
       P('P-501A', { desc: 'Condensate pump A', rated: 300, run: true, partner: 'P-501C', permit: cp });
       P('P-501B', { desc: 'Condensate pump B', rated: 300, run: !i.off, partner: 'P-501C', permit: cp });
       P('P-501C', { desc: 'Condensate pump C (standby)', rated: 300, run: false, auto: true, permit: cp });
-      P('P-505A', { desc: 'Steam-driven feed pump A', rated: 0, run: n > 0, permit: fp });
-      P('P-505B', { desc: 'Steam-driven feed pump B', rated: 0, run: n > 1, permit: fp });
+      P('P-505A', { drv: 'Steam turbine', meter: 'SI-505', desc: 'Steam-driven feed pump A', rated: 0, run: n > 0, permit: fp });
+      P('P-505B', { drv: 'Steam turbine', meter: 'SI-506', desc: 'Steam-driven feed pump B', rated: 0, run: n > 1, permit: fp });
       P('P-506', { desc: 'Motor-driven start-up feed pump', rated: 420, run: su, permit: () => pwrFor(S, 'norm') || suct(15) });
       C('FIC-505', { desc: 'Feedwater flow', pv: 'FI-205', out: 'SV-505', sp: W, hi: 8000, kp: 0.45, ti: 7, op: op0, mode: n ? 'CAS' : 'MAN', from: 'LIC-202', cas: () => S.u.vsl.dem });
       C('LIC-508', { desc: 'High-pressure heater level', pv: 'LI-508', out: 'LV-508', sp: 50, kp: 1.2, ti: 40, dir: -1, op: 50 });
@@ -406,8 +406,8 @@
       V('TV-710', { desc: 'Closed cooling water cooler valve', pos: 50, stroke: 20 });
       V('TV-711', { desc: 'Fuel pool cooler valve', pos: 50, stroke: 20 });
       const dg = () => g('LI-707') < 1 ? 'The diesel fuel tank is empty.' : !S.u.pwr.dc ? 'The batteries are flat, so the starting system has no power.' : null;
-      P('G-705A', { desc: 'Diesel generator A', rated: 700, run: false, auto: true, kind: 'gen', permit: dg });
-      P('G-705B', { desc: 'Diesel generator B', rated: 700, run: false, auto: true, kind: 'gen', permit: dg });
+      P('G-705A', { drv: 'Diesel engine', desc: 'Diesel generator A', rated: 700, run: false, auto: true, kind: 'gen', permit: dg });
+      P('G-705B', { drv: 'Diesel engine', desc: 'Diesel generator B', rated: 700, run: false, auto: true, kind: 'gen', permit: dg });
       P('P-709A', { desc: 'Service water pump A', rated: 110, run: true, partner: 'P-709B', permit: () => pwrFor(S, 'A') });
       P('P-709B', { desc: 'Service water pump B', rated: 110, run: false, auto: true, permit: () => pwrFor(S, 'B') });
       P('P-710A', { desc: 'Closed cooling water pump A', rated: 60, run: true, partner: 'P-710B', permit: () => pwrFor(S, 'A') });

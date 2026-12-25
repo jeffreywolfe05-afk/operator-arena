@@ -336,7 +336,7 @@
       T('PI-409', { desc: 'Lube oil header', eu: 'bar', hi: 4, dec: 2, v: 2.4, alm: { l: 1.6, ll: 1.2 } });
       V('SV-401', { desc: 'Turbine governor valve', pos: 64, stroke: 8, stic: o.gov ?? 0 });
       V('FV-406', { desc: 'Anti-surge recycle valve', pos: 0, stroke: 3 });
-      P('K-401', { desc: 'Synthesis gas compressor and turbine', rated: 0, run: true, kind: 'comp' });
+      P('K-401', { drv: 'Steam turbine', meter: 'SI-401', desc: 'Synthesis gas compressor and turbine', rated: 0, run: true, kind: 'comp' });
       P('P-409B', { desc: 'Auxiliary lube oil pump', rated: 30, auto: true, kind: 'pump' });
       C('PIC-403', { desc: 'Suction pressure (turbine speed)', pv: 'PI-403', out: 'SV-401', sp: 28.5, hi: 40, kp: 2.2, ti: 25, dir: -1, op: 64 });
       C('FIC-406', { desc: 'Anti-surge (surge margin)', pv: 'XI-405', out: 'FV-406', sp: 10, hi: 60, kp: 3, ti: 6, dir: 1, op: 0 });
@@ -618,7 +618,7 @@
       V('FV-704', { desc: 'Auxiliary boiler firing', char: 'eq', pos: 45 });
       V('FV-708', { desc: 'Feedwater control valve', char: 'eq', pos: 60, stroke: 6 });
       V('TV-706', { desc: 'Attemperator spray', pos: 30 });
-      P('P-707A', { desc: 'Boiler feedwater pump A (turbine)', rated: 400, run: true, partner: 'P-707B' });
+      P('P-707A', { drv: 'Steam turbine', desc: 'Boiler feedwater pump A (turbine)', rated: 400, run: true, partner: 'P-707B' });
       P('P-707B', { desc: 'Boiler feedwater pump B (motor)', rated: 400, partner: 'P-707A', auto: o.bfwAuto ?? true });
       C('PIC-701', { desc: 'HP header pressure (aux boiler firing)', pv: 'PI-701', out: 'FV-704', sp: 118, hi: 140, kp: 1.5, ti: 60, op: 45 });
       C('FIC-708', { desc: 'Feedwater flow', pv: 'FI-708', out: 'FV-708', sp: 180, hi: 400, kp: 0.3, ti: 6, op: 60, mode: 'CAS', from: 'LIC-702', cas: () => { const c = PL.S.ctl['LIC-702']; return clamp(g('FI-703') + (c.op - 50) * 3, 0, 400); } });

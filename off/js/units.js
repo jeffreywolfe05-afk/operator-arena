@@ -373,7 +373,7 @@
       V('FV-502', { desc: 'Anti-surge recycle valve', pos: 8, stroke: 2 });
       V('PV-406', { desc: 'Separator pressure relief to flare', pos: 0, stroke: 3 });
       V('LV-508', { desc: 'Scrubber drain valve', pos: 20 });
-      P('K-501', { desc: 'Export gas compressor (GT drive)', rated: 0, run: true, kind: 'comp' });
+      P('K-501', { drv: 'Gas turbine', meter: 'SI-501', desc: 'Export gas compressor (GT drive)', rated: 0, run: true, kind: 'comp' });
       C('PIC-401', { desc: 'Separator pressure (compressor speed)', pv: 'PI-401', out: 'SV-501', sp: 45, hi: 90, kp: 2.5, ti: 30, dir: -1, op: 62 });
       C('FIC-502', { desc: 'Anti-surge controller', pv: 'XI-503', out: 'FV-502', sp: 12, lo: -20, hi: 60, kp: 3, ti: 6, op: 8 });
       C('PIC-406', { desc: 'Separator relief to flare', pv: 'PI-401', out: 'PV-406', sp: 52, hi: 90, kp: 4, ti: 8, dir: -1, op: 0 });
@@ -514,9 +514,9 @@
       T('XI-706', { desc: 'Significant wave height', eu: 'm', hi: 12, dec: 1, v: S.u.utl.wave, alm: { h: 4.5 } });
       T('WI-707', { desc: 'Wind speed', eu: 'kn', hi: 80, dec: 0, v: S.u.utl.wind, alm: { h: 45 } });
       T('FI-703', { desc: 'Seawater lift', eu: 'm³/h', hi: 6000, dec: 0, v: 3200, alm: { l: 2000 } });
-      P('GTG-701A', { desc: 'Gas turbine generator A', rated: 14, run: true, kind: 'gen', partner: 'GTG-701C' });
-      P('GTG-701B', { desc: 'Gas turbine generator B', rated: 14, run: true, kind: 'gen', partner: 'GTG-701C' });
-      P('GTG-701C', { desc: 'Gas turbine generator C (standby)', rated: 14, kind: 'gen', auto: o.gtgAuto ?? false });
+      P('GTG-701A', { drv: 'Gas turbine', desc: 'Gas turbine generator A', rated: 14, run: true, kind: 'gen', partner: 'GTG-701C' });
+      P('GTG-701B', { drv: 'Gas turbine', desc: 'Gas turbine generator B', rated: 14, run: true, kind: 'gen', partner: 'GTG-701C' });
+      P('GTG-701C', { drv: 'Gas turbine', desc: 'Gas turbine generator C (standby)', rated: 14, kind: 'gen', auto: o.gtgAuto ?? false });
       P('P-703A', { desc: 'Seawater lift pump A', rated: 1800, run: true, partner: 'P-703B' });
       P('P-703B', { desc: 'Seawater lift pump B', rated: 1800, run: true, partner: 'P-703C' });
       P('P-703C', { desc: 'Seawater lift pump C (standby)', rated: 1800, auto: true });

@@ -327,8 +327,8 @@
       V('FV-608', { desc: 'Low-pressure injection valves', pos: 0, stroke: 15 });
       V('TV-609', { desc: 'Pool cooler water valve', pos: 0, stroke: 20 });
       V('XV-613', { desc: 'Filtered containment vent', kind: 'xv', pos: 0, stroke: 20 });
-      P('P-606', { desc: 'RCIC steam-driven pump', rated: 0, run: false, auto: true });
-      P('P-607', { desc: 'HPCI steam-driven pump', rated: 0, run: false, auto: true });
+      P('P-606', { drv: 'Steam turbine', desc: 'RCIC steam-driven pump', rated: 0, run: false, auto: true });
+      P('P-607', { drv: 'Steam turbine', desc: 'HPCI steam-driven pump', rated: 0, run: false, auto: true });
       P('P-608A', { desc: 'Low-pressure injection and pool cooling pump A', rated: 180, run: false, auto: true });
       P('P-608B', { desc: 'Low-pressure injection and pool cooling pump B', rated: 180, run: false, auto: true });
       P('P-614', { desc: 'Boron injection pump', rated: 60, run: false });

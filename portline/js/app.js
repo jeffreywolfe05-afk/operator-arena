@@ -279,7 +279,7 @@
       h = `
       <div class="big" data-live="pst">${p.trip ? '<span class="warn">TRIPPED</span>' : p.run ? '<span class="runs">RUNNING</span>' : 'STOPPED'}</div>
       <div class="note" data-live="pwhy">${p.trip ? 'Trip cause: ' + esc(p.tripWhy) : ''}</div>
-      <table><tr><td>Motor current</td><td data-live="amps">${p.amps.toFixed(0)} A</td></tr>${p.partner ? `<tr><td>Partner pump</td><td>${p.partner}</td></tr>` : ''}</table>
+      <table>${p.drv ? `<tr><td>Driven by</td><td>${p.drv}</td></tr>` : ''}${duty(p)[0] ? `<tr><td>${duty(p)[0]}</td><td data-live="amps">${duty(p)[1]}</td></tr>` : ''}${p.partner ? `<tr><td>Partner pump</td><td>${p.partner}</td></tr>` : ''}</table>
       <div class="row"><button data-act="start">Start</button><button data-act="stop">Stop</button><button data-act="reset" ${p.trip ? '' : 'disabled'}>Reset trip</button></div>
       ${p.partner || ['P-404B', 'P-602'].includes(p.id) ? `<div class="row"><button data-act="auto" aria-pressed="${p.auto}" class="${p.auto ? 'on' : ''}">Auto-start standby: ${p.auto ? 'ON' : 'OFF'}</button></div>` : ''}
       ${eqOf(p.id) ? actRow(eqOf(p.id)) : ''}
@@ -326,7 +326,7 @@
     const set = (k, v) => { const n = fp.querySelector(`[data-live="${k}"]`); if (n) n.textContent = v; };
     if (s.k === 'ctl') { const c = S().ctl[s.id], t = S().tags[c.pv]; set('pv', fixd(t.v, t.dec)); set('op', c.op.toFixed(1)); set('op4', c.op.toFixed(1) + ' %'); set('sp4', c.sp.toFixed(t.dec) + ' ' + t.eu); if (c.out) set('vp', S().vlv[c.out].pos.toFixed(1)); const b = fp.querySelector('[data-live="opbar"]'); if (b) b.style.width = c.op + '%'; const pc = v => PL.clamp((v - t.lo) / (t.hi - t.lo) * 100, 0, 100); const h = (k, v) => { const n = fp.querySelector(`[data-live="${k}"]`); if (n) n.style.height = v + '%'; }; h('vpv', pc(t.v)); h('vsp', pc(c.sp)); h('vop', c.op); { const mk = fp.querySelector('[data-live="vspm"]'); if (mk) mk.style.bottom = pc(c.sp) + '%'; } set('pv2', fixd(t.v, t.dec)); set('op2', c.op.toFixed(0) + '%'); }
     if (s.k === 'tag') { const t = S().tags[s.id]; set('pv', fixd(t.v, t.dec)); }
-    if (s.k === 'pmp') set('amps', S().pmp[s.id].amps.toFixed(0) + ' A');
+    if (s.k === 'pmp') set('amps', duty(S().pmp[s.id])[1]);
     fp.querySelectorAll('[data-livet]').forEach(n => { const a = almState(n.dataset.livet); n.textContent = fmtv(n.dataset.livet); n.classList.toggle('alm', !!a); n.classList.toggle('p2', a > 1); });
   }
   const handSet = v => v.kind !== 'xv' && !/^XV/.test(v.id) && !Object.values(S().ctl).some(c => c.out === v.id), vcmdText = v => handSet(v) ? v.cmd.toFixed(0) + ' %' : v.cmd > 50 ? 'OPEN' : 'CLOSED';
@@ -832,7 +832,7 @@
     { const ab = $('libcat').querySelector('[aria-pressed=true]'); if (ab && lcat !== 'All') requestAnimationFrame(() => { const c = $('libcat'); c.scrollLeft = ab.offsetLeft - c.offsetLeft - 20; }); }
     $('libwhere').querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === lwhere));
     const lq = $('libq').value.trim().toLowerCase(), hit = l => { const n = l.n.toLowerCase(), i = lq ? n.search(new RegExp('\\b' + lq.replace(/[^\w ]/g, '.'))) : -1; return i < 0 ? 9 : 3 - (n.endsWith(lq) || n.endsWith(lq + 's') ? 2 : 0) - (i === 0 ? 1 : 0); };
-    const items = libItems().sort((a, b) => hit(a) - hit(b) || !!onSite(b) - !!onSite(a) || cats.indexOf(a.c) - cats.indexOf(b.c)), mod = items.filter(isModel), ref = items.filter(l => !isModel(l));
+    const items = libItems().sort((a, b) => !!(lq && onSite(b) && hit(b) < 9) - !!(lq && onSite(a) && hit(a) < 9) || hit(a) - hit(b) || !!onSite(b) - !!onSite(a) || cats.indexOf(a.c) - cats.indexOf(b.c)), mod = items.filter(isModel), ref = items.filter(l => !isModel(l));
     MV.list = mod.map(l => LIB.indexOf(l));
     $('libsum').innerHTML = `Showing <b>${items.length}</b> of ${LIB.length} entries${items.length ? ' · ' : ''}${mod.length ? `<b>${mod.length}</b> interactive 3D model${mod.length === 1 ? '' : 's'}` : items.length ? `<b>${items.filter(l => Models.has(l)).length}</b> with a 3D model` : ''}`;
     const tile = l => { const i = LIB.indexOf(l); return `<button class="ltile" data-m3="${i}" aria-label="Explore ${esc(l.n)} in 3D"><span class="thumb3">${sym(l.s)}</span><span class="ltb"><small>${l.c}</small><b>${l.n}</b><span class="lts">${l.sum}</span><span class="ltf">${onSite(l) ? `<em class="on">On site · ${siteUnits(l)}</em>` : '<em>Wider industry</em>'}<i>Explore in 3D ›</i></span></span></button>`; };
@@ -894,6 +894,8 @@
 
   // ---------- global alarm banner ----------
   let abSig = '';
+  // how hard a machine works: a motor by its current, a turbine or generator by its speed, its power or its load
+  const duty = p => { const t = p.meter && S().tags[p.meter]; return t ? [t.eu === 'rpm' ? 'Speed' : 'Power', `${t.v.toFixed(t.dec)} ${t.eu}`] : p.drv ? p.load ? ['Load', `${p.run ? Math.round(p.load * 100) : 0} %`] : [] : ['Motor current', `${p.amps.toFixed(0)} A`]; };
   // the − and + buttons move a setpoint in round steps of about a hundredth of its range: 1, 2 or 5 times a power of ten
   const nextSp = (v, d, t) => { const r = (t.hi - t.lo) / 100, p = 10 ** Math.floor(Math.log10(r)), m = r / p, s = Math.max((m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p, 10 ** -t.dec), e = s * 1e-6; return +(d > 0 ? Math.floor((v + e) / s + 1) * s : Math.ceil((v - e) / s - 1) * s).toFixed(6); };
   const spHeld = c => c.mode === 'CAS' || (c.mode === 'MAN' && c.track); // the setpoint is not the operator's to move
