@@ -505,6 +505,7 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 #v-profile .xnext{margin:14px 0}
 /* assignments: next shift and standing side by side, then the list; the leaderboard strip comes after it */
 @media(min-width:1001px){#v-assignments.on .wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:16px}#v-assignments.on .wrap>*{grid-column:1/-1}#v-assignments.on #xnow{grid-column:1}#v-assignments.on .wrap>.aprog{grid-column:2;margin:0 0 16px;align-content:center;grid-template-columns:auto minmax(0,1fr)}#v-assignments.on .aprog .rank{grid-row:auto}#v-assignments.on .aprog .bar,#v-assignments.on .aprog .rstats{grid-column:1/-1}#v-assignments.on .aprog p.rstats{flex-direction:column;gap:5px;font-size:15px;margin:8px 0 0}#v-assignments.on #xnow .xnext{height:calc(100% - 16px)}#v-assignments.on .xnext>div{align-self:center}#v-assignments.on .wrap>.xstrip,#v-assignments.on .wrap>.xcust{order:3}}
+@media(min-width:701px) and (max-width:1000px){#v-assignments.on .wrap{display:flex;flex-direction:column}#v-assignments.on .wrap>.xstrip,#v-assignments.on .wrap>.xcust{order:3}.xranks .xbcard,.xranks .xpbs{order:-1}}
 .acard.pc .abody>p{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}
 .acard.pc .arow{flex-wrap:nowrap;align-items:flex-end}.acard.pc .arow .meta{flex:1 1 0;min-width:0;gap:2px 12px}.acard.pc .arow button{flex:none}.acard.pc .xbrd{margin:0}
 .acard .best.ok,.acard .best.cl{color:#6fdc93}.acard .best.no{color:#ffb36b}.acard.pc .apic b.ok,.acard.pc .apic b.cl{border-color:#3ecf6e}.acard.pc .apic b.no{border-color:#ff9a5c}.acard.pc .apic b.cl{background:#1d6b3a}
@@ -524,7 +525,7 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 .pins .mlink{margin:0;padding:8px 0;font-weight:600;font-size:14.5px;text-decoration:none;color:#7fb0ff}.phist li small{white-space:normal!important;overflow:visible!important;line-height:1.35}.phist .phspark{height:54px}
 .pbad li{align-content:start}.pbad li:not(.on){opacity:1!important}.pbad li:not(.on) b{color:#c9d4e6}.pbad li:not(.on) small{color:#9fb0c8}
 /* leaderboards: the board itself first */
-.xranks{align-items:start}@media(min-width:901px){.xranks{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}.xranks .xbcard{grid-column:1;grid-row:1/span 3}.xranks .xpbs{grid-row:1}}
+.xranks{align-items:start}@media(min-width:901px){.xranks{grid-template-columns:minmax(0,6fr) minmax(0,5fr);grid-template-rows:auto auto 1fr}.xranks .xbcard{grid-column:1;grid-row:1/span 3}.xranks .xpbs{grid-row:1}}
 .xboard .cs{white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere}
 @media(max-width:700px),(max-height:520px) and (max-width:1000px){
 .hero .cta .xcta,.hero .cta .ghost{width:100%;box-sizing:border-box}.hero .cta .xcta{align-items:center;text-align:center}
@@ -535,6 +536,10 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 .acard.pc .b2{display:none}.acard.pc .arow{align-items:center}.acard.pc .arow button{padding:0 15px}.acard.pc .xbrd{display:none}
 .xranks .xbcard{order:-1}.xranks .xpbs{order:-1}.xpbs .xtab th:nth-child(3),.xpbs .xtab td:nth-child(3){display:none}
 }
+.xbot{font-size:11px!important}
+@media(max-width:700px),(max-height:520px) and (max-width:1000px){.hlive small{font-size:12px!important}.hlive .v i{font-size:12px!important}.hero-gl .livechip{font-size:12px!important}.hero-gl .livechip b{display:none!important}.hero-gl .herocta,.hero-gl .nightbtn{min-height:38px!important;min-width:38px}.xhome>a{padding:9px 0}.xseg button,.edroot button,#v-editor button{min-height:38px!important}.xchk{min-height:38px;display:flex;align-items:center}.pname input{min-height:38px}#v-editor .xsn,#v-editor small{font-size:12px!important}}
+@media(max-width:700px){.hlive a{padding-left:7px!important;padding-right:5px!important}.hlive small{letter-spacing:-.025em}}
+@media(max-height:520px) and (min-width:521px) and (max-width:1000px){.xnext{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.xnext img{height:100%}.xnext .pri{width:auto}}
 
 /* ---- end: opening pages, assignments, profile ---- */
 

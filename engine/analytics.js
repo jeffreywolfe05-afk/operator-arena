@@ -131,7 +131,7 @@
   const nextUp = not => Board.nextOf(X.scns(), best(), not) || X.scns().filter(s => s.id !== not && best()[s.id] < 90).sort((a, b) => best()[a.id] - best()[b.id])[0] || null;
   const dots = s => `<span class="dots" aria-label="Difficulty ${s.level} of 3">${'●'.repeat(s.level)}${'○'.repeat(3 - s.level)}</span>`;
   X.nextCard = (not, head) => {
-    const s = nextUp(not), B = best(), fresh = !Object.keys(B).length; if (!s || X.SHOP) return ''; const b = B[s.id];
+    if (X.SHOP) return ''; const s = nextUp(not), B = best(), fresh = !Object.keys(B).length; if (!s) return ''; const b = B[s.id];
     return `<section class="xnext" style="--c:${(PL.U[s.unit] || {}).hue || '#ff8a3d'}"><img src="${pic(s)}" alt=""><div><small>${head || (fresh ? 'Start here' : b == null ? 'Your next shift' : b >= 75 ? 'Go for a clean shift' : 'Worth another go')}</small><h3>${esc(s.title)}</h3><p>${esc(s.brief)}</p><div class="xn-m">${dots(s)}<span>${kind(s)}</span><span>${Math.round(s.limit / 60)} min of plant time</span>${b != null ? `<span>Best ${b}</span>` : ''}</div><button class="pri" ${not ? 'data-m="bd-next" data-id' : 'data-first'}="${esc(s.id)}">${fresh ? 'Start the first shift' : 'Start this shift'}</button></div></section>`;
   };
   const STEP = [0, 0.15, 0.35, 0.6, 0.85, 1];
@@ -159,7 +159,7 @@
     }
     if (w.innerHTML) { mb.querySelector('.mbtns').before(w); worth = w.cloneNode(true); }
   });
-  const report = () => { const r = Board.run, mb = $('modalBody'), q = s => (mb.querySelector(s) || {}).innerText || ''; if (!r) return ''; return [`Shift report: ${r.def.title}`, `${X.mapName()}, ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}, ${NET.me ? NET.me.callsign : ''}`, `Score ${q('.score').replace(/\s+/g, ' ')} (${q('.grade').toLowerCase()})`, '', ...[...mb.querySelectorAll('.bd-c>li')].flatMap(li => [li.querySelector('div').innerText.replace(/\s*\n\s*/g, ': '), ...[...li.querySelectorAll('small')].map(x => '  ' + x.innerText.replace(/\s+/g, ' '))]), '', 'Goals', ...r.def.obj.map((o, i) => `  ${r.st[i] === 'ok' ? '[x]' : '[ ]'} ${o.t}`)].join('\n'); };
+  const report = () => { const r = Board.run, mb = $('modalBody'), q = s => (mb.querySelector(s) || {}).innerText || ''; if (!r) return ''; return [`Shift report: ${r.def.title}`, `${X.mapName()}, ${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}, ${NET.me ? NET.me.callsign : ''}`, `Score ${q('.score').replace(/\s+/g, ' ')} (${q('.grade').toLowerCase()})`, '', ...[...mb.querySelectorAll('.bd-c>li')].flatMap(li => [li.querySelector('div').innerText.replace(/\s*\n\s*/g, ': '), ...[...li.querySelectorAll('small')].map(x => '  ' + x.innerText.replace(/\s+/g, ' ').replace(/^(−\d+) ?/, '$1 '))]), '', 'Goals', ...r.def.obj.map((o, i) => `  ${r.st[i] === 'ok' ? '[x]' : '[ ]'} ${o.t}`)].join('\n'); };
   document.addEventListener('click', async e => { const b = e.target.closest('[data-report]'); if (!b) return; const t = report(); try { await navigator.clipboard.writeText(t); b.textContent = 'Report copied'; } catch { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; a.className = 'xrep'; a.rows = 8; b.replaceWith(a); a.select(); } });
   document.addEventListener('click', e => { const b = e.target.closest('[data-first]'); if (b) { const s = X.scns().find(q => q.id === b.dataset.first); if (s) APP.startScn(s); } });
   function radar(M) {
