@@ -1,4 +1,4 @@
-/* The unit drawing, shared by all six maps.
+/* The unit drawing, shared by all maps.
    Schem.make(h) gives { svg(unit), upd(screen) }. A unit's drawing is the list `g` in its units.js; engine/layout.js holds
    the checked positions of readings, labels and pipe ends, and is applied once here. */
 (() => {
@@ -39,11 +39,12 @@
 
   function make(H) {
     const { S, esc, ctlFor } = H;
+    const UN = e => { const k = Schem.kinds[e[0]]; return !!k && !!k.under; };
     const order = g => { const k = ['ld', 'L', 'sg', 'sa']; return [...k.flatMap(t => g.filter(e => e[0] === t)), ...g.filter(e => !k.includes(e[0]))]; };
     // a thin dotted line from a reading to what it measures, where the drawing does not give one
     const autoLd = g => { const segs = [], shapes = [], rims = [], out = [];
       for (const e of g) { if (e[0] === 'L') { const pts = P2(e[1]); for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1], pts[i], e[3]]); }
-        else if (VES[e[0]]) edgesOf(e).forEach(s => rims.push([s, e[5], e[6], e[7]]));
+        else if (VES[e[0]] || Schem.kinds[e[0]]?.ves) edgesOf(e).forEach(s => rims.push([s, e[5], e[6], e[7]]));
         else if (['pump', 'hx', 'comp', 'gen'].includes(e[0])) shapes.push([e[1] - 14, e[2] - 14, 28, 28, e[3]]);
         else if (e[0] === 'clar') shapes.push([e[1] - e[3], e[2] - e[3] * 0.4, e[3] * 2, e[3] * 0.8, null]); }
       const boxes = g.filter(e => e[0] === 'v' || e[0] === 'c').map(e => [e[1], e[2], e[0] === 'v' ? 126 : 148, e[0] === 'v' ? 40 : 57]);
@@ -85,7 +86,7 @@
         s += `<path class="ln ${e[2]}" d="M${x} ${y}L${f1(x + (q[0] - x) / L * 9)} ${f1(y + (q[1] - y) / L * 9)}"/>`; }
       return s; };
     // where a pipe meets a vessel: a flange
-    const flanges = g => { const V = g.filter(e => VES[e[0]] && e[0] !== 'derrick'); let s = '';
+    const flanges = g => { const V = g.filter(e => (VES[e[0]] || Schem.kinds[e[0]]?.ves) && e[0] !== 'derrick'); let s = '';
       for (const e of g) { if (e[0] !== 'L') continue; const p = P2(e[1]); for (const [a, b] of [[0, 1], [p.length - 1, p.length - 2]]) { const [x, y] = p[a], q = p[b]; if (!q) continue; const L = Math.hypot(q[0] - x, q[1] - y); if (L < 16) continue;
         if (g.some(a => a[0] === 'ar' && Math.hypot(a[1] - x, a[2] - y) < 12)) continue; const on = V.some(v => x >= v[1] - 4 && x <= v[1] + v[3] + 4 && y >= v[2] - 4 && y <= v[2] + v[4] + 4 && !(q[0] > v[1] + 3 && q[0] < v[1] + v[3] - 3 && q[1] > v[2] + 3 && q[1] < v[2] + v[4] - 3)); if (!on) continue;
         const ux = (q[0] - x) / L, uy = (q[1] - y) / L, cx = x + ux * 7, cy = y + uy * 7; s += `M${f1(cx - uy * 6)} ${f1(cy + ux * 6)}L${f1(cx + uy * 6)} ${f1(cy - ux * 6)}`; } }
@@ -136,7 +137,8 @@
         case 'carrier': { let d = ''; for (let k = 0; k < 4; k++) { const cx = x + 120 + k * 105; d += `<path class="eqp" ${G('h')} d="M${cx - 42} ${y} A42 38 0 0 1 ${cx + 42} ${y}"/>`; } return `<g class="hot" data-k="eq" data-id="SHIP"><path class="eqp" ${G('h')} d="M${x} ${y} H${x + 560} L${x + 530} ${y + 60} H${x + 20} Z"/>${d}<rect class="eqp" x="${x + 14}" y="${y - 44}" width="46" height="44"/><text class="lbl" x="${x + 36}" y="${y + 38}">LNG carrier · 174 000 m³</text><path d="M${x - 40} ${y + 74} q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#3f7fc4" stroke-width="2" opacity=".7"/></g>`; }
         case 'blower': return `<g class="hot" data-k="pmp" data-id="${e[3]}"><circle class="eqp mch" data-pmp="${e[3]}" cx="${x}" cy="${y}" r="18"/><path class="imp2" d="M${x - 9} ${y - 9} Q${x} ${y - 6} ${x} ${y} Q${x} ${y + 6} ${x + 9} ${y + 9} M${x + 9} ${y - 9} Q${x + 6} ${y} ${x} ${y} Q${x - 6} ${y} ${x - 9} ${y + 9}"/>${trip(x, y)}<text class="sm" x="${x}" y="${e[4] === 'u' ? y - 24 : y + 35}" text-anchor="middle">${e[3]}</text></g>`;
       }
-      return '';
+      const own = Schem.kinds[t]; // elements that one map brings along itself
+      return own ? own(e, { N, i, G, clip, liq, trip, esc, f1, S }) : '';
     }
     // in alarm a reading says which limit it is past; a small arrow shows a value that is clearly on the move (change over the last minute)
     const badge = x => `<g class="abg"><rect x="${x}" y="4" width="26" height="14" rx="3.5"/><text x="${x + 13}" y="15" text-anchor="middle"></text></g>`;
@@ -153,11 +155,12 @@
     // a few symbols on their own, for the library tiles
     const part = (list, box) => { const N = 'sq' + (++uid); return `<svg viewBox="${box}" class="sch" aria-hidden="true">${defs(N)}${list.map((e, i) => el(e, N, i)).join('').replace(/class="hot"|data-k="[^"]*"|data-id="[^"]*"/g, '')}</svg>`; };
 
-    function svg(u) { lay(); const g = PL.U[u].g, N = 'sq' + (++uid), U = upright(g), all = order(g.concat(autoLd(g), autoSig(g, U)));
-      const out = all.map((e, i) => el(e, N, i, U.get(e))), cut = all.findIndex(e => !['ld', 'L', 'sg', 'sa'].includes(e[0])); out.splice(cut < 0 ? out.length : cut, 0, joins(g), flanges(g));
+    function svg(u) { lay(); const g = PL.U[u].g, N = 'sq' + (++uid), U = upright(g), all = [...g.filter(UN), ...order(g.filter(e => !UN(e)).concat(autoLd(g), autoSig(g, U)))];
+      const out = all.map((e, i) => el(e, N, i, U.get(e))), cut = all.findIndex(e => !UN(e) && !['ld', 'L', 'sg', 'sa'].includes(e[0])); out.splice(cut < 0 ? out.length : cut, 0, joins(g), flanges(g));
       return `<svg class="sch" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(PL.U[u].name)} schematic">${defs(N)}${out.join('')}</svg>`; }
 
     function upd(sc) {
+      for (const f of Schem.live) f(sc, S());
       const A = {}; for (const a of Object.values(S().alarms)) if (a.active && a.tag) { const q = A[a.tag] ||= { p: 9, k: '', un: false }; if (a.prio < q.p) { q.p = a.prio; q.k = a.kind; } if (!a.acked) q.un = true; }
       sc.querySelectorAll('[data-v]').forEach(n => { const t = S().tags[n.dataset.v]; if (!t || !n.querySelector('.tv .n')) return; n.querySelector('.tv .n').textContent = H.fixd(t.v, t.dec); n.querySelector('.tv .u').textContent = t.eu; state(n, t, A); const g = n.querySelector('.gb'); if (g) put(g, '.gp', t, t.v); });
       sc.querySelectorAll('[data-c]').forEach(n => { const c = S().ctl[n.dataset.c], t = c && S().tags[c.pv]; if (!t || !n.querySelector('.cpv .n')) return; n.querySelector('.cm').textContent = c.mode; n.dataset.m = c.mode; n.querySelector('.cpv .n').textContent = H.fixd(t.v, t.dec); n.querySelector('.cpv .u').textContent = t.eu; n.querySelector('.csp').textContent = `SP ${H.fixd(c.sp, t.dec)}${c.sp.toFixed(t.dec).length + c.op.toFixed(0).length > 6 ? ' ' : '  '}OP ${c.op.toFixed(0)}%`; n.querySelector('.csp').classList.toggle('lg', n.querySelector('.csp').textContent.length > 15); state(n, t, A); const g = n.querySelector('.gb'); if (g) { put(g, '.gp', t, t.v); put(g, '.gs', t, c.sp); } n.querySelector('.opb').setAttribute('width', f1(PL.clamp(c.op, 0, 100) * 1.24)); });
@@ -165,5 +168,5 @@
     }
     return { svg, upd, part };
   }
-  window.Schem = { make, VES, span, lay, P2 };
+  window.Schem = { make, VES, span, lay, P2, pipe, f1, kinds: {}, live: [] };
 })();
