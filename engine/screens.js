@@ -13,7 +13,7 @@ window.Screens = {};
     x: '<svg viewBox="0 0 20 20" class="sic" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
     full: '<svg viewBox="0 0 20 20" class="sic" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
-  const alarms = () => Object.values(S().alarms).sort((a, b) => (a.acked - b.acked) || (a.prio - b.prio) || (b.t - a.t));
+  const alarms = () => Object.values(S().alarms).sort((a, b) => (a.acked - b.acked) || (b.active - a.active) || (a.prio - b.prio) || (b.t - a.t));
   const unitOf = u => PL.U[u] ? PL.U[u].short : 'SITE', left = r => PL.clock(Math.max(0, r.def.limit - S().t)).replace(/^00:/, '');
 
   // ---------- alarm summary: a page of its own ----------
@@ -22,6 +22,10 @@ window.Screens = {};
   const limitOf = a => { const t = a.tag && S().tags[a.tag], m = /\b(high-high|low-low|high|low)\b/i.exec(a.kind || ''), k = m && { 'high-high': 'hh', 'low-low': 'll', high: 'h', low: 'l' }[m[1].toLowerCase()]; const v = t && t.alm && (k ? t.alm[k] : t.alm[String(a.key).split('.').pop().toLowerCase()]); return v == null ? '' : v + ' ' + t.eu; };
   const tabName = u => u.tab || u.name;
   let aSig = '', eSig = '', nT = 0;
+  // how fast alarms come in: the count of the shift, sampled as it goes, looked back ten minutes. More than ten in ten minutes is a flood.
+  const rate = []; function pace() { const s = S(), n = s.stats.alarms, l = rate[rate.length - 1]; if (l && (s.t < l[0] || n < l[1])) rate.length = 0; if (!rate.length) rate.push([s.t, Math.min(n, Object.keys(s.alarms).length ? 0 : n)]); if (n !== rate[rate.length - 1][1]) rate.push([s.t, n]); }
+  const last10 = () => { pace(); const t0 = S().t - 600; let b = rate[0][1]; for (const [t, n] of rate) if (t < t0) b = n; return S().stats.alarms - b; };
+  const stood = a => { const s = Math.max(0, Math.round(S().t - a.t)); return s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`; };
   function drawAlarms(force) {
     const root = $('alarmsRoot'); if (!root) return;
     if (!root.firstChild) {
@@ -31,17 +35,17 @@ window.Screens = {};
       $('asUn').onclick = e => { const b = e.target.closest('[data-u]'); if (b) { F.unit = F.unit === b.dataset.u ? '' : b.dataset.u; $('asUnit').value = F.unit; drawAlarms(true); } };
       $('asNr').onclick = e => { const b = e.target.closest('[data-t]'); if (b) goto({ unit: S().tags[b.dataset.t].unit, tag: b.dataset.t }); };
       $('asAck').onclick = () => { PL.ackAll(); APP.almDirty(); drawAlarms(true); };
-      $('asList').onclick = e => { const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); APP.almDirty(); drawAlarms(true); return; } const r = e.target.closest('[data-key]'), a = r && S().alarms[r.dataset.key]; if (a) goto(a); };
+      $('asList').onclick = e => { const q = e.target.closest('[data-trend]'), qa = q && S().alarms[q.dataset.trend]; if (qa) { APP.trendAt(qa.tag, qa.t); return; } const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); APP.almDirty(); drawAlarms(true); return; } const r = e.target.closest('[data-key]'), a = r && S().alarms[r.dataset.key]; if (a) goto(a); };
     }
-    const all = alarms(), A = all.filter(a => (F.show === 'all' || (F.show === 'un' ? !a.acked : a.active)) && (!F.unit || a.unit === F.unit)), sig = all.map(a => a.key + a.t + a.active + a.acked).join() + F.show + F.unit;
+    const all = alarms(), A = all.filter(a => (F.show === 'all' || (F.show === 'un' ? !a.acked : a.active)) && (!F.unit || a.unit === F.unit)), L10 = last10(), sig = all.map(a => a.key + a.t + a.active + a.acked).join() + F.show + F.unit + L10;
     const act = all.filter(a => a.active), n1 = act.filter(a => a.prio === 1).length, un = all.filter(a => !a.acked).length;
     if (force || sig !== aSig) {
       aSig = sig;
-      $('asTop').innerHTML = [[n1, 'critical, active', n1 ? 'a1' : ''], [act.length - n1, 'warnings, active', act.length - n1 ? 'a2' : ''], [un, 'not acknowledged', un ? 'a2' : ''], [all.length - act.length, 'cleared', ''], [S().trips.length, 'trips this shift', S().trips.length ? 'a1' : '']].map(([n, l, c]) => `<div class="${c}"><b>${n}</b>${l}</div>`).join('');
-      $('asShow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.as === F.show));
-      $('asList').innerHTML = A.length ? `<table><thead><tr><th>Time</th><th>Prio</th><th>Unit</th><th>Alarm</th><th>Now</th><th>Limit</th><th>State</th><th></th></tr></thead><tbody>${A.map(a => `<tr class="${a.acked ? '' : 'un'}${a.active ? '' : ' clr'}" data-key="${esc(a.key)}"><td><time>${PL.clock(a.t)}</time></td><td><span class="pr pr${a.prio}">${a.prio}</span></td><td>${esc(unitOf(a.unit))}</td><td class="asd">${esc(a.desc)}</td><td class="asv" data-asv="${a.tag || ''}">${a.tag ? APP.fmtv(a.tag) : ''}</td><td class="asl">${esc(limitOf(a))}</td><td>${a.active ? 'Active' : 'Cleared'}</td><td>${a.acked ? '' : `<button data-ack="${esc(a.key)}">Ack</button>`}</td></tr>`).join('')}</tbody></table>` : `<div class="empty">${all.length ? 'No alarm matches this filter.' : '<b>No alarms</b>A quiet board is a good board.'}</div>`;
+      $('asTop').innerHTML = [[n1, 'critical<em>, active</em>', n1 ? 'a1' : ''], [act.length - n1, 'warning<em>s, active</em>', act.length - n1 ? 'a2' : ''], [un, 'not ack<em>nowledged</em>', un ? 'a2' : ''], [L10, `<em>new alarms </em>in 10 min${L10 > 10 ? '<em>: a flood</em>' : ''}`, L10 > 10 ? 'a1' : L10 > 5 ? 'a2' : '', 'New alarms in the last ten minutes. One is a calm board, more than ten is a flood.'], [S().trips.length, 'trips<em> this shift</em>', S().trips.length ? 'a1' : '']].map(([n, l, c, t]) => `<div class="${c}"${t ? ` title="${t}"` : ''}><b>${n}</b>${l}</div>`).join('');
+      $('asAck').className = un ? 'pri' : ''; $('asShow').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.as === F.show));
+      $('asList').innerHTML = A.length ? `<table><thead><tr><th>Time</th><th>Prio</th><th>Unit</th><th>Alarm</th><th>Now</th><th>Limit</th><th>State</th><th></th></tr></thead><tbody>${A.map(a => `<tr class="${a.acked ? '' : 'un'}${a.active ? '' : ' clr'}" data-key="${esc(a.key)}"><td><time>${PL.clock(a.t)}</time><span class="asph" data-age="${esc(a.key)}">${a.active ? 'for ' + stood(a) : 'cleared'}</span></td><td><span class="pr pr${a.prio}">${a.prio}</span></td><td>${esc(unitOf(a.unit))}</td><td class="asd">${esc(a.desc)}</td><td class="asv" data-asv="${a.tag || ''}">${a.tag ? APP.fmtv(a.tag) : ''}</td><td class="asl">${esc(limitOf(a))}</td><td>${a.active ? `Active<span class="asage" data-age="${esc(a.key)}">${stood(a)}</span>` : 'Cleared'}</td><td><div class="asb">${a.tag && S().tags[a.tag] ? `<button data-trend="${esc(a.key)}" title="The curve of ${esc(a.tag)}, at the moment of this alarm" aria-label="Trend of ${esc(a.tag)}"><svg viewBox="0 0 24 24" class="sic" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Trend</span></button>` : ''}${a.acked ? '' : `<button data-ack="${esc(a.key)}">Ack</button>`}</div></td></tr>`).join('')}</tbody></table>` : `<div class="empty">${all.length ? 'No alarm matches this filter.' : '<b>No alarms</b>A quiet board is a good board.'}</div>`;
       $('asUn').innerHTML = PL.UNITS.map(u => { const n = act.filter(a => a.unit === u.id), c = n.some(a => a.prio === 1) ? 'a1' : n.length ? 'a2' : ''; return `<button data-u="${u.id}" class="${c}" aria-pressed="${F.unit === u.id}" title="${esc(u.name)}"><i style="background:${u.hue}"></i><b>${esc(tabName(u))}</b><span>${n.length ? n.length + (n.length > 1 ? ' alarms' : ' alarm') : 'OK'}</span></button>`; }).join('');
-    } else $('asList').querySelectorAll('[data-asv]').forEach(n => { if (n.dataset.asv) n.textContent = APP.fmtv(n.dataset.asv); });
+    } else { $('asList').querySelectorAll('[data-asv]').forEach(n => { if (n.dataset.asv) n.textContent = APP.fmtv(n.dataset.asv); }); $('asList').querySelectorAll('[data-age]').forEach(n => { const a = S().alarms[n.dataset.age]; if (a && a.active) n.textContent = (n.className === 'asph' ? 'for ' : '') + stood(a); }); }
     if (force || performance.now() - nT > 1000) { nT = performance.now(); const N = [];
       for (const t of Object.values(S().tags)) { if (!t.alm || APP.almState(t.id) || F.unit && t.unit !== F.unit) continue; let b = null; for (const k of ['h', 'l']) { const v = t.alm[k]; if (v == null) continue; const o = t.alm[k === 'h' ? 'l' : 'h'], m = k === 'h' ? v - t.v : t.v - v, span = o != null ? Math.abs(v - o) / 2 : Math.min((t.hi - t.lo) / 4, k === 'h' ? v - t.lo : t.hi - v); if (m >= 0 && span > 0 && m / span < .9 && (!b || m / span < b.r)) b = { r: m / span, v, k, m }; } if (b) N.push([t, b]); }
       $('asNr').innerHTML = N.sort((a, b) => a[1].r - b[1].r).slice(0, 8).map(([t, b]) => `<button data-t="${t.id}"><code>${t.id}</code><span>${esc(t.desc)}</span><b>${APP.fmtv(t.id)}</b><small>${b.k === 'h' ? 'high' : 'low'} ${b.v}</small><i><em style="width:${Math.max(3, Math.min(100, (1 - Math.min(1, b.r)) * 100)).toFixed(0)}%" class="${b.r < .1 ? 'hot' : b.r < .25 ? 'warm' : ''}"></em></i></button>`).join(''); }
@@ -73,7 +77,7 @@ window.Screens = {};
     dock.innerHTML = `<div class="dk-b"><button class="dk-g" data-dk="grip" aria-label="Drag to make the pinned strip taller or shorter" title="Drag to resize"><i></i></button><button class="dk-t" data-dk="min" aria-expanded="${!D.min}">${IC.pin}<b>Pinned</b><span>${D.items.map(nameOf).map(esc).join(' · ')}</span><em></em><u>${D.min ? 'Show' : 'Hide'}</u></button><button data-scr="ask" class="dk-a">+ Add</button></div>
       <div class="dk-w">${D.items.map((p, i) => { const [k, a] = split(p); return `<div class="dk-p k-${k}" data-i="${i}"><header>${k === 'trend' ? `<h5 class="lowt">${esc(nameOf(p))}</h5><div class="dk-l">${ids(p).map(id => `<span data-l="${id}" title="${esc(S().tags[id].desc)}"><i style="background:${APP.pm(id).color}"></i>${id} <b></b></span>`).join('')}</div>` : `<h5>${esc(nameOf(p))}</h5>${k === 'alm' ? '<button data-dk="ackall">Acknowledge all</button>' : k === 'unit' ? `<button data-dk="go" data-u="${a}">Open</button>` : ''}`}<span class="dk-r">${k === 'trend' ? `<button data-dk="win" title="Time in view">${(WINS.find(w => w[0] === D.win) || WINS[1])[1]}</button>` : ''}${k === 'goals' || k === 'kv' ? '' : `<button class="ib onlymain" data-scr="win" data-p="${esc(k === 'trend' ? 'chart:' + a : k === 'unit' ? 'unit:' + a : 'alarms')}" aria-label="Move to a second screen" title="Second screen">${IC.two}</button>`}<button class="ib" data-dk="rm" aria-label="Remove ${esc(nameOf(p))}" title="Remove">${IC.x}</button></span></header><div class="dk-c">${k === 'trend' ? '<canvas></canvas>' : k === 'unit' ? APP.unitSvg(a) : ''}</div></div>`; }).join('')}</div>`;
     dock.querySelectorAll('.k-unit .dk-c svg').forEach(s => { s.classList.add('mini'); requestAnimationFrame(() => s.setAttribute('viewBox', APP.fitBox(s))); });
-    dock.querySelectorAll('canvas').forEach(c => { c._cur = null; c.onpointermove = e => { const r = c.getBoundingClientRect(); c._cur = (e.clientX - r.left) / r.width; tick(); }; c.onpointerleave = () => { c._cur = null; tick(); }; });
+    dock.querySelectorAll('canvas').forEach(c => { c._cur = null; c.onpointermove = e => { if (e.pointerType !== 'mouse') return; const r = c.getBoundingClientRect(); c._cur = (e.clientX - r.left) / r.width; tick(); }; c.onpointerleave = e => { if (e.pointerType !== 'mouse') return; c._cur = null; tick(); }; c.onclick = e => { if (matchMedia('(hover: hover)').matches) return; const r = c.getBoundingClientRect(), q = (e.clientX - r.left) / r.width; c._cur = c._cur != null && Math.abs(c._cur - q) < .06 ? null : q; tick(); }; });
     size(); tick(true);
   }
   function size() {
@@ -103,16 +107,18 @@ window.Screens = {};
     if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); } x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#0a111e'; x.fillRect(0, 0, W, H);
     x.textBaseline = 'middle'; x.strokeStyle = 'rgba(140,160,190,.2)'; x.lineWidth = 1; x.fillStyle = '#9fb0c8'; x.font = '11px IBM Plex Mono, monospace';
     const nd = w < 330 ? 2 : 3; for (let i = 0; i <= nd; i++) { const px = L + w * i / nd; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H - B); x.stroke(); x.textAlign = i === nd ? 'right' : i ? 'center' : 'left'; x.fillText(i === nd ? 'now' : `−${Math.round(n / 60 * (nd - i) / nd * 10) / 10} min`, px, H - B / 2); }
+    const ci = cv._cur != null ? Math.round(PL.clamp((cv._cur * W - L) / w, 0, 1) * (n - 1)) : null, rd = v => v == null || isNaN(v) ? '--' : v;
     l.forEach((id, r) => { const t = S().tags[id], m = APP.pm(id), ys = PL.series(t.h, n), v = ys.filter(q => !isNaN(q)), y0 = 1 + r * h, a = APP.almState(id); if (r) { x.strokeStyle = 'rgba(140,160,190,.28)'; x.beginPath(); x.moveTo(0, y0); x.lineTo(W, y0); x.stroke(); }
       x.textAlign = 'left'; x.font = '600 12px IBM Plex Mono, monospace'; x.fillStyle = m.color; x.fillText(id, 8, y0 + h / 2);
-      if (a) { x.fillStyle = a === 1 ? '#c3211c' : '#8a5c05'; x.fillRect(W - R + 6, y0 + 1, R - 8, h - 2); } x.fillStyle = '#fff'; x.textAlign = 'right'; x.fillText(t.v.toFixed(t.dec).replace(/^-(0\.?0*)$/, '$1'), W - 8, y0 + h / 2);
+      if (a) { x.fillStyle = a === 1 ? '#c3211c' : '#8a5c05'; x.fillRect(W - R + 6, y0 + 1, R - 8, h - 2); } x.fillStyle = '#fff'; x.textAlign = 'right'; { const q = ci != null ? rd(ys[ci]) : t.v; x.fillText(q === '--' ? q : q.toFixed(t.dec).replace(/^-(0\.?0*)$/, '$1'), W - 8, y0 + h / 2); }
       if (!v.length) return; let lo = Math.min(...v), hi = Math.max(...v); const s = (t.hi - t.lo) * .015; if (hi - lo < s) { const c = (hi + lo) / 2; lo = c - s / 2; hi = c + s / 2; }
       x.strokeStyle = m.color; x.lineWidth = 1.7; x.beginPath(); let on = false; ys.forEach((q, i) => { if (isNaN(q)) { on = false; return; } const px = L + w * i / (n - 1), py = y0 + h - 3 - (h - 6) * (q - lo) / (hi - lo); on ? x.lineTo(px, py) : x.moveTo(px, py); on = true; }); x.stroke(); });
+    if (ci != null) { const px = L + w * ci / (n - 1), s = n - 1 - ci, lb = s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} ago` : 'now', tw = x.measureText(lb).width + 10, bx = PL.clamp(px - tw / 2, L, L + w - tw); x.strokeStyle = '#dbe4f2'; x.lineWidth = 1.3; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H - B); x.stroke(); x.fillStyle = '#dbe4f2'; x.fillRect(bx, H - B + 1, tw, B - 2); x.fillStyle = '#0a111e'; x.textAlign = 'left'; x.fillText(lb, bx + 5, H - B / 2); }
     x.textBaseline = 'alphabetic';
   }
   let kvT = 0;
   function tick(force) {
-    if (!D.items.length) return; const al = alarms(), un = al.filter(a => a.active).length, em = dock.querySelector('.dk-t em'); if (em) { em.textContent = un ? un + (un > 1 ? ' alarms' : ' alarm') : ''; }
+    if (!D.items.length) return; const al = alarms(), un = al.length, em = dock.querySelector('.dk-t em'); if (em) { em.textContent = un ? un + (un > 1 ? ' alarms' : ' alarm') : ''; }
     if (D.min || !dock.offsetHeight) return;
     dock.querySelectorAll('.dk-p').forEach(P => {
       const p = D.items[+P.dataset.i], k = split(p)[0], c = P.querySelector('.dk-c');
@@ -205,7 +211,7 @@ window.Screens = {};
   } else if (Mirror.alone) setTimeout(() => APP.toast('This window is not linked to a running plant, so it runs its own.'), 1200);
   const asks = r => !r.done && (r.calls || []).some(c => c.at != null && c.t == null);
   function drawBar() {
-    const v = here(), s = bar.querySelector('select'), r = run(), al = alarms(), act = al.filter(a => a.active).length, un = al.filter(a => !a.acked).length, q = c => bar.querySelector(c);
+    const v = here(), s = bar.querySelector('select'), r = run(), al = alarms(), act = al.length, un = al.filter(a => !a.acked).length, q = c => bar.querySelector(c);
     if (document.activeElement !== s && [...s.options].some(o => o.value === v)) s.value = v;
     const t = r && !r.done ? `<b>${esc(r.def.title)}</b><span>${left(r)} left</span><span>${(n => n ? n + (n > 1 ? ' goals to go' : ' goal to go') : 'goals met, hold it steady')(goalRows(r).filter(x => x[0] === 'todo' || x[0] === 'bad').length)}</span>${asks(r) ? '<button data-scr="first">Question waiting</button>' : ''}` : ''; if (q('.sb-g')._t !== t) q('.sb-g').innerHTML = q('.sb-g')._t = t;
     const A = q('.sb-a'); A.hidden = !act || v === 'alarms'; A.textContent = act + (act > 1 ? ' alarms' : ' alarm'); A.classList.toggle('un', !!un);
@@ -224,7 +230,7 @@ window.Screens = {};
   // ---------- keep up ----------
   let pSig = '', lSig = '', nW = 0;
   setInterval(() => {
-    if (document.hidden) return; tick();
+    pace(); if (document.hidden) return; tick();
     const s = S(), p = s.paused + ':' + s.speed; if (p !== pSig) { pSig = p; APP.updSpeed(); const sp = $('trSpeed'); if (sp) sp.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === s.speed)); }
     if ($('v-alarms').classList.contains('on')) drawAlarms();
     if (MIR) { const l = alarms().map(a => a.key + a.active + a.acked).join(); if (l !== lSig) { lSig = l; APP.almDirty(); } if (Mirror.back) { Mirror.back = false; APP.refresh(); if ($('v-trends').classList.contains('on')) APP.renderTrends(); } drawBar(); }
