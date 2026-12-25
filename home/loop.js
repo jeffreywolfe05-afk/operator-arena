@@ -23,7 +23,7 @@
     box.style.setProperty('--c', getComputedStyle(document.getElementById('hero')).getPropertyValue('--c'));
     q('.lt').textContent = k.tag; q('.ln').textContent = k.name; q('.leu').textContent = k.eu; q('.lup b').textContent = k.up;
     q('.lgo').href = `${id}/index.html#control/${k.tag}`; q('.lgo b').textContent = k.tag;
-    say(`Live. The controller is holding ${fx(k.sp)} ${k.eu} with the ${k.what}.`); paint(); draw();
+    say(`Live: the ${k.what} holds ${fx(k.sp)} ${k.eu}.`); paint(); draw();
   }
   function step(quiet) { // x: distance from the normal setpoint in alarm distances (1 = alarm)
     s.t += DT; s.n += 1; s.dt += (s.d - s.dt) * DT / 0.9;
