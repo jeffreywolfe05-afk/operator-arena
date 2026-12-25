@@ -63,9 +63,9 @@
 
   Schem.live.push((sc, S) => {
     if (!S.u.wct) return; const g = PL.get, u = S.u.wct;
-    sc.querySelectorAll('[data-ram]').forEach(n => { const p = S.vlv[n.dataset.ram].pos, t = n.dataset.t, m = (1 - p / 100) * (t === 'a' ? 17 : t === 'p' ? 14 : 18), [a, b] = n.children; set(a, 'transform', `translate(${f1(m)} 0)`); set(b, 'transform', `translate(${f1(-m)} 0)`); n.classList.toggle('shut', p < 3); });
+    sc.querySelectorAll('[data-ram]').forEach(n => { const p = S.vlv[n.dataset.ram].pos, t = n.dataset.t, m = (1 - p / 100) * (t === 'a' ? 17 : t === 'p' ? 14 : 23), [a, b] = n.children; set(a, 'transform', `translate(${f1(m)} 0)`); set(b, 'transform', `translate(${f1(-m)} 0)`); n.classList.toggle('shut', p < 3); });
     sc.querySelectorAll('[data-bst]').forEach(n => { const p = S.vlv[n.dataset.bst].pos, s = p > 98 ? 'open' : p < 3 ? 'CLOSED' : 'moving'; if (n.textContent !== s) { n.textContent = s; n.setAttribute('class', p < 3 ? 'shut' : ''); } });
-    sc.querySelectorAll('[data-n="gas"]').forEach(n => { const y0 = +n.closest('[data-id="BOP"]').querySelector('.wdk').getAttribute('y') - 10, w = n.closest('[data-id="BOP"]'), v = u.vg || 0, hh = cl(12 + v * 9, 12, 260), bot = BIT - u.gp * (BIT - TOP - 12), top = Math.max(TOP, bot - hh), m = v < 0.02 ? 0 : Math.round(cl(6 + v * 7, 6, BUB.length)), t = S.t || 0;
+    sc.querySelectorAll('[data-n="gas"]').forEach(n => { const y0 = +n.closest('[data-id="BOP"]').querySelector('.wdk').getAttribute('y') - 10, w = n.closest('[data-id="BOP"]'), v = u.vg || 0, hh = cl(12 + v * 9, 12, 260), end = u.shut ? 250 : TOP, bot = BIT - u.gp * (BIT - end - 12), top = Math.max(end, bot - hh), m = v < 0.02 ? 0 : Math.round(cl(6 + v * 7, 6, BUB.length)), t = S.t || 0;
       [...n.children].forEach((c, k) => { const on = k < m; if (c._o !== on) { c._o = on; c.style.display = on ? '' : 'none'; } if (on) set(c, 'cy', f1(y0 + bot - ((BUB[k][2] + t * 0.04) % 1) * (bot - top))); }); const z = w.querySelector('[data-n="gz"]'); set(z, 'y', f1(y0 + top)); set(z, 'height', m ? f1(bot - top) : 0);
       set(w.querySelector('[data-n="kil"]'), 'height', f1(540 * cl(g('XI-314') / 100, 0, 1))); });
     sc.querySelectorAll('[data-n="inf"]').forEach(n => n.classList.toggle('on', u.qinf > 2)); sc.querySelectorAll('[data-n="los"]').forEach(n => n.classList.toggle('on', u.qloss > 10));
