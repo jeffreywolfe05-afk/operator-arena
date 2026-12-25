@@ -275,7 +275,7 @@
       ['t', 300, 520, 'Keep bottom-hole pressure above the formation and casing pressure below MAASP.', 12],
     ],
     m: [
-      { id: 'BOP', t: 'col', x: 80, z: -45, r: 3, h: 9, label: 'BOP control unit and accumulators', tags: ['PI-307', 'PI-311', 'XI-312'], sel: { k: 'ctl', id: 'PIC-202' } },
+      { id: 'BOP', t: 'col', x: 80, z: -45, r: 3, h: 9, label: 'BOP control unit and accumulators', tags: ['PI-311', 'XI-312', 'PI-307'], sel: { k: 'ctl', id: 'PIC-202' } },
       { id: 'CHK', t: 'bld', x: 100, z: -22, w: 12, d: 8, h: 4, col: 0xb94a3a, label: 'Choke and kill manifold', tags: ['PI-307', 'PI-202'], sel: { k: 'ctl', id: 'PIC-202' } },
       { id: 'MGS', t: 'col', x: 108, z: -48, r: 1.8, h: 16, label: 'Mud-gas separator (poor boy degasser)', tags: ['FI-310'] },
     ],

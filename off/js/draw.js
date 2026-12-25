@@ -157,7 +157,7 @@
   ];
 
   // ---- well control: the well on the left, the way out through the choke on the right, and what the pressures mean
-  PL.U.wct.main = [96, 146, 345, 230, 220];
+  PL.U.wct.main = [96, 146, 345, 230, 220, 70];
   PL.U.wct.graph = [580, 408, 412, 190];
   PL.U.wct.g = [
     ['well', 190, 10, 200, 580], ['bop', 290, 170, 'XV-301', 'a', 'Annular'], ['bop', 290, 220, 'XV-302', 'p', 'Pipe rams'], ['bop', 290, 276, 'XV-303', 's', 'Shear rams'], ['eqb', 20, 122, 'BOP', 'BOP controls', 132],

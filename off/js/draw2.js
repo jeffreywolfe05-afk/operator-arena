@@ -85,14 +85,14 @@
     ['crv', 6, 410, 340, 188, 'sep-p'], ['brs', 356, 410, 330, 188, 'sep-b'],
     ['grp', 696, 410, 296, 188, 'Two levels in one drum'], ['t', 706, 450, 'Oil and water need a few minutes to', 13], ['t', 706, 467, 'part. Then the oil spills over the weir.', 13], ['t', 706, 496, 'Water line too high: water goes to', 13], ['t', 706, 513, 'export. Too low: oil goes to sea.', 13], ['t', 706, 542, 'Oil side empty: gas blows through', 13], ['t', 706, 559, 'to the surge drum on the oil line.', 13],
   ];
-  PL.U.exp.main = [186, 222, 345, 170, 220]; PL.U.exp.graph = [6, 410, 340, 188];
+  PL.U.exp.main = [186, 222, 345, 170, 220, 119]; PL.U.exp.graph = [6, 410, 340, 188];
   PL.U.exp.g = [
     ['go', 74, 66, 'sep', 'Oil from V-401'], ['L', '138,66 196,66', 'o', 'FI-404'], ['odr', 196, 22, 200, 88, 'LI-601', 'V-601'], ['t', 196, 14, 'Surge drum, the last gas leaves here', 13], ['v', 56, 96, 'LI-601'], ['ld', 182, 104, 200, 92],
     ['L', '296,110 296,166 425,166', 'o', 'FI-602'], ['L', '370,166 370,222 425,222', 'o', 'P-601B'], ['pump', 440, 166, 'P-601A', 'u'], ['pump', 440, 222, 'P-601B', 'u'], ['L', '455,222 510,222 510,166', 'o', 'P-601B'], ['L', '455,166 806,166', 'o', 'FI-602'],
     ['cv', 580, 166, 'FV-602'], ['c', 506, 78, 'LIC-601'], ['mtr', 700, 166, 'FI-602'], ['v', 664, 92, 'FI-602'], ['ld', 700, 132, 700, 154], ['go', 884, 166, 'exp', 'Pipeline to shore'], ['v', 760, 196, 'PI-603'], ['ld', 780, 196, 780, 168],
     ['go', 84, 300, 'sep', 'Water from V-401'], ['L', '163,300 176,300 176,234 316,234 316,250', 'w', 'FI-405'], ['hcy', 196, 250, 330, 100, 'HC'], ['t', 470, 243, 'Hydrocyclones', 13],
     ['L', '526,300 731,300 731,306', 'w', 'FI-605'], ['v', 546, 250, 'AI-604'], ['ld', 600, 290, 600, 298], ['v', 546, 316, 'FI-605'], ['ld', 600, 316, 600, 302], ['ovb', 700, 306, 292, 92], ['t', 868, 298, 'Overboard', 13],
-    ['L', '242,350 242,386 70,386', 'o', 'XI-606'], ['cv', 144, 386, 'PDV-606'], ['ar', 66, 386, 'l'], ['t', 6, 376, 'To V-601', 13], ['c', 256, 353, 'PDIC-606'], ['v', 414, 362, 'XI-606', 'n'],
+    ['L', '242,350 242,386 70,386', 'o', 'XI-606'], ['cv', 130, 386, 'PDV-606'], ['ar', 66, 386, 'l'], ['t', 6, 376, 'To V-601', 13], ['c', 256, 353, 'PDIC-606'], ['v', 414, 362, 'XI-606', 'n'],
     ['crv', 6, 410, 340, 188, 'exp-p'], ['crv', 356, 410, 330, 188, 'exp-w'],
     ['grp', 696, 410, 296, 188, 'Reading the two graphs'], ['t', 706, 450, 'Dot above the clean pipeline: something', 13], ['t', 706, 467, 'in the line pushes back, often wax.', 13], ['t', 706, 496, 'Reject too low: the oil core has no way', 13], ['t', 706, 513, 'out and leaves with the water.', 13], ['t', 706, 542, 'Valve open but no reject: the small', 13], ['t', 706, 559, 'openings are blocked. Flush them.', 13],
   ];

@@ -6,6 +6,7 @@
 (() => {
   const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { lbl, q, set, frame, axes, spot } = Schem.kit;
   Schem.crv = {}; Schem.brs = {};
+  Schem.tap = { 'D-707': 'FI-707', 'F-708A': 'PDI-708', 'F-708B': 'PDI-708', 'E-602': 'XI-602', 'E-603': 'AI-603', WHB: 'FI-703', EDI: 'AI-704' }; // machines without a page of their own: the reading a tap opens
   const mk = (D, x, y, w, h) => { const F = frame(x, y, w, h); return [F, v => f1(F.x0 + cl((v - D.x[0]) / (D.x[1] - D.x[0]), 0, 1) * (F.x1 - F.x0)), v => f1(F.y1 - cl((v - D.y[0]) / (D.y[1] - D.y[0]), 0, 1) * (F.y1 - F.y0))]; };
   const path = (D, f, X, Y, a = D.x[0], b = D.x[1]) => { let d = '', up = true; for (let k = 0; k <= 60; k++) { const v = a + (b - a) * k / 60, H = f(v); if (H == null || H < D.y[0] || H > D.y[1]) { up = true; continue; } d += `${up ? 'M' : 'L'}${X(v)} ${Y(H)}`; up = false; } return d; };
 

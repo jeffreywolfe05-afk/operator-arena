@@ -1,4 +1,4 @@
-/* Portline: the tank terminal and the water treatment drawings, with the symbols only they need, and how hard the boiler fires. The other units' drawings are in units.js. */
+/* Portline: the tank terminal, the water treatment and the steam and power drawings, with the symbols only they need, and how hard the boiler fires. The other units' drawings are in units.js. */
 (() => {
   const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, under, q, set } = Schem.kit, get = PL.get;
   Schem.fire['B-501'] = S => S.u.utl.boiler === 'run' ? S.vlv['FV-502'].pos / 100 + 0.2 : 0;
@@ -84,5 +84,40 @@
     ['L', '938,180 938,254 730,254 730,268', 'w', 'FI-601'], ['clf', 610, 260, 240, 116, 'CLR'], ['L', '610,276 386,276', 'w', 'FI-601'], ['hbr', 150, 246, 236, 146], ['t', 150, 238, 'To the harbour', 13], ['v', 446, 226, 'AI-605'], ['ld', 460, 266, 460, 274], ['v', 446, 288, 'AI-608'], ['ld', 460, 288, 460, 278],
     ['v', 446, 342, 'LI-607'], ['ld', 572, 356, 672, 344], ['L', '730,376 730,386 868,386', 'w', 'P-607'], ['pump', 883, 386, 'P-607', 'u'], ['L', '898,386 974,386 974,184', 'w', 'P-607'], ['ar', 974, 184, 'u'], ['t', 872, 340, 'Sludge back', 13],
     ['crv', 6, 410, 330, 188, 'ww-ph'], ['crv', 346, 410, 330, 188, 'ww-o2'], ['brs', 686, 410, 306, 188, 'ww-lim'],
+  ];
+
+  // ================= steam and power
+  // ---- the deaerator cut open: dea x y w h tag id. Water sprays down through the steam in the dome, the hot store lies below
+  K.dea = ves(([, x, y, w, h, lvl, id], { G, clip, liq }) => { const r = h / 2, c = Math.round(x + w * 0.66), T = y - 32, d = `M${x + r} ${y}H${c - 22}V${T + 10}Q${c} ${T - 6} ${c + 22} ${T + 10}V${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+    let sp = ''; for (let k = -2; k < 3; k++) sp += `M${c + k * 2} ${T + 14}L${c + k * 8} ${y + 4}`;
+    return hot(id, `<path class="eqp" ${G('h')} d="${d}"/>${clip(d, liq(lvl, x, y, w, h))}<path class="dtr" d="M${c - 16} ${y - 4}h32"/><path class="spr" data-flow="FI-504" d="${sp}"/><path class="edge" d="${d}"/><text class="lbl" x="${x + w / 2}" y="${y + h - 14}" text-anchor="middle">Deaerator</text>`); });
+  // ---- the condenser under the turbine: cnr x y w h. Cooling water in the tubes turns the exhaust steam back to water
+  K.cnr = ves(([, x, y, w, h], { G }) => { let t = ''; for (let k = 0; k < 4; k++) t += `M${x + 8} ${y + 14 + k * 9}H${x + w - 8}`; return `<path class="eqp" ${G('h')} d="M${x} ${y}H${x + w}V${y + h - 8}Q${x + w} ${y + h} ${x + w - 8} ${y + h}H${x + 8}Q${x} ${y + h} ${x} ${y + h - 8}Z"/><rect class="wtr" x="${x + 2}" y="${y + h - 15}" width="${w - 4}" height="13" rx="5"/><path class="cdt" d="${t}"/><path class="fl w" data-flow="FI-507" d="${t}"/><path class="edge" d="M${x} ${y}H${x + w}V${y + h - 8}Q${x + w} ${y + h} ${x + w - 8} ${y + h}H${x + 8}Q${x} ${y + h} ${x} ${y + h - 8}Z"/><text class="lbl" x="${x + w / 2}" y="${y + h / 2 + 3}" text-anchor="middle">Condenser</text>`; });
+
+  const heat = S => (22 + S.u.utl.extra) * cl(get('PI-502') / 40, 0.2, 1.2), units = () => get('FI-303') + get('FI-411'), th = f => S => `${f(S).toFixed(0)} t/h`, net = S => get('FI-505') - units() - heat(S) - get('FI-507');
+  Schem.brs['ut-stm'] = { tag: 'PI-502', t: 'Steam made and used', max: 125, rows: [['Made in B-501', '#ff9d42', () => get('FI-505'), th(() => get('FI-505'))], ['Used by the turbine', '#7fb3e6', () => get('FI-507'), th(() => get('FI-507'))], ['Process units', '#5f8fc4', units, th(units)], ['Heating and tracing', '#4b6f9c', heat, th(heat)]],
+    foot: S => { const r = net(S) * 0.6; return r > 0 && get('PI-502') > 49.2 ? ['The safety valves are lifting', 'al'] : Math.abs(r) < 0.4 ? ['Made and used are in balance', ''] : [`Pressure ${r > 0 ? 'rises' : 'falls'} ${Math.abs(r).toFixed(1)} bar a minute`, Math.abs(r) > 3 ? 'al' : '']; } };
+  Schem.crv['ut-drm'] = { tag: 'LI-503', t: 'Feedwater against steam (t/h)', x: [0, 150, [50, 100]], y: [0, 150, [0, 50, 100]], lim: [[0, 0, 150, 150]], txt: [[8, 128, 'Drum fills'], [142, 20, 'Drum empties', 'end']],
+    now: () => [get('FI-505'), get('FI-504')], al: () => get('LI-503') < 35 || get('LI-503') > 65, leg: [['lim', 'Level holds']] };
+  const o2 = (x, S) => { const p = x / 100, u = S.u.utl, want = 0.35 + 0.5 * p, air = u.vane ? Math.min(u.air ?? want, want + 0.1) : want, l = (1.154 + 0.09 * cl(0.55 - p, 0, 1)) * air / want; return cl(21 * (l - 1) / l, 0, 21); };
+  Schem.crv['ut-o2'] = { tag: 'AI-511', t: 'Flue gas oxygen (%) against firing (%)', x: [0, 100, [25, 50, 75]], y: [0, 8, [0, 2, 4, 6]], bad: [[0, 0, 100, 1]], txt: [[98, 0.45, 'Fuel is cut back', 'end']],
+    cur: [['cu', S => S.u.utl.vane ? 'v' + Math.round((S.u.utl.air || 0) * 200) : 'n', o2]], now: S => [S.vlv['FV-502'].pos, get('AI-511')], al: () => get('AI-511') < 1.5, off: S => S.u.utl.boiler === 'run' ? '' : S.u.utl.boiler === 'trip' ? 'Boiler tripped' : 'Purge and relight', leg: [['cu', 'With the air the fan gives']] };
+  const mw = id => () => `${get(id).toFixed(1)} MW`, all = () => get('JI-508') + get('JI-510');
+  Schem.brs['ut-mw'] = { tag: 'JI-510', t: 'Power for the plant', max: 10, rows: [['The plant needs', '#7f92b4', all, () => `${all().toFixed(1)} MW`], ['Made by TG-501', '#3ecf6e', () => get('JI-508'), mw('JI-508')], ['Bought from the grid', '#ffb454', () => Math.max(0, get('JI-510')), mw('JI-510'), 7]],
+    foot: () => get('JI-510') > 7 ? ['Import is above the 7 MW limit', 'al'] : [`${Math.round(100 * get('JI-508') / Math.max(0.1, all()))} % is made on site`, ''] };
+
+  PL.U.agt.main = [352, 50, 378, 370, 220, -25];
+  PL.U.utl.main = [160, 4, 345, 330, 220]; PL.U.utl.graph = [6, 410, 240, 188];
+  PL.U.utl.g = [
+    ['c', 96, 6, 'PIC-512'], ['sg', 230, 63, 230, 180, 296, 180], ['c', 6, 72, 'LIC-506'], ['L', '6,166 100,166', 'w', 'FI-504'], ['ar', 14, 166, 'r'], ['cv', 38, 166, 'FV-506'], ['t', 4, 192, 'Demin', 13], ['t', 4, 207, 'water', 13], ['dea', 44, 184, 114, 54, 'LI-506', 'Deaerator'], ['v', 164, 186, 'LI-506'], ['ld', 164, 210, 156, 210],
+    ['L', '62,238 62,300 85,300', 'w', 'FI-504'], ['L', '62,300 62,360 85,360', 'w', 'P-504B'], ['pump', 100, 300, 'P-504A'], ['pump', 100, 360, 'P-504B'], ['L', '115,360 150,360', 'w', 'P-504B'], ['L', '115,300 150,300 150,396 550,396 550,88 488,88', 'w', 'FI-504'],
+    ['stack', 298, 34, 'Stack'], ['fl', 'M298 82 L298 180 L336 180'], ['blower', 314, 180, 'K-502'], ['t', 238, 140, 'ID fan', 13], ['v', 318, 4, 'AI-511'], ['ld', 318, 26, 306, 26],
+    ['L', '360,340 360,320', 'fg'], ['boiler', 336, 84, 164, 236, 'B-501'], ['drum', 346, 54, 144, 50, 'LI-503', 'Steam drum'], ['blower', 360, 350, 'K-501'], ['t', 386, 366, 'FD fan', 13],
+    ['L', '196,306 336,306', 'f', 'FI-505'], ['t', 196, 326, 'Fuel', 13], ['cv', 296, 306, 'FV-502', 'b'], ['c', 170, 232, 'PIC-502'],
+    ['L', '470,54 470,24 956,24', 's', 'FI-505'], ['ar', 960, 24, 'r'], ['t', 872, 14, 'To the process', 13], ['v', 566, 38, 'FI-505'], ['ld', 630, 38, 630, 26], ['v', 740, 38, 'PI-502'], ['ld', 803, 38, 803, 26],
+    ['v', 566, 100, 'LI-503'], ['ld', 490, 68, 558, 68, 558, 116, 566, 116], ['c', 566, 150, 'LIC-503'], ['sg', 640, 207, 640, 240], ['c', 566, 240, 'FIC-504'], ['cv', 550, 334, 'FV-503', '', 's'], ['v', 572, 346, 'FI-504'], ['ld', 572, 376, 552, 376],
+    ['L', '724,24 724,200 770,200', 's', 'FI-507'], ['v', 740, 92, 'FI-507'], ['ld', 740, 112, 726, 112], ['gen', 770, 170, 'TG-501'], ['cnr', 768, 268, 92, 62], ['L', '831,238 831,268', 's', 'FI-507'], ['L', '814,330 814,372 740,372', 'w', 'FI-507'], ['ar', 744, 372, 'l'], ['t', 756, 392, 'Condensate to the deaerator', 13], ['t', 768, 346, '', 13],
+    ['v', 872, 254, 'JI-508'], ['ld', 884, 254, 884, 224], ['v', 872, 300, 'JI-510'], ['ld', 935, 300, 935, 294],
+    ['brs', 6, 410, 240, 188, 'ut-stm'], ['crv', 254, 410, 240, 188, 'ut-drm'], ['crv', 502, 410, 260, 188, 'ut-o2'], ['brs', 770, 410, 224, 188, 'ut-mw'],
   ];
 })();

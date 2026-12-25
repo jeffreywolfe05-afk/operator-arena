@@ -58,7 +58,8 @@
   async function renderCert() {
     const root = $('certRoot'); if (!root) return; await NET.ready;
     const L = ladder(), hist = await getHist(), ex = await getExam(), pb = await NET.personalBests(MAP);
-    root.innerHTML = `${ex ? `<div class="xnote xexam"><p>Exam in progress: <b>${esc((L.find(q => q.level === ex.level) || {}).name)}</b>, ${ex.idx} of ${ex.ids.length} done.</p><div><button class="pri" data-cx="resume">Continue exam</button><button data-cx="abandon">Abandon</button></div></div>` : ''}
+    const none = !L.some(q => passedLevel(hist, q.level));
+    root.innerHTML = `${none ? `<section class="pcard xcsam"><div><h3>What you earn</h3><p class="note">Pass the first exam and this certificate carries your callsign, your scores and the date. Download it as a picture.</p></div><img class="xcimg" id="xCertSam" width="1600" height="1130" alt="A sample certificate for ${esc(L[0].name)}"></section>` : ''}${ex ? `<div class="xnote xexam"><p>Exam in progress: <b>${esc((L.find(q => q.level === ex.level) || {}).name)}</b>, ${ex.idx} of ${ex.ids.length} done.</p><div><button class="pri" data-cx="resume">Continue exam</button><button data-cx="abandon">Abandon</button></div></div>` : ''}
     <div class="xladder">${L.map(c => {
       const got = passedLevel(hist, c.level), open = c.level === 1 || passedLevel(hist, c.level - 1), att = hist.filter(h => h.level === c.level);
       return `<section class="pcard xlv ${got ? 'got' : open ? 'open' : 'lock'}"><div class="xlvh"><span class="xseal">${ROMAN[c.level]}</span><div><h3>${esc(c.name)}</h3><p class="note">${esc(c.blurb || '')}</p></div></div>
@@ -68,6 +69,7 @@
         <div class="ebtns">${open && !ex ? `<button class="${got ? '' : 'pri'}" data-cx="start" data-l="${c.level}">${got ? 'Retake exam' : 'Start exam'}</button>` : ''}${got ? `<button class="blue" data-cx="png" data-l="${c.level}">Download certificate</button>` : ''}</div>
         ${att.length ? `<details class="xdet"><summary>History (${att.length})</summary><ul class="xhist">${att.map(h => `<li><b class="${h.pass ? 'ok' : 'bad'}">${h.pass ? 'Pass' : 'Fail'}</b><span>${X.fmtD(h.at)} · avg ${h.avg} · ${h.scores.join(' / ')}</span></li>`).join('')}</ul></details>` : ''}</section>`;
     }).join('')}</div><div id="xCertPrev"></div>`;
+    const sam = $('xCertSam'); if (sam) sam.src = drawCert({ cs: NET.me.callsign, name: L[0].name, level: 1, at: Date.now() }, true).toDataURL('image/png');
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-cx]'); if (!b) return; const a = b.dataset.cx;
@@ -77,7 +79,7 @@
     if (a === 'png') { const h = passedLevel(await getHist(), +b.dataset.l); if (h) certificate(h); }
   });
 
-  function certificate(h) {
+  function drawCert(h, sample) {
     const W = 1600, H = 1130, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     const F = (w, s, f = 'Archivo, "Helvetica Neue", Arial, sans-serif') => `${w} ${s}px ${f}`;
     x.fillStyle = '#0b1326'; x.fillRect(0, 0, W, H);
@@ -90,14 +92,18 @@
     x.fillStyle = '#ffb36b'; x.font = F(850, 96); x.fillText(h.cs || NET.me.callsign, W / 2, 510);
     x.fillStyle = '#e8ecf4'; x.font = F(400, 32); x.fillText('passed the simulator examination for', W / 2, 580);
     x.fillStyle = '#fff'; x.font = F(800, 64); x.fillText(h.name, W / 2, 665);
-    x.fillStyle = '#c3cfe2'; x.font = F(400, 30); x.fillText(`${X.SHOP ? PL.MAP.certLine : `on the ${X.mapName()} plant`}, average score ${h.avg} / 100`, W / 2, 720);
+    x.fillStyle = '#c3cfe2'; x.font = F(400, 30); x.fillText(`${X.SHOP ? PL.MAP.certLine : `on the ${X.mapName()} plant`}${sample ? '' : `, average score ${h.avg} / 100`}`, W / 2, 720);
     const cx = W - 250, cy = H - 260; x.beginPath(); x.arc(cx, cy, 110, 0, 7); x.fillStyle = '#1b2a44'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#ff8a3d'; x.stroke(); x.beginPath(); x.arc(cx, cy, 90, 0, 7); x.lineWidth = 2; x.stroke();
     x.fillStyle = '#ff8a3d'; x.font = F(850, 72); x.fillText(ROMAN[h.level], cx, cy + 26); x.font = F(600, 16, '"IBM Plex Mono", monospace'); x.fillText(X.SHOP ? PL.MAP.seal : 'PANEL OPERATOR', cx, cy + 58);
     x.textAlign = 'left'; x.fillStyle = '#a3adc2'; x.font = F(600, 22, '"IBM Plex Mono", monospace');
     x.fillText(`DATE   ${new Date(h.at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}`, 130, H - 300);
-    x.fillText(`SCORES ${h.scores.join(' · ')}`, 130, H - 262); x.fillText(`CERT   ${MAP.replace(/^arena-/, '').toUpperCase()}-${ROMAN[h.level]}-${h.id || '000000'}`, 130, H - 224);
+    x.fillText(sample ? 'SCORES yours, exam by exam' : `SCORES ${h.scores.join(' · ')}`, 130, H - 262); if (!sample) x.fillText(`CERT   ${MAP.replace(/^arena-/, '').toUpperCase()}-${ROMAN[h.level]}-${h.id || '000000'}`, 130, H - 224);
     x.fillStyle = '#6f7c96'; x.font = F(400, 20); x.fillText('A simulator training record. Not a licence or qualification to operate a real plant.', 130, H - 130);
-    const prev = $('xCertPrev'); if (prev) { prev.innerHTML = `<section class="pcard"><h3>Your certificate</h3><img class="xcimg" alt="Certificate: ${esc(h.name)} for ${esc(h.cs)}" src="${c.toDataURL('image/png')}">${matchMedia('(pointer:coarse)').matches ? '<p class="note">No download? Press and hold the picture to save it.</p>' : ''}</section>`; const im = prev.querySelector('img'); im.decode().catch(() => {}).then(() => prev.scrollIntoView({ block: 'center' })); }
+    if (sample) { x.save(); x.translate(W - 210, 170); x.rotate(0.12); x.strokeStyle = x.fillStyle = '#ffb36b'; x.lineWidth = 4; x.strokeRect(-112, -40, 224, 76); x.textAlign = 'center'; x.font = F(800, 46); x.fillText('SAMPLE', 0, 15); x.restore(); }
+    return c;
+  }
+  function certificate(h) {
+    const c = drawCert(h), prev = $('xCertPrev'); if (prev) { prev.innerHTML = `<section class="pcard"><h3>Your certificate</h3><img class="xcimg" alt="Certificate: ${esc(h.name)} for ${esc(h.cs)}" src="${c.toDataURL('image/png')}">${matchMedia('(pointer:coarse)').matches ? '<p class="note">No download? Press and hold the picture to save it.</p>' : ''}</section>`; const im = prev.querySelector('img'); im.decode().catch(() => {}).then(() => prev.scrollIntoView({ block: 'center' })); }
     c.toBlob(bl => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `operator-arena-${MAP.replace(/^arena-/, '')}-${X.SHOP ? 'technician' : 'panel-operator'}-${h.level}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 'image/png');
   }
 

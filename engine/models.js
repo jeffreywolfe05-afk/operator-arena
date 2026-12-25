@@ -484,7 +484,7 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
   let tagEl = null, tagR = null, selBox = null, selG = null, nbox = null, leads = null, balls = [], turn = 0;
   // taken apart, every part carries its number from the parts list, with its name where the stage is wide enough. Press one to read what the part does.
   function names(ease) {
-    const on = explode > 0.4 && balls.length > 1; if (nbox.hidden === on) nbox.hidden = !on; if (!on) return; const W = host.clientWidth, H = host.clientHeight, slim = !!sel || W < 700; if (nbox.slim !== slim) { nbox.slim = slim; nbox.classList.toggle('slim', slim); for (const b of balls) b.w = 0; }
+    const on = explode > 0.4 && balls.length > 1; if (nbox.hidden === on) { nbox.hidden = !on; if (on) host.closest('.mvstage')?.classList.add('used'); } /* the hint would lie on the numbers */ if (!on) return; const W = host.clientWidth, H = host.clientHeight, slim = !!sel || W < 700; if (nbox.slim !== slim) { nbox.slim = slim; nbox.classList.toggle('slim', slim); for (const b of balls) b.w = 0; }
     { const b = balls[turn = (turn + 1) % balls.length], bb = bbox(b.p); if (!bb.isEmpty()) bb.getCenter(b.c).sub(cur.root.position).addScaledVector(b.p.userData.ex, -explode); } // one part a frame: some of them move
     const v = new T.Vector3(), o = Math.min(1, (explode - 0.4) * 6), top = insetTop + 8, bot = H - inset - 8, done = tagR ? [tagR] : []; nbox.style.opacity = o; let path = '';
     for (const b of balls) { if (!b.w) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; } v.copy(b.c).addScaledVector(b.p.userData.ex, explode).add(cur.root.position).project(cam); b.x = (v.x + 1) / 2 * W; b.y = (1 - v.y) / 2 * H; }

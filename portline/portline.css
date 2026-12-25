@@ -5,4 +5,5 @@
 .sch .wtr{fill:#24598f}.sch .apl{stroke:#9fb3d2;stroke-width:2;fill:none;opacity:.8}.sch .ask{fill:#33476a;stroke:#e6eefb;stroke-width:1.6}.sch .aod{fill:#d9a05a;opacity:0}.sch .on>.aod{animation:aod 4s linear infinite}@keyframes aod{0%{opacity:0}15%{opacity:.9}90%{opacity:.9}100%{transform:translateY(-58px);opacity:0}}
 .sch .adf{stroke:#c3d0e8;stroke-width:2;fill:none}.sch .sld{fill:#7a6238}.sch .sbl{stroke:#d3b277;stroke-width:2.4;fill:none}.sch .cwl{stroke:#c3d0e8;stroke-width:3;fill:none}.sch .crk{stroke:#a9b8d2;stroke-width:2.4;fill:none}.sch .cwr{stroke:#c3d0e8;stroke-width:2;fill:none}
 .sch .hcr{stroke:#5f7396;stroke-width:3;fill:none}.sch .phw{transition:fill .6s}
+.sch .spr{stroke:#7fc0f2;stroke-width:1.8;stroke-dasharray:2 4;fill:none;opacity:.25}.sch .spr.on{opacity:1}.sch .dtr{stroke:#c3d0e8;stroke-width:2;stroke-dasharray:3 3;fill:none}.sch .cdt{stroke:#4b6f9c;stroke-width:5;fill:none}
 @media(prefers-reduced-motion:reduce){.sch .on>.aod{animation:none}}

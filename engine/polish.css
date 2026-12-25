@@ -681,3 +681,8 @@ body.fpopen .toast{left:0!important;right:0!important;width:auto!important;max-w
 .sch .lar{stroke:#e0a526;stroke-width:9;fill:none;stroke-linejoin:round}.sch .laj{fill:#33476a;stroke:#e6eefb;stroke-width:1.6}.sch .tsp{fill:#dfe6f2;stroke:#51617f;stroke-width:1.2}.sch .twn{stroke:#2a3956;stroke-width:3;stroke-dasharray:4 2.6;fill:none}.sch .twt{fill:#1d568a;fill-opacity:.72}
 /* iPhone on its side: the crew message folds to the minutes, so that all the readings stay in the bar */
 @media(max-height:520px) and (max-width:1000px) and (orientation:landscape){.scn.on:not(.open) .bst:has(.bc-crew.job){flex:none!important;width:auto}.scn.on:not(.open) .bst .bc-crew.job{display:flex!important;align-items:center;width:auto;padding:0 10px!important;height:38px!important}.scn.on:not(.open) .bst .bc-crew.job>*{display:none}.scn.on:not(.open) .bst .bc-crew.job::before{content:attr(data-mn);font-weight:600;color:#ffcf9a;white-space:nowrap}}
+/* a message must read over a form as well as over the drawing */
+.toast{background:#23375f;border:1px solid #7f9bd0;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+/* the certificate page shows what there is to earn */
+.xcsam{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;align-items:center;margin-bottom:16px}.xcsam .xcimg{width:100%;height:auto;margin:0;border-radius:8px}
+@media(max-width:700px){.xcsam{grid-template-columns:minmax(0,1fr);gap:10px}}

@@ -7,7 +7,7 @@
   const OBJT = { band: 'Keep a value within a band', reach: 'Reach a value', noalm: 'No alarm on a tag', notrip: 'No equipment trip' };
   // a new one starts as a small shift that can be played as it stands
   const blank = () => { const u = PL.UNITS[0], c = Object.values(PL.S.ctl).find(q => q.unit === u.id && PL.S.tags[q.pv] && PL.S.tags[q.pv].alm) || {}, t = c.pv || (Object.values(PL.S.tags).find(q => q.unit === u.id && q.alm) || {}).id;
-    return { v: 1, m: MAP, ti: 'Trouble at the ' + u.name.toLowerCase().replace(/\b(lng|bop|pem|eo|meg|psa|h2)\b/g, x => x.toUpperCase()), b: 'The unit is lined out and quiet. Something goes wrong in the first minutes. Find it, keep the unit inside its limits and hand it over steady.', h: '', u: u.id, l: 2, lim: 30, pre: '', cs: [], f: u.faults.length ? [[4, u.id, u.faults[0].id]] : [], o: t ? [suggest(['band', t]), ['notrip']] : [['notrip']] }; };
+    return { v: 1, m: MAP, ti: 'Trouble in ' + u.name.toLowerCase().replace(/\b(lng|bop|pem|eo|meg|psa|h2)\b/g, x => x.toUpperCase()), b: 'The unit is lined out and quiet. Something goes wrong in the first minutes. Find it, keep the unit inside its limits and hand it over steady.', h: '', u: u.id, l: 2, lim: 30, pre: '', cs: [], f: u.faults.length ? [[4, u.id, u.faults[0].id]] : [], o: t ? [suggest(['band', t]), ['notrip']] : [['notrip']] }; };
   let E = null, shared = null, editingId = null;
 
   // a link, or a list from a career code, can hold anything: keep what this plant knows, as numbers and plain text
