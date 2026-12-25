@@ -1,4 +1,4 @@
-/* Skerry Deep: the well control and the power and marine drawings, with the symbols only they need. The other units' drawings are in units.js. */
+/* Skerry Deep: the drilling, the well control and the power and marine drawings, with the symbols only they need. The other units' drawings are in units.js. */
 (() => {
   const K = Schem.kinds, f1 = Schem.f1, cl = PL.clamp, { hot, lbl, ves, under, q, set } = Schem.kit;
   const GR = 0.0981, SHOE = 3200, FRAC = 1.78; // as in units.js: bar per metre per sg, casing shoe (m), fracture gradient (sg)
@@ -82,6 +82,90 @@
     sc.querySelectorAll('.wx').forEach(n => { const a = g('XI-706'), wi = g('WI-707'), st = cl((wi - 24) / 24, 0, 1); n.style.setProperty('--hv', f1(1 + a * 1.9) + 'px'); set(q(n, 'gl'), 'opacity', f1(st * 0.8)); set(q(n, 'rn'), 'opacity', f1(st * 0.7)); set(q(n, 'sk'), 'transform', `rotate(${f1(80 - cl(wi / 40, 0, 1) * 78)})`); });
     sc.querySelectorAll('.stf').forEach(n => { const [y, h] = n.dataset.st.split(',').map(Number), v = cl(g('XI-706') / 8, 0, 1) * h; set(q(n, 'col'), 'y', f1(y + h - v)); set(q(n, 'col'), 'height', f1(v)); q(n, 'col').classList.toggle('al', g('XI-706') > 4.5); });
   });
+
+  /* ---- the rig from the crown block to the bit: rig x y, on a 270 x 590 sheet with the string at x = 130.
+     The block comes down as the hole gets deeper (one 28 m stand from top to bottom); the last 130 units show the bit in the rock, enlarged. */
+  const RC = 130, FLR = 312, SEA = 372, BED = 436, CUT = 452;
+  K.rig = under(([, x, y], { G, N, i }) => {
+    const g = N + 'r' + i, X = v => f1(x + v), Y = v => f1(y + v), c = RC, n = 7, hw = k => 88 - 68 * k / n, ly = k => FLR - (FLR - 26) * k / n;
+    let lat = '', leg = `M${X(c - 88)} ${Y(FLR)}L${X(c - 20)} ${Y(26)}M${X(c + 88)} ${Y(FLR)}L${X(c + 20)} ${Y(26)}`;
+    for (let k = 0; k < n; k++) { if (k) lat += `M${X(c - hw(k + 1))} ${Y(ly(k + 1))}L${X(c + hw(k))} ${Y(ly(k))}M${X(c + hw(k + 1))} ${Y(ly(k + 1))}L${X(c - hw(k))} ${Y(ly(k))}`; lat += `M${X(c - hw(k + 1))} ${Y(ly(k + 1))}H${X(c + hw(k + 1))}`; }
+    let wav = `M${X(0)} ${Y(SEA)}`; for (let k = 0; k < 10; k++) wav += 'q13 -5 26 0'; let std = ''; for (let k = 0; k < 9; k++) std += `M${X(c - 74 + k * 4.4)} ${Y(FLR - 1)}L${X(c - 58 + k * 4)} ${Y(116)}`;
+    let str = ''; for (let k = -1; k < 9; k++) str += `M${X(0)} ${Y(CUT + k * 22)}q34 ${k % 2 ? 7 : -5} 70 2t64 -3 64 4 62 -2`; let tw = ''; for (let k = -2; k < 26; k++) tw += `M${X(c - 5)} ${Y(50 + k * 12)}l10 -7`; let tw2 = ''; for (let k = -1; k < 10; k++) tw2 += `M${X(c - 13)} ${Y(CUT + k * 14)}l26 -11`;
+    const zig = (n, s) => Array.from({ length: n }, (_, k) => `l${5 * s} ${k % 2 ? 6 : -6}l${5 * s} 0`).join('');
+    return `<defs><linearGradient id="${g}s" x2="0" y2="1"><stop offset="0" stop-color="#2f7fb8" stop-opacity=".75"/><stop offset="1" stop-color="#123a5e" stop-opacity=".9"/></linearGradient><linearGradient id="${g}k" x2="0" y2="1"><stop offset="0" stop-color="#4d463c"/><stop offset="1" stop-color="#2d2a27"/></linearGradient><clipPath id="${g}p"><rect x="${X(c - 5)}" y="${Y(40)}" width="10" height="${FLR - 30}"/></clipPath><clipPath id="${g}q"><rect x="${X(c - 13)}" y="${Y(CUT + 8)}" width="26" height="86"/></clipPath><clipPath id="${g}r"><rect x="${X(0)}" y="${Y(CUT)}" width="260" height="${590 - CUT}"/></clipPath></defs>
+      <rect x="${X(0)}" y="${Y(SEA)}" width="260" height="${BED - SEA}" fill="url(#${g}s)"/><path class="wav" d="${wav}"/><rect x="${X(0)}" y="${Y(BED)}" width="260" height="${590 - BED}" fill="url(#${g}k)"/><path class="wbed" d="M${X(0)} ${Y(BED)}H${X(260)}"/>
+      <g clip-path="url(#${g}r)"><path class="wst rst" data-n="str" d="${str}"/></g>
+      <path class="wleg" d="M${X(c - 70)} ${Y(FLR + 8)}V${Y(BED)}M${X(c + 70)} ${Y(FLR + 8)}V${Y(BED)}"/><path class="rbr" d="M${X(c - 70)} ${Y(FLR + 12)}L${X(c + 70)} ${Y(SEA - 6)}M${X(c + 70)} ${Y(FLR + 12)}L${X(c - 70)} ${Y(SEA - 6)}M${X(c - 70)} ${Y(SEA - 4)}H${X(c + 70)}"/>
+      ${hot('DF', `<path class="rsb" d="M${X(c - 88)} ${Y(FLR)}L${X(c - 20)} ${Y(26)}H${X(c + 20)}L${X(c + 88)} ${Y(FLR)}Z"/><path class="std" d="${std}"/><path class="rmb" d="M${X(c - 66)} ${Y(118)}H${X(c - 18)}"/><path class="lat" d="${lat}"/><path class="rlg" d="${leg}"/>
+      <path class="wris" d="M${X(c - 11)} ${Y(FLR + 8)}V${Y(BED - 22)}H${X(c + 11)}V${Y(FLR + 8)}Z"/><path class="eqp" ${G('h')} d="M${X(c - 26)} ${Y(BED - 26)}H${X(c + 26)}V${Y(BED - 18)}H${X(c + 17)}V${Y(BED - 11)}H${X(c + 26)}V${Y(BED)}H${X(c - 26)}V${Y(BED - 11)}H${X(c - 17)}V${Y(BED - 18)}H${X(c - 26)}Z"/>
+      <path class="rdl" data-n="dl" d=""/><path class="rfl" d="M${X(c + 16)} ${Y(20)}L${X(c + 105)} ${Y(FLR - 33)}M${X(c - 16)} ${Y(20)}L${X(c - 80)} ${Y(FLR - 4)}"/><path class="rgr" d="M${X(c - 20)} ${Y(30)}V${Y(FLR - 8)}M${X(c + 20)} ${Y(30)}V${Y(FLR - 8)}"/>
+      <rect class="eqp" ${G('h')} x="${X(c - 26)}" y="${Y(24)}" width="52" height="8" rx="2"/><circle class="rsh" cx="${X(c - 13)}" cy="${Y(17)}" r="8"/><circle class="rsh" cx="${X(c)}" cy="${Y(15)}" r="9"/><circle class="rsh" cx="${X(c + 13)}" cy="${Y(17)}" r="8"/>
+      <g clip-path="url(#${g}p)"><g data-n="stp"><rect class="rpp" x="${X(c - 4.5)}" y="${Y(60)}" width="9" height="${FLR - 40}"/><path class="rtw" data-n="tw" d="${tw}"/></g></g>
+      <path class="hose" data-n="hs" d=""/>
+      <g data-n="tb"><path class="rbk" d="M${X(c - 12)} ${Y(0)}H${X(c + 12)}L${X(c + 15)} ${Y(8)}V${Y(20)}L${X(c + 7)} ${Y(28)}H${X(c - 7)}L${X(c - 15)} ${Y(20)}V${Y(8)}Z"/><circle class="rsh" cx="${X(c)}" cy="${Y(11)}" r="7"/><path class="rlg" d="M${X(c - 6)} ${Y(28)}V${Y(36)}M${X(c + 6)} ${Y(28)}V${Y(36)}"/>
+        <path class="eqp" ${G('h')} d="M${X(c - 21)} ${Y(38)}h6v26h-6zM${X(c + 21)} ${Y(38)}h-6v26h6z"/><rect class="rtd" x="${X(c - 15)}" y="${Y(36)}" width="30" height="32" rx="4"/><path class="rtl" d="M${X(c - 10)} ${Y(42)}V${Y(56)}M${X(c - 5)} ${Y(42)}V${Y(56)}M${X(c)} ${Y(42)}V${Y(56)}M${X(c + 5)} ${Y(42)}V${Y(56)}M${X(c + 10)} ${Y(42)}V${Y(56)}"/><path class="eqp" ${G('h')} d="M${X(c - 9)} ${Y(68)}H${X(c + 9)}L${X(c + 6)} ${Y(80)}H${X(c - 6)}Z"/></g>
+      <rect class="wdk" x="${X(6)}" y="${Y(FLR)}" width="252" height="10" rx="2"/><path class="eqp" ${G('h')} d="M${X(c - 17)} ${Y(FLR - 5)}H${X(c + 17)}V${Y(FLR)}H${X(c - 17)}Z"/><path class="eqp" ${G('v')} d="M${X(10)} ${Y(FLR)}V${Y(FLR - 32)}L${X(17)} ${Y(FLR - 38)}H${X(38)}V${Y(FLR)}Z"/><path class="rwn" d="M${X(16)} ${Y(FLR - 28)}H${X(33)}V${Y(FLR - 14)}H${X(16)}Z"/>`)}
+      ${hot('SI-101', `<rect x="${X(c - 24)}" y="${Y(FLR - 34)}" width="48" height="26" fill="#000" fill-opacity="0"/><path class="rar" data-n="ar" d="M${X(c - 15)} ${Y(FLR - 24)}c0 10 30 10 30 0m-5 3l5 -4 4 5"/>`, 'tag')}
+      ${hot('WIC-102', `<rect x="${X(c + 84)}" y="${Y(FLR - 42)}" width="48" height="42" fill="#000" fill-opacity="0"/><path class="eqp" ${G('h')} d="M${X(c + 86)} ${Y(FLR)}V${Y(FLR - 9)}H${X(c + 128)}V${Y(FLR)}Z"/><circle class="rdr" cx="${X(c + 107)}" cy="${Y(FLR - 21)}" r="16"/><circle class="rdr i" cx="${X(c + 107)}" cy="${Y(FLR - 21)}" r="10"/><path class="rsp" d="M${X(c + 107)} ${Y(FLR - 31)}v20M${X(c + 97)} ${Y(FLR - 21)}h20"/><path class="rbp" data-n="bp" d="M${X(c + 124)} ${Y(FLR - 30)}a19 19 0 0 1 0 18"/><text class="sm" data-cvp="BV-102" x="${X(c + 107)}" y="${Y(FLR + 26)}" text-anchor="middle"></text>`, 'ctl')}
+      <path class="rzg" d="M${X(0)} ${Y(CUT - 3)}${zig(26, 1)}v8${zig(26, -1)}Z"/><text class="sm" x="${X(8)}" y="${Y(BED - 44)}">Sea</text>
+      ${hot('DF', `<path class="wmud" d="M${X(c - 34)} ${Y(CUT + 8)}V${Y(560)}l3 12 8 9H${X(c + 23)}l8 -9 3 -12V${Y(CUT + 8)}Z"/><path class="fl o" data-flow="FI-207" d="M${X(c - 24)} ${Y(566)}V${Y(CUT + 10)}"/><path class="fl o" data-flow="FI-207" d="M${X(c + 24)} ${Y(566)}V${Y(CUT + 10)}"/>
+      <rect class="rpp" x="${X(c - 13)}" y="${Y(CUT + 8)}" width="26" height="86"/><g clip-path="url(#${g}q)"><path class="rtw b" data-n="tw2" d="${tw2}"/></g><g class="rsb2">${[-1, 1].map(s => `<path d="M${X(c + s * 13)} ${Y(478)}L${X(c + s * 31)} ${Y(484)}V${Y(506)}L${X(c + s * 13)} ${Y(512)}Z"/>`).join('')}</g>
+      <path class="rfl2" data-flow="FI-201" d="M${X(c - 9)} ${Y(570)}l-13 12M${X(c + 9)} ${Y(570)}l13 12"/><path class="wbit" d="M${X(c - 14)} ${Y(544)}H${X(c + 14)}L${X(c + 31)} ${Y(556)}V${Y(568)}L${X(c + 20)} ${Y(580)}H${X(c - 20)}L${X(c - 31)} ${Y(568)}V${Y(556)}Z"/><g class="rbl" data-n="bl">${[0, 1, 2, 3].map(k => `<path data-b="${k}" d=""/>`).join('')}</g>`)}`; });
+
+  K.rig.map = 1;
+
+  // ---- a round dial with two pointers: dial x y r kind(w: hook load and weight on bit, s: speed of the top drive and of the bit)
+  const DA = v => (-225 + 270 * cl(v, 0, 1)) * Math.PI / 180;
+  K.dial = ([, x, y, r, t]) => { const mx = t === 'w' ? 250 : 300, st = 50, red = t === 'w' ? 215 : null, P = (v, a) => `${f1(x + Math.cos(DA(v)) * a)} ${f1(y + Math.sin(DA(v)) * a)}`; let d = '', d2 = '', tx = '';
+    for (let v = 0; v <= mx; v += 10) { const m = v % st === 0; (m ? d += `M${P(v / mx, r - 4)}L${P(v / mx, r - 14)}` : d2 += `M${P(v / mx, r - 4)}L${P(v / mx, r - 9)}`); if (m) { const a = DA(v / mx), q = r - 25; tx += lbl(x + Math.cos(a) * q, y + Math.sin(a) * q + 4.5, v, 'dtx'); } }
+    let in2 = ''; if (t === 'w') for (let v = 0; v <= 40; v += 10) { const a = DA(v / 40); in2 += `M${P(v / 40, r - 42)}L${P(v / 40, r - 48)}`; }
+    return hot(t === 'w' ? 'HI-103' : 'SI-101', `<g class="dial" data-dial="${t}" data-dc="${x},${y}"><circle class="rim" cx="${x}" cy="${y}" r="${r}"/><circle class="fc" cx="${x}" cy="${y}" r="${r - 4}"/>${red ? `<path class="rd" d="M${P(red / mx, r - 7)}A${r - 7} ${r - 7} 0 0 1 ${P(1, r - 7)}"/>` : ''}<path class="tk2" d="${d2}"/><path class="tk" d="${d}"/>${tx}<path class="tk2" d="${in2}"/>
+      <path class="nd b" data-n="b" d="M${x - 3} ${y}L${x} ${y - r + (t === 'w' ? 46 : 14)}L${x + 3} ${y}Z"/><path class="nd a" data-n="a" d="M${x - 4} ${y + 12}L${x} ${y - r + 16}L${x + 4} ${y + 12}Z"/><circle class="hub" cx="${x}" cy="${y}" r="6"/>${lbl(x, y + r * 0.38, t === 'w' ? 'Hook load' : 'Top drive', 'dl a')}${lbl(x, y + r * 0.38 + 15, t === 'w' ? 'On the bit' : 'Bit', 'dl b')}${lbl(x, y + r * 0.38 + 30, t === 'w' ? 'tonnes' : 'rpm', 'dtx')}</g>`, 'tag'); };
+
+  // ---- weight against speed: where the bit drills smoothly, how fast, and where the string starts to stick and slip. dmap x y w h
+  const R0 = 40, R1 = 220, WM = 40;
+  K.dmap = ([, x, y, w, h], { N, i }) => { const X = r => f1(x + 44 + (r - R0) / (R1 - R0) * (w - 60)), Y = v => f1(y + h - 44 - v / WM * (h - 78)), g = N + 'm' + i; let gr = '', tx = ''; for (const r of [60, 100, 140, 180, 220]) { gr += `M${X(r)} ${Y(0)}V${Y(WM)}`; tx += lbl(X(r), +Y(0) + 17, r, 'sm'); } for (const v of [10, 20, 30, 40]) { gr += `M${X(R0)} ${Y(v)}H${X(R1)}`; tx += `<text class="sm" x="${+X(R0) - 7}" y="${+Y(v) + 4.5}" text-anchor="end">${v}</text>`; }
+    return `<g class="hot dmap" data-k="tag" data-id="XI-108" data-dm="${x},${y},${w},${h}"><defs><clipPath id="${g}"><rect x="${X(R0)}" y="${Y(WM)}" width="${f1(w - 60)}" height="${f1(h - 78)}"/></clipPath></defs><rect class="bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text class="sm" x="${x + 10}" y="${y + 19}">Weight on the bit (t) against top drive speed (rpm)</text><path class="gr" d="${gr}"/>${tx}
+      <g clip-path="url(#${g})"><path class="bad" data-n="ss"/><rect class="hvy" x="${X(R0)}" y="${Y(WM)}" width="${f1(w - 60)}" height="${f1(+Y(32) - +Y(WM))}"/><path class="lim" data-n="sl"/><path class="lim o" d="M${X(R0)} ${Y(32)}H${X(R1)}"/>${[10, 20, 30, 40].map(v => `<path class="iso" data-iso="${v}"/>`).join('')}<path class="trl" data-n="tr"/></g>
+      ${[10, 20, 30, 40].map(v => `<text class="sm ist" data-ist="${v}" text-anchor="end">${v} m/h</text>`).join('')}<text class="sm" data-n="st" x="${+X(R0) + 9}">Stick-slip</text><text class="sm" x="${+X(R1) - 6}" y="${+Y(36) + 5}" text-anchor="end">Too heavy for the bit</text><path class="ax" d="M${X(R0)} ${Y(WM)}V${Y(0)}H${X(R1)}"/>
+      <circle class="spr" data-n="sp" r="10"/><circle class="pth" data-n="pt" r="6"/><circle class="spr" cx="${x + 54}" cy="${y + h - 11}" r="6"/><text class="sm" x="${x + 66}" y="${y + h - 6.5}">Setpoints</text><circle class="pth" cx="${x + 148}" cy="${y + h - 11}" r="4.5"/><text class="sm" x="${x + 158}" y="${y + h - 6.5}">Now</text><path class="iso" d="M${x + 204} ${y + h - 11}h20"/><text class="sm" x="${x + 230}" y="${y + h - 6.5}">Same drilling rate</text></g>`; };
+
+  K.dmap.map = 1;
+
+  Schem.live.push((sc, S) => {
+    if (!S.u.drl) return; const g = PL.get, u = S.u.drl, rpm = g('SI-101'), wob = g('WI-102'), on = wob > 1, t = S.t || 0;
+    // how far the bit runs ahead of or behind the top drive while the string winds up
+    const ph = Math.sin(t * 1.7), bitR = Math.max(0, rpm * (1 + Math.min(1.25, u.ss * 1.4) * ph));
+    sc.querySelectorAll('[data-n="tb"]').forEach(n => { const p = n.closest('[data-id="DF"]'), yb = 48 + (u.depth % 28) / 28 * 150 - (on ? 0 : 9), r = p.querySelector('.rsh'), x = +r.getAttribute('cx') + 13, y = +r.getAttribute('cy') - 17; set(n, 'transform', `translate(0 ${f1(yb)})`);
+      let d = ''; for (const k of [-9, -5, -1.5, 1.5, 5, 9]) d += `M${f1(x + k * 1.6)} ${f1(y + 22)}L${f1(x + k)} ${f1(y + yb + 4)}`; set(p.querySelector('[data-n="dl"]'), 'd', d); set(p.querySelector('[data-n="hs"]'), 'd', `M${f1(x - 96)} ${f1(y + 150)}C${f1(x - 90)} ${f1(y + yb + 118)} ${f1(x - 34)} ${f1(y + yb + 104)} ${f1(x - 15)} ${f1(y + yb + 46)}`); });
+    const spin = (n, v) => { const q = v < 3 ? 0 : cl(Math.round(v / 10) * 10, 10, 260); if (n._v === q) return; n._v = q; n.classList.toggle('on', q > 0); if (q) n.style.setProperty('--d', (60 / q * 1.6).toFixed(2) + 's'); };
+    sc.querySelectorAll('[data-n="tw"],[data-n="ar"]').forEach(n => spin(n, rpm)); sc.querySelectorAll('[data-n="tw2"]').forEach(n => { spin(n, rpm); n.classList.toggle('stk', u.ss > 0.85); });
+    sc.querySelectorAll('[data-n="bl"]').forEach(n => { const p = n.closest('[data-id="DF"]'), w = p.querySelector('.wbit'); if (!n._x) { const m = /M([\d.]+) ([\d.]+)/.exec(w.getAttribute('d')); n._x = [+m[1] + 14, +m[2]]; } const a = t * 1.3 + u.ss * 1.6 * ph; [...n.children].forEach((c, k) => { const z = a * (rpm > 3 ? 1 : 0) + k * Math.PI / 2, s = Math.sin(z), f = Math.cos(z) > -0.05, [x, y] = n._x, X = m => f1(x + s * m); c.style.display = f ? '' : 'none'; if (f) set(c, 'd', `M${X(13)} ${y + 2}Q${X(33)} ${y + 12} ${X(30)} ${y + 24}Q${X(24)} ${y + 35} ${X(8)} ${y + 37}`); }); });
+    sc.querySelectorAll('[data-n="str"]').forEach(n => set(n, 'transform', `translate(0 ${f1(-(u.depth * 14 % 44))})`));
+    sc.querySelectorAll('[data-n="bp"]').forEach(n => n.classList.toggle('on', S.vlv['BV-102'].pos < 5));
+    sc.querySelectorAll('[data-dial]').forEach(n => { const [x, y] = n.dataset.dc.split(','), w = n.dataset.dial === 'w', a = w ? g('HI-103') / 250 : rpm / 300, b = w ? wob / 40 : bitR / 300, D = v => f1(-135 + 270 * cl(v, 0, 1)); set(q(n, 'a'), 'transform', `rotate(${D(a)} ${x} ${y})`); set(q(n, 'b'), 'transform', `rotate(${D(b)} ${x} ${y})`); });
+    sc.querySelectorAll('.dmap').forEach(n => { const [x, y, w, h] = n.dataset.dm.split(',').map(Number), X = r => f1(x + 44 + (cl(r, R0, R1) - R0) / (R1 - R0) * (w - 60)), Y = v => f1(y + h - 44 - cl(v, 0, WM) / WM * (h - 78)), sl = r => 18 * (0.9 + 0.857 - u.stick) * r / 110, W = S.u.wct, M = S.u.mud;
+      const r9 = Math.min(R1, WM * 110 / 18 / (1.757 - u.stick)); set(q(n, 'ss'), 'd', `M${X(R0)} ${Y(WM)}V${Y(sl(R0))}L${X(r9)} ${Y(sl(r9))}V${Y(WM)}Z`); set(q(n, 'sl'), 'd', `M${X(R0)} ${Y(sl(R0))}L${X(r9)} ${Y(sl(r9))}`); set(q(n, 'st'), 'y', f1((+Y(sl(60)) + +Y(32)) / 2 + 2));
+      const k0 = 45 * (0.25 + 0.75 * u.bit) * Math.exp(-6 * Math.max(-0.05, (W.ecd || 1.6) - W.pore)) * (0.35 + 0.65 * cl(M.q / 2400, 0, 1)) * (W.pore > 1.5 ? 1.6 : 1); n._k = n._k ? n._k + (k0 - n._k) * 0.05 : k0; const at = (v, r) => 18 * Math.pow(v / n._k / Math.pow(r / 140, 0.65), 1 / 1.05);
+      n.querySelectorAll('[data-iso]').forEach(c => { const v = +c.dataset.iso; let d = ''; for (let r = R0; r <= R1; r += 12) d += `${d ? 'L' : 'M'}${X(r)} ${f1(y + h - 44 - Math.min(at(v, r), WM + 6) / WM * (h - 78))}`; set(c, 'd', d); });
+      let last = -9; n.querySelectorAll('[data-ist]').forEach(c => { const v = at(+c.dataset.ist, 210), ok = v < 30.5 && v > 2 && v - last > 3; if (ok) last = v; c.style.display = ok ? '' : 'none'; if (ok) { set(c, 'x', +X(R1) - 6); set(c, 'y', f1(+Y(v) - 6)); } });
+      const c = S.ctl, rs = c['SIC-101'].mode === 'MAN' ? 220 * c['SIC-101'].op / 100 : c['SIC-101'].sp, ws = c['WIC-102'].mode === 'MAN' ? 40 * c['WIC-102'].op / 100 : c['WIC-102'].sp; set(q(n, 'sp'), 'cx', X(rs)); set(q(n, 'sp'), 'cy', Y(ws)); set(q(n, 'pt'), 'cx', X(rpm)); set(q(n, 'pt'), 'cy', Y(wob)); q(n, 'pt').classList.toggle('al', g('XI-108') > 60 || wob > 32);
+      const T = n._t ||= []; if (T.length && t < T[T.length - 1][0]) T.length = 0; if (!T.length || t - T[T.length - 1][0] > 4) { T.push([t, rpm, wob]); if (T.length > 30) T.shift(); set(q(n, 'tr'), 'd', T.map((e, k) => `${k ? 'L' : 'M'}${X(e[1])} ${Y(e[2])}`).join('')); } });
+  });
+  // ---- drilling: the rig on the left from the crown block to the bit, the driller's console on the right
+  PL.U.drl.main = [170, 4, 296, 340, 60];
+  PL.U.drl.g = [
+    ['rig', 176, 4, 260, 590],
+    ['c', 8, 150, 'SIC-101'], ['sg', 156, 178, 284, 178], ['v', 8, 216, 'TI-106'], ['ld', 134, 236, 220, 236, 284, 226],
+    ['go', 76, 292, 'mud', 'Mud system'], ['L', '131,292 210,292 210,154', 'g', 'FI-201'], ['L', '295,344 76,344 76,308', 'o', 'FI-207'], ['ar', 76, 310, 'u'], ['t', 84, 364, 'Mud and cuttings', 13],
+    ['go', 76, 420, 'wct', 'Well control'], ['ld', 136, 420, 280, 420],
+    ['v', 8, 456, 'ZI-104'], ['v', 8, 502, 'RI-105'], ['v', 8, 548, 'XI-107'], ['ld', 134, 568, 272, 568],
+    ['dial', 566, 100, 92, 'w'], ['v', 668, 26, 'HI-103', 'n'], ['v', 668, 76, 'WI-102', 'n'], ['dial', 896, 100, 92, 's'],
+    ['c', 498, 226, 'WIC-102'], ['sg', 520, 283, 520, 295, 442, 295],
+    ['v', 668, 236, 'XI-108', 'n'], ['t', 804, 252, 'How hard the string', 13], ['t', 804, 269, 'sticks and slips', 13],
+    ['dmap', 498, 306, 494, 286],
+  ];
 
   // ---- well control: the well on the left, the way out through the choke on the right, and what the pressures mean
   PL.U.wct.main = [100, 130, 376, 230, 130];
