@@ -186,7 +186,7 @@ window.CONTENT = (() => {
       id: 'nu-sbo', unit: 'pwr', level: 3, look: 'BAT', limit: 80 * 60, title: 'One hour without power',
       brief: 'The grid is gone and both diesels refuse to start. What is left is steam, batteries and water. RCIC runs on steam, and its controls run on the batteries, which are only half charged after a test. Grid control needs about an hour to bring the line back. Make the batteries and the water last until then, and then connect the plant again.',
       opts: { settle: 400 }, events: [[60, () => { fault('pwr', 'pwr-dga'); fault('pwr', 'pwr-dgb'); fault('pwr', 'pwr-loop'); }, 'The grid is lost and neither diesel starts']],
-      hint: 'Start P-606 (RCIC), then hold the level with FIC-606. When the line is live again, connect the plant at the switchyard on the Power and service screen and start the pool pumps.',
+      hint: 'Start P-606 (RCIC), then hold the level with FIC-606. When the line is live again, connect the plant at the switchyard on the Power screen and start the pool pumps.',
       obj: [
         { k: 'keep', t: 'Reactor level above −200 cm', f: () => g('LI-202') > -200, why: 'As long as the fuel stands in water, it stays whole.' },
         { k: 'keep', t: 'Battery charge above 25 %', f: () => g('XI-708') > 25, why: 'Without batteries you lose the instruments and the control of RCIC in the same minute.' },

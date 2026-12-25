@@ -383,7 +383,7 @@
 
   // ================= 7. POWER SUPPLY AND SERVICE WATER =================
   const PWR = {
-    id: 'pwr', tab: 'Power and service', name: 'Power supply and service water', short: 'PWR', hue: '#e8c547', pad: [120, 50, 80, 60],
+    id: 'pwr', tab: 'Power', name: 'Power supply and service water', short: 'PWR', hue: '#e8c547', pad: [120, 50, 80, 60],
     blurb: 'A power plant that cannot do without power. Normally the grid or its own generator feeds the pumps. If both are gone, two diesels start within ten seconds and carry what the reactor needs to stay cool. If those fail too, the batteries keep the instruments alive for a few hours.',
     kpis: ['XI-702', 'JI-701', 'XI-703', 'XI-704', 'TI-710', 'TI-711'],
     pens: ['XI-702', 'JI-701', 'JI-705', 'JI-706', 'TI-710', 'XI-708'],

@@ -420,15 +420,16 @@
   $('alist').addEventListener('click', e => {
     const b = e.target.closest('[data-ack]'); if (b) { PL.ack(b.dataset.ack); renderAlarms(); return; }
     const r = e.target.closest('[data-key]'); if (!r) return; const a = S().alarms[r.dataset.key]; if (!a) return;
-    const id = a.tag || a.pump || (`${r.dataset.key} ${a.desc}`.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/) || [])[0]; // a trip of a machine has no reading of its own: its name is in the text
+    const ids = Schem.almIds(a, r.dataset.key); // a trip of a machine has no reading of its own: the machine stands in a list or in the text
     if (PH()) { // phone: to the drawing, with the reading or the machine that alarms in the picture and glowing
-      $('cbar').querySelector('[data-cb="board"]').click(); if (a.unit && PL.U[a.unit] && a.unit !== UI.unit) setUnit(a.unit);
-      if (id) setTimeout(() => { focusTag(id, true); const n = tagEl(id); if (n) { n.classList.add('gfl'); setTimeout(() => n.classList.remove('gfl'), 6000); } }, 120); return;
+      $('cbar').querySelector('[data-cb="board"]').click(); { const to = PL.U[a.unit] ? a.unit : 'ov'; if (to !== UI.unit) setUnit(to); } // an alarm of the whole site belongs to the site screen
+      if (ids.length) setTimeout(() => { const id = ids.find(tagEl) || ids[0]; focusTag(id, true, true); glow(id); }, 120); return;
     }
     if (a.unit && PL.U[a.unit] && a.unit !== UI.unit) setUnit(a.unit);
-    if (a.tag) select({ k: 'tag', id: a.tag }); else if (a.pump) select({ k: 'pmp', id: a.pump }); else if (id && S().eq[id]) select({ k: 'eq', id });
+    if (a.tag) select({ k: 'tag', id: a.tag }); else if (a.pump) select({ k: 'pmp', id: a.pump }); else { const id = ids.find(k => S().eq[k]); if (id) select({ k: 'eq', id }); }
   });
-  PL.on('alarm', () => { almDirty = true; });
+  function glow(id) { const n = tagEl(id); if (n) { const L = n.matches('.val') ? [n] : n.closest('svg').querySelectorAll(`.hot[data-id="${id}"]:not(.val):not(.egr)`); L.forEach(e => e.classList.add('gfl')); setTimeout(() => L.forEach(e => e.classList.remove('gfl')), 6000); } }
+  PL.on('alarm', a => { almDirty = true; if (a && a.prio === 1 && !a.tag && a.unit === UI.unit && UI.view !== 'list') setTimeout(() => { const id = Schem.almIds(a, a.key).find(tagEl); if (id) glow(id); }, 60); }); // a machine that trips on the screen in view glows for a moment
   let almDirty = true;
 
   // ---------- trend ----------
@@ -554,6 +555,7 @@
   // phone: straight to the graph of this screen (the map of weight against speed, the power-flow map); a second press goes back to the machine
   const graphScale = (b, q) => PL.clamp(Math.min(1000 / (b[2] + 20), 1000 * q.height / q.width / (b[3] + 20)), 1.05, 2.45), onGraph = (b, q) => Math.abs(Z.cx - b[0] - b[2] / 2) < 30 && Math.abs(Z.cy - b[1] - b[3] / 2) < 160 && Math.abs(Z.s - graphScale(b, q)) < 0.05;
   function graphView(stay) { const b = PL.U[UI.unit]?.graph, sv = $('screen').querySelector('svg.sch'); if (!b || !sv) return false; const q = sv.getBoundingClientRect(); if (!q.width) return false; const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, gs = graphScale(b, q); if (!stay && onGraph(b, q)) { const m = mainBox(); if (m) { Z.cx = m[0] + m[2] / 2; Z.cy = m[1] + m[3] / 2; applyZ(); } return true; } Z.s = gs; Z.cx = cx; { const v = drawBox(sv), H = 1000 * q.height / q.width / Z.s; Z.cy = PL.clamp(cy, v.y - 14 + H / 2, Math.max(v.y - 14 + H / 2, v.y + v.height + 14 - H / 2)); } applyZ(); return true; }
+  function svBox(sv, e) { const b = e.getBBox(), A = sv.getScreenCTM(), B = e.getScreenCTM(), m = A && B ? A.inverse().multiply(B) : { a: 1, d: 1, e: 0, f: 0 }; return { x: b.x * m.a + m.e, y: b.y * m.d + m.f, width: b.width * m.a, height: b.height * m.d }; } // the box of a part in the units of the drawing, whatever group it stands in
   function tagEl(id) { // where a tag stands on the drawing: its own reading, the controller that shows it, or the machine
     const sv = $('screen').querySelector('svg.sch'); if (!sv) return null;
     return sv.querySelector(`.val[data-id="${id}"]`) || sv.querySelector(`.val[data-c="${id}"]`) || [...sv.querySelectorAll('.val[data-c]')].find(n => S().ctl[n.dataset.c]?.pv === id) || sv.querySelector(`.hot[data-id="${id}"]`);
@@ -562,21 +564,21 @@
     const d = UI.run.def, sv = $('screen').querySelector('svg.sch'), q = sv.getBoundingClientRect(); if (!q.width) return false;
     const el = tagEl;
     let g = null; for (const o of d.obj || []) { for (const id of `${o.f} ${o.t}`.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || []) if ((g = el(id))) break; if (g) break; } if (!g) return false;
-    const box = e => { const b = e.getBBox(), t = e.transform && e.transform.baseVal && e.transform.baseVal.consolidate(), x = b.x + (t ? t.matrix.e : 0), y = b.y + (t ? t.matrix.f : 0); return [x, y, x + b.width, y + b.height]; }, join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+    const box = e => { const b = svBox(sv, e); return [b.x, b.y, b.x + b.width, b.y + b.height]; }, join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
     const s = LS() ? PL.clamp(890 / q.width, 1.1, 2.6) : Math.min(2.45, 11.4 / (13 * q.width / 1000)), lo = s * (LS() ? 0.9 : 0.94), w = 1000 / (lo + 0.04) * 0.956 - 8, h = 1000 / (lo + 0.04) * q.height / q.width * 0.9, fits = b => b[2] - b[0] <= (d.look ? w : w * 0.82) && b[3] - b[1] <= h; // a machine at the far edge would push out what stands round the reading
     const id = d.look || shiftEq(), m = id && el(String(id).split(' ')[0]), a = box(g); let n = a;
     if (m && m !== g) { const M = box(m), y = PL.clamp((a[1] + a[3]) / 2 - 85, M[1], Math.max(M[1], M[3] - 170)), near = [M[0], y, M[2], Math.min(M[3], y + 170)]; if (fits(join(a, M))) n = join(a, M); else if (d.look) return false; else if (fits(join(a, near))) n = join(a, near); }
     const k = bestView(sv, LS() ? s : s + 0.1, lo, { x: n[0], y: n[1], width: n[2] - n[0], height: n[3] - n[1] }, 400); if (!k) return false; Z.s = k.s; Z.cx = k.cx; Z.cy = k.cy; applyZ(); zCorner();
     if (!UI.run.shown) { UI.run.shown = 1; g.classList.add('gfl'); setTimeout(() => g.classList.remove('gfl'), 4200); } return true;
   }
-  function focusTag(txt, quiet) {
+  function focusTag(txt, quiet, one) { // one: txt is the name of one instrument or machine, not a sentence
     { const d = UI.run && UI.run.def.steps, st = d && d[UI.run.step]; if (st && st.key && st.t === txt && UI.view !== 'list') { const n = $('screen').querySelector('svg.sch ' + st.key); if (n) { $('screen').querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt')); n.classList.add('tgt'); if (PH()) { graphView(true); zCorner(); } return; } } } // a step about a graph, not about one instrument
     if (UI.view === 'list' && UI.unit !== 'ov') { const r = String(txt || '').split(/\s+/).map(k => $('screen').querySelector(`.ulist [data-id="${k}"]`)).find(Boolean); if (r) { if (!quiet) r.classList.add('tgt'); const sc = $('screen'), a = r.getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom - 44) sc.scrollTop += a.top - b.top - b.height / 3; } return; } // quiet: bring it into view without pointing at it
     const svg = $('screen').querySelector('svg.sch'); if (!svg) return; svg.querySelectorAll('.tgt').forEach(e => e.classList.remove('tgt'));
     const press = txt.match(/\b(?:[Tt]ap|[Cc]lick|[Oo]pen|[Pp]ress) ([A-Z]{1,4}-\d{3}[A-Z]?)\b/); // the one to press comes before the ones the step only talks about
-    for (const id of (press ? [press[1]] : []).concat(txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || [])) {
-      const e = svg.querySelector(`.val[data-c="${id}"]`) || svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || tagEl(id) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
-      if (e && e.getBBox) { const g = e.closest('[data-id],[data-k]') || e; if (!quiet) g.classList.add('tgt'); if (PH()) { const sv = $('screen').querySelector('svg.sch'), b0 = g.getBBox(), tm = g.transform && g.transform.baseVal && g.transform.baseVal.consolidate(), bb = { x: b0.x + (tm ? tm.matrix.e : 0), y: b0.y + (tm ? tm.matrix.f : 0), width: b0.width, height: b0.height }; if (LS()) { const s = PL.clamp(890 / sv.getBoundingClientRect().width, 1.1, 2.6), k = bestView(sv, s, s * 0.9, bb); Z.s = k ? k.s : s; Z.cx = k ? k.cx : bb.x + bb.width / 2; Z.cy = k ? k.cy : bb.y + bb.height / 2; applyZ(); zCorner(); return; } let pick = null; const sT = Math.min(2.45, 11.4 / (13 * sv.getBoundingClientRect().width / 1000)); const nb = bb.width < 200 ? { x: Math.max(6, bb.x - 34), y: bb.y, width: bb.width + 68, height: bb.height } : bb; { const top = bb.height > 150 ? { x: nb.x, y: Math.max(bb.y - 26, 0), width: nb.width, height: 170 } : nb; pick = bestView(sv, sT + 0.1, sT * 0.94, top); } if (!pick) pick = { s: sT, cx: bestCx(sv, sT, nb).cx }; Z.s = pick.s; Z.cx = pick.cx; { const q = sv.getBoundingClientRect(), h = 1000 / Z.s * q.height / q.width; Z.cy = pick.cy || Math.min((bb.y + bb.height / 2) * 0.5 + 280 * 0.5, bb.y - 44 + h / 2); } applyZ(); /* the top of the machine stays in the picture */ } else if (Z.s > 1.01) { const bb = g.getBBox(), w = 1000 / Z.s, tx = bb.x + bb.width / 2; Z.cx = Math.max(w / 2, Math.min(tx, tx - w * 0.3)); if (tx + 60 > Z.cx + w / 2) Z.cx = tx + 60 - w / 2; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } return; }
+    for (const id of one ? [txt] : (press ? [press[1]] : []).concat(txt.match(/\b[A-Z]{1,4}-\d{3}[A-Z]?\b/g) || [])) {
+      const e = svg.querySelector(`.val[data-c="${id}"]`) || tagEl(id) || svg.querySelector(`[data-id="${id}"],[data-k="${id}"]`) || [...svg.querySelectorAll('text')].find(t => t.textContent.trim() === id);
+      if (e && e.getBBox) { const g = e.closest('[data-id],[data-k]') || e; if (!quiet) g.classList.add('tgt'); if (PH()) { const sv = $('screen').querySelector('svg.sch'), bb = svBox(sv, g); if (LS()) { const s = PL.clamp(890 / sv.getBoundingClientRect().width, 1.1, 2.6), k = bestView(sv, s, s * 0.9, bb, 400); Z.s = k ? k.s : s; Z.cx = k ? k.cx : bb.x + bb.width / 2; Z.cy = k ? k.cy : bb.y + bb.height / 2; applyZ(); zCorner(); return; } let pick = null; const sT = Math.min(2.45, 11.4 / (13 * sv.getBoundingClientRect().width / 1000)); const nb = bb.width < 200 ? { x: Math.max(6, bb.x - 34), y: bb.y, width: bb.width + 68, height: bb.height } : bb; { const top = bb.height > 150 ? { x: nb.x, y: Math.max(bb.y - 26, 0), width: nb.width, height: 170 } : nb; pick = bestView(sv, sT + 0.1, sT * 0.94, top, 400); } if (!pick) pick = { s: sT, cx: bestCx(sv, sT, nb).cx }; Z.s = pick.s; Z.cx = pick.cx; { const q = sv.getBoundingClientRect(), h = 1000 / Z.s * q.height / q.width; Z.cy = pick.cy || Math.min((bb.y + bb.height / 2) * 0.5 + 280 * 0.5, bb.y - 44 + h / 2); } applyZ(); /* the top of the machine stays in the picture */ } else if (Z.s > 1.01) { const bb = g.getBBox(), w = 1000 / Z.s, tx = bb.x + bb.width / 2; Z.cx = Math.max(w / 2, Math.min(tx, tx - w * 0.3)); if (tx + 60 > Z.cx + w / 2) Z.cx = tx + 60 - w / 2; Z.cy = (bb.y + bb.height / 2) * 0.5 + 280 * 0.5; applyZ(); } return; }
     }
   }
   function fitScreen() { // phone: the unit screen takes all the height between the bars and the bottom menu
