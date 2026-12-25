@@ -25,8 +25,5 @@
   ];
   // the machines of the shared library that this site also has
   const AT = { 'Centrifugal pump': [['fw', 'pmp', 'P-501A'], ['pwr', 'pmp', 'P-709A']], 'Standby pump and auto-start': [['fw', 'pmp', 'P-501B'], ['pwr', 'pmp', 'P-710B']], 'Control valve': [['cnd', 'ctl', 'LIC-402']], 'Emergency shutdown valve': [eq('vsl', 'MSL')], 'Shell-and-tube heat exchanger': [eq('fw', 'HTR')], 'Plate heat exchanger': [eq('pwr', 'CCW')], 'Pressure safety valve': [eq('vsl', 'SRV')], 'Lube oil system': [eq('tg', 'TG-301')], 'Sand filter / ion exchange vessel': [eq('fw', 'DEM')], 'Check valve': ['fw', 'saf'], 'Gate valve': ['saf', 'fw'], 'Butterfly valve': ['cnd'], 'Steam trap': ['tg'], 'Orifice flow meter': ['fw', 'vsl'], 'Pressure transmitter': ['vsl', 'saf'], 'Online analyser': ['cnd'], 'PID controller': [['cnd', 'ctl', 'LIC-402']], 'Controller modes': [['fw', 'ctl', 'FIC-505']], 'Three-element drum level': [['vsl', 'ctl', 'LIC-202']], 'Shrink and swell': [['vsl', 'ctl', 'LIC-202']], 'Trips and interlocks': [eq('rx', 'RPV')], 'Alarm priorities': [['ov', 'ov', '']], 'High-performance HMI': [['ov', 'ov', '']], 'Site cause-and-effect matrix': [['ov', 'ov', '']], 'Procedure: start a centrifugal pump': [['fw', 'pmp', 'P-501B']], 'Procedure: changeover to the standby pump': [['fw', 'pmp', 'P-501B']], 'Procedure: bumpless MAN to AUTO': [['fw', 'ctl', 'FIC-505']], 'Concept: the feedback control loop': [['cnd', 'ctl', 'LIC-402']], 'Concept: pump cavitation': [eq('fw', 'FWP')] };
-  const LIB = window.CONTENT.LIB, rest = LIB.splice(0); LIB.push(...OWN, ...ART, ...rest);
-  const before = window.MAP_LIB_AT;
-  window.MAP_LIB_AT = L => { if (before) before(L); for (const l of L) { const own = [...OWN, ...ART].find(o => o.n === l.n), a = own ? own.at : AT[l.n]; if (own) l.at = own.at0; else if (a) l.at = a.map(q => typeof q === 'string' ? [q, 'u', ''] : q); } };
-  for (const o of [...OWN, ...ART]) o.at0 = o.at;
+  window.ownLib(OWN, ART, AT);
 })();
