@@ -161,7 +161,7 @@
     if (!d.def.custom) {
       const M = Profile.metrics(), gain = Math.max(0, d.score - (d.prevBest || 0)), was = (M.pts - gain) / (M.SCN.length * 100), R = [[0, 'Trainee operator'], [0.15, 'Console operator'], [0.35, 'Panel operator'], [0.6, 'Senior panel operator'], [0.85, 'Shift supervisor']], old = R.filter(r => was >= r[0]).pop()[1], up = old !== M.rank;
       const firsts = [d.score >= 65 && !(d.prevBest >= 65) ? `${M.played.filter(q => M.B[q.id] >= 65).length} of ${M.SCN.length} shifts passed` : '', d.score >= 90 && !(d.prevBest >= 90) ? `Clean shift number ${M.played.filter(q => M.B[q.id] >= 90).length}` : ''].filter(Boolean);
-      w.innerHTML = `<div class="xw-t"><b>${up ? `New rank: ${esc(M.rank)}` : gain ? `+${gain} points for your rank` : `Your best here stays ${d.prevBest}`}</b><span>${M.next ? `${M.next.need} more to ${esc(M.next.n)}` : 'Top rank reached'}</span></div>${rankBar(M, was)}${firsts.length ? `<p>${firsts.join(' · ')}</p>` : ''}`; w.classList.toggle('up', up);
+      w.innerHTML = `<div class="xw-t"><b>${up ? `New rank: ${esc(M.rank)}` : gain ? `+${gain} point${gain === 1 ? '' : 's'} for your rank` : `Your best here stays ${d.prevBest}`}</b><span>${M.next ? `${M.next.need} more to ${esc(M.next.n)}` : 'Top rank reached'}</span></div>${rankBar(M, was)}${firsts.length ? `<p>${firsts.join(' · ')}</p>` : ''}`; w.classList.toggle('up', up);
     }
     if (w.innerHTML) { mb.querySelector('.mbtns').before(w); worth = w.cloneNode(true); }
   });

@@ -420,7 +420,7 @@
     if (a.tag) select({ k: 'tag', id: a.tag }); else if (a.pump) select({ k: 'pmp', id: a.pump }); else { const id = ids.find(k => S().eq[k]); if (id) select({ k: 'eq', id }); }
   });
   // phone: the machine of the last trip on this screen, and the drawing goes there unless the player has moved it
-  function tripAt() { for (const a of Object.values(S().alarms).filter(a => a.active && !a.acked && a.prio === 1 && !a.tag && a.unit === UI.unit).sort((a, b) => b.t - a.t)) { const id = Schem.almIds(a, a.key).find(tagEl); if (id) return id; } return null; }
+  function tripAt() { for (const a of Object.values(S().alarms).filter(a => a.active && !a.acked && a.prio === 1 && !a.tag && a.unit === UI.unit).sort((a, b) => a.t - b.t)) { const id = Schem.almIds(a, a.key).find(tagEl); if (id) return id; } return null; } // the trip it began with
   function inView(sv, id, low) { const v = sv.viewBox.baseVal; return [...sv.querySelectorAll(`.hot[data-id="${id}"]:not(.egr)`)].every(e => { const b = svBox(sv, e); return b.x > v.x && b.x + b.width < v.x + v.width && b.y > v.y && b.y + b.height < v.y + v.height * low; }); } // low: the button row stands over the lowest part
   const join = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], edges = b => [b.x, b.y, b.x + b.width, b.y + b.height];
   const zoomFor = (b, s, q) => Math.min(s, 950 / (b[2] - b[0] + 6), 890 * q.height / q.width / (b[3] - b[1] + 4)); // the closest zoom that still holds this box
@@ -437,7 +437,7 @@
   }
   function follow(id) { const sv = $('screen').querySelector('svg.sch'), A = Z.au; if (!PH() || !sv || UI.sel || !A || Math.abs(A.cx - Z.cx) + Math.abs(A.cy - Z.cy) > 2 || Math.abs(A.s - Z.s) > 0.01) return; if (!upsetView(id, 1)) return; Z.au = { cx: Z.cx, cy: Z.cy, s: Z.s, f: A.f }; }
   function glow(id) { const n = tagEl(id); if (n) { const L = n.matches('.val') ? [n] : n.closest('svg').querySelectorAll(`.hot[data-id="${id}"]:not(.val):not(.egr)`); L.forEach(e => e.classList.add('gfl')); setTimeout(() => L.forEach(e => e.classList.remove('gfl')), 6000); } }
-  PL.on('alarm', a => { almDirty = true; if (a && a.prio === 1 && !a.tag && a.unit === UI.unit && UI.view !== 'list') setTimeout(() => { const id = Schem.almIds(a, a.key).find(tagEl); if (id) { follow(id); glow(id); } }, 60); }); // a machine that trips on the screen in view glows for a moment
+  PL.on('alarm', a => { almDirty = true; if (a && a.prio === 1 && !a.tag && a.unit === UI.unit && UI.view !== 'list') setTimeout(() => { const id = Schem.almIds(a, a.key).find(tagEl); if (id) { follow(tripAt() || id); glow(id); } }, 60); }); // a machine that trips on the screen in view glows for a moment
   let almDirty = true;
 
   // ---------- trend ----------
