@@ -438,7 +438,7 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
     cam = new T.PerspectiveCamera(38, 1, 0.1, 400);
     const el = R.domElement;
     el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId, b: e.button }; });
-    el.addEventListener('pointermove', e => { if (!drag || pinch) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.b === 2 || e.shiftKey) { view.ty += dy * view.dist * 0.002; } else { view.yaw -= dx * 0.008; view.pitch = Math.max(-0.2, Math.min(1.45, view.pitch + dy * 0.006)); } });
+    el.addEventListener('pointermove', e => { if (!drag || pinch) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.b === 2 || e.shiftKey) { view.ty += dy * view.f.d0 * view.dist * 0.0012; } else { view.yaw -= dx * 0.008; view.pitch = Math.max(-0.2, Math.min(1.45, view.pitch + dy * 0.006)); } });
     el.addEventListener('pointerup', e => { if (drag && drag.moved < 6) pick(e); drag = null; });
     el.addEventListener('wheel', e => { e.preventDefault(); view.dist = Math.max(view.min, Math.min(view.max, view.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
     el.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch = { d: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), dist: view.dist }; drag = null; } }, { passive: true });
@@ -447,25 +447,48 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
     el.addEventListener('contextmenu', e => e.preventDefault());
     new ResizeObserver(resize).observe(el);
   }
-  let inset = 0, insetTop = 0;
-  function resize() { if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / (h + inset + insetTop); if (inset + insetTop > 0) cam.setViewOffset(w, h + inset + insetTop, 0, inset, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+  let inset = 0, insetTop = 0, fr = null, last = 0;
+  // ---------- framing ----------
+  // the machine fills the free part of the stage: points of every mesh, seen from the opening angle, give the closest distance at which all of them fit, whole and taken apart
+  const TV = Math.tan(19 * PI / 180);
+  const points = k => { const v = new T.Vector3(); k.root.updateMatrixWorld(true); return k.parts.map(q => { const a = []; q.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.flow) return; const p = o.geometry.attributes.position, st = Math.max(1, p.count / 48); for (let i = 0; i < p.count; i += st) { v.fromBufferAttribute(p, i | 0).applyMatrix4(o.matrixWorld); a.push(v.x, v.y, v.z); } }); return a; }); };
+  const solve = (pts, parts, e, lift, yaw, pitch, kx, kt, kb) => { // kx, kt, kb: room to the side, above and below, per metre of distance
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch); let A = -1e9, U = -1e9, L = -1e9; pts.forEach((a, i) => { const x = parts[i].userData.ex, X = x.x * e, Y = x.y * e + lift * e, Z = x.z * e; for (let j = 0; j < a.length; j += 3) { const px = a[j] + X, py = a[j + 1] + Y, pz = a[j + 2] + Z, r = Math.abs(px * cy - pz * sy), u = -sp * sy * px + cp * py - sp * cy * pz, d = sy * cp * px + sp * py + cy * cp * pz; A = Math.max(A, r / kx + d); U = Math.max(U, u / kt + d); L = Math.max(L, d - u / kb); } });
+    const ty = (U - L) / (cp * (1 / kt + 1 / kb)); return { d: Math.max(A - ty * sp, U - ty * (cp / kt + sp)), ty }; };
+  function frameIt(snap) { // again for every size of the stage and every caption over it
+    if (!cur || !host || !view) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const H = h + inset + insetTop, vis = Math.max(80, h - inset - insetTop), f = H / 2 / TV, kx = (w / 2 - Math.max(16, w * 0.05)) / f, kt = (vis / 2 - Math.max(14, vis * 0.055)) / f, kb = (vis / 2 - (inset ? 10 : Math.max(30, vis * 0.07))) / f;
+    const a = solve(cur.all, cur.allP, 0, 0, view.yaw0, view.pitch0, kx, kt, kb), b = solve(cur.pts, cur.parts, 1, cur.lift, view.yaw0 + view.turn, view.pitch0, (w / 2 - (w > 700 ? 60 : 20)) / f, (vis / 2 - 40) / f, kb); fr = { d0: a.d, t0: a.ty, d1: b.d, t1: b.ty }; if (snap || !view.f) view.f = Object.assign({}, fr); }
+  function resize() { if (!host) return; const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / (h + inset + insetTop); if (inset + insetTop > 0) cam.setViewOffset(w, h + inset + insetTop, 0, inset, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); frameIt(); }
   function frame(now) {
     raf = requestAnimationFrame(frame); if (!host || !host.isConnected) { cancelAnimationFrame(raf); raf = 0; return; }
-    const t = now / 1000; explode += (exTarget - explode) * 0.12;
+    const t = now / 1000, dt = Math.min(0.05, (now - last) / 1000 || 0.016), ease = 1 - Math.pow(0.88, dt * 60); last = now; explode += (exTarget - explode) * ease; // the same pace on every screen
     for (const p of cur.parts) p.position.copy(p.userData.ex).multiplyScalar(explode); cur.root.position.y = cur.y0 + explode * cur.lift; // taken apart, the machine rises so that nothing sinks into the floor
     { const ce = explode > 0.3; if (ce !== cur.ce) { cur.ce = ce; applyLook(); } }
     if (cur.guides) { const on = explode > 0.04; cur.guides.forEach(g => { g.line.visible = on; if (on) { const pa = g.line.geometry.attributes.position; pa.setXYZ(1, g.h.x + g.p.position.x, g.h.y + g.p.position.y, g.h.z + g.p.position.z); pa.needsUpdate = true; g.line.computeLineDistances(); } }); }
-    if (animOn) { cur.spins.forEach(s => s.obj.rotation[s.ax] += s.speed * 0.016); cur.anims.forEach(f => f(t)); }
+    if (animOn) { cur.spins.forEach(s => s.obj.rotation[s.ax] += s.speed * dt); cur.anims.forEach(f => f(t)); }
     cur.flows.forEach(fw => { const vis = animOn && explode < 0.04 && fw.on(); fw.ps.forEach((p, i) => { p.visible = vis; if (vis) p.position.copy(fw.path.getPointAt(((t * fw.speed) + i / fw.ps.length) % 1)); }); });
-    { const h = host.clientHeight || 1, k = inset > 0 && h > inset * 1.4 ? Math.min(2, (h + inset) / (h - inset)) : 1; insK += (k - insK) * 0.15; } // the caption covers the foot of the picture: step back so that the whole exploded machine stays in view
-    const asp = cam.aspect || 1, d = view.dist * Math.max(1, 1.1 / asp) * (1 + explode * ((view.exK || 1.45) - 1)) * (1 + explode * (insK - 1)), cp = Math.cos(view.pitch);
-    const ty = view.ty + explode * (view.exTy || 0); cam.position.set(Math.sin(view.yaw) * cp * d, ty + Math.sin(view.pitch) * d, Math.cos(view.yaw) * cp * d); cam.lookAt(0, ty, 0); scene.userData.hl.position.copy(cam.position);
+    for (const k in fr) view.f[k] += (fr[k] - view.f[k]) * ease;
+    const F = view.f, yaw = view.yaw + view.turn * Math.max(0, Math.min(1, explode)), d = (F.d0 + (F.d1 - F.d0) * explode) * view.dist, cp = Math.cos(view.pitch);
+    const ty = F.t0 + (F.t1 - F.t0) * explode + view.ty; cam.position.set(Math.sin(yaw) * cp * d, ty + Math.sin(view.pitch) * d, Math.cos(yaw) * cp * d); cam.lookAt(0, ty, 0); cam.updateMatrixWorld(); scene.userData.hl.position.copy(cam.position);
     if (!selBox) { selBox = new T.Box3Helper(new T.Box3(), new T.Color(0x3fe0ff)); selBox.material.transparent = true; selBox.material.opacity = 0.9; selBox.material.depthTest = false; selBox.renderOrder = 10; selBox.raycast = () => {}; scene.add(selBox); }
-    selBox.visible = !!sel; if (sel) { selBox.box.setFromObject(sel); selBox.box.expandByScalar(0.08); }
-    if (sel && tagEl) { const v = new T.Box3().setFromObject(sel).getCenter(new T.Vector3()).project(cam); const px = (v.x + 1) / 2 * host.clientWidth, qx = Math.max(18, Math.min(host.clientWidth - tagEl.offsetWidth + 6, px)); tagEl.style.transform = `translate(${qx}px,${(1 - v.y) / 2 * host.clientHeight}px)`; tagEl.style.setProperty('--px', Math.max(0, Math.min(tagEl.offsetWidth - 26, px - qx)) + 'px'); }
+    tagR = null; selBox.visible = !!sel; if (sel) { selBox.box.setFromObject(selG); selBox.box.expandByScalar(0.08); }
+    if (sel && tagEl) { const v = selBox.box.getCenter(new T.Vector3()).project(cam); const px = (v.x + 1) / 2 * host.clientWidth, py = (1 - v.y) / 2 * host.clientHeight, qx = Math.max(18, Math.min(host.clientWidth - tagEl.offsetWidth + 6, px)); const dn = py < insetTop + 52; tagEl.classList.toggle('dn', dn); tagR = { x: qx - 12 + tagEl.offsetWidth / 2, y: py + (dn ? 20 : -20), w: tagEl.offsetWidth, h: 54 }; tagEl.style.transform = `translate(${qx}px,${py}px)`; tagEl.style.setProperty('--px', Math.max(0, Math.min(tagEl.offsetWidth - 26, px - qx)) + 'px'); }
+    names(ease);
     R.render(scene, cam);
   }
-  let tagEl = null, selBox = null, insK = 1;
+  let tagEl = null, tagR = null, selBox = null, selG = null, nbox = null, leads = null, balls = [], turn = 0;
+  // taken apart, every part carries its number from the parts list, with its name where the stage is wide enough. Press one to read what the part does.
+  function names(ease) {
+    const on = explode > 0.4 && balls.length > 1; if (nbox.hidden === on) nbox.hidden = !on; if (!on) return; const W = host.clientWidth, H = host.clientHeight, slim = !!sel || W < 700; if (nbox.slim !== slim) { nbox.slim = slim; nbox.classList.toggle('slim', slim); for (const b of balls) b.w = 0; }
+    { const b = balls[turn = (turn + 1) % balls.length], bb = bbox(b.p); if (!bb.isEmpty()) bb.getCenter(b.c).sub(cur.root.position).addScaledVector(b.p.userData.ex, -explode); } // one part a frame: some of them move
+    const v = new T.Vector3(), o = Math.min(1, (explode - 0.4) * 6), top = insetTop + 8, bot = H - inset - 8, done = tagR ? [tagR] : []; nbox.style.opacity = o; let path = '';
+    for (const b of balls) { if (!b.w) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; } v.copy(b.c).addScaledVector(b.p.userData.ex, explode).add(cur.root.position).project(cam); b.x = (v.x + 1) / 2 * W; b.y = (1 - v.y) / 2 * H; }
+    for (const b of balls.slice().sort((p, q) => p.y - q.y)) { let show = b.p !== sel && b.x > 4 && b.x < W - 4 && b.y > top && b.y < bot; if (b.show !== show) { b.show = show; b.el.style.visibility = show ? '' : 'hidden'; } if (!show) continue; let x = Math.max(b.w / 2 + 6, Math.min(W - b.w / 2 - 6, b.x)); let y = Math.max(top + b.h / 2, b.y - 26); for (let n = 0; n < done.length; n++) for (const q of done) if (Math.abs(q.x - x) < (q.w + b.w) / 2 + 4 && Math.abs(q.y - y) < (q.h + b.h) / 2 + 3) y = q.y + (q.h + b.h) / 2 + 4; y = Math.min(y, bot - b.h / 2); for (let n = 0; n < 4 && done.some(q => Math.abs(q.x - x) < (q.w + b.w) / 2 + 2 && Math.abs(q.y - y) < (q.h + b.h) / 2 + 2); n++) x += (x < W / 2 ? 1 : -1) * (b.w * 0.6 + 4);
+      done.push({ x, y, w: b.w, h: b.h }); b.oy = b.oy == null ? y - b.y : b.oy + (y - b.y - b.oy) * ease * 1.6; b.el.style.transform = `translate(${(x - b.w / 2).toFixed(1)}px,${(b.y + b.oy - b.h / 2).toFixed(1)}px)`; path += `M${b.x.toFixed(1)} ${b.y.toFixed(1)}L${x.toFixed(1)} ${(b.y + b.oy).toFixed(1)}M${(b.x - 2.5).toFixed(1)} ${b.y.toFixed(1)}a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0`; }
+    leads.setAttribute('d', path);
+  }
+  function setNames() { if (!nbox) { nbox = document.createElement('div'); nbox.className = 'mvballs'; nbox.innerHTML = '<svg aria-hidden="true"><path/></svg><div></div>'; nbox.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) select(+b.dataset.n); }); leads = nbox.querySelector('path'); } host.insertBefore(nbox, tagEl); nbox.hidden = true; nbox.slim = null; const l = nbox.lastChild; l.textContent = '';
+    balls = []; cur.parts.forEach((p, i) => { const bb = bbox(p); if (bb.isEmpty()) return; const el = document.createElement('button'); el.dataset.n = i; el.tabIndex = -1; el.innerHTML = `<i>${i + 1}</i><span></span>`; el.lastChild.textContent = p.userData.name; l.appendChild(el); balls.push({ el, p, w: 0, c: bb.getCenter(new T.Vector3()).sub(cur.root.position) }); }); }
   function pick(e) {
     const r = R.domElement.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam);
@@ -475,27 +498,27 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
   const partOf = o => { while (o && !cur.parts.includes(o)) o = o.parent; return o; };
   function applyLook() {
     for (const f of cur.flows) if (f.ps[0]) f.ps[0].material.opacity = sel ? 0.22 : 0.9;
-    for (const p of cur.parts) p.traverse(o => { if (!o.isMesh || o.userData.flow) return; const mt = o.material; if (!mt.userData.base) mt.userData.base = { op: mt.opacity, tr: mt.transparent, col: mt.color ? mt.color.clone() : null }; const cp_ = cut && p.userData.cut && !(explode > 0.3 && p.userData.ex.z > 0.5); mt.clippingPlanes = cp_ ? [clip] : []; if (mt.userData.side == null) mt.userData.side = mt.side; mt.side = cp_ ? T.DoubleSide : mt.userData.side; const dim = sel && sel !== p && !o.userData.keep; mt.transparent = dim || mt.userData.base.tr; mt.opacity = dim ? 0.3 : mt.userData.base.op; if (mt.color && mt.userData.base.col) { if (dim) mt.color.copy(mt.userData.base.col).lerp(new T.Color(0x7d8aa0).convertSRGBToLinear(), 0.35); else mt.color.copy(mt.userData.base.col); } mt.depthWrite = !dim; o.castShadow = !dim; if (mt.emissive) { if (!mt.userData.baseEm) mt.userData.baseEm = mt.emissive.clone(); mt.emissive.copy(mt.userData.baseEm); } mt.needsUpdate = true; });
+    for (const p of cur.parts) p.traverse(o => { if (!o.isMesh || o.userData.flow) return; const mt = o.material; if (!mt.userData.base) mt.userData.base = { op: mt.opacity, tr: mt.transparent, col: mt.color ? mt.color.clone() : null }; const cp_ = cut && p.userData.cut && !(explode > 0.3 && p.userData.ex.z > 0.5); mt.clippingPlanes = cp_ ? [clip] : []; if (mt.userData.side == null) mt.userData.side = mt.side; mt.side = cp_ ? T.DoubleSide : mt.userData.side; const dim = sel && selG !== p && !o.userData.keep; mt.transparent = dim || mt.userData.base.tr; mt.opacity = dim ? 0.3 : mt.userData.base.op; if (mt.color && mt.userData.base.col) { if (dim) mt.color.copy(mt.userData.base.col).lerp(new T.Color(0x7d8aa0).convertSRGBToLinear(), 0.35); else mt.color.copy(mt.userData.base.col); } mt.depthWrite = !dim; o.castShadow = !dim; if (mt.emissive) { if (!mt.userData.baseEm) mt.userData.baseEm = mt.emissive.clone(); mt.emissive.copy(mt.userData.baseEm); } mt.needsUpdate = true; });
   }
-  function select(i) { sel = i >= 0 ? cur.parts[i] : null; applyLook(); if (tagEl) { tagEl.hidden = !sel; if (sel) tagEl.textContent = sel.userData.name; } onSel && onSel(i); }
+  function select(i) { sel = i >= 0 ? cur.parts[i] : null; selG = sel; if (sel && bbox(sel).isEmpty()) for (let j = i - 1; j >= 0; j--) if (!bbox(cur.parts[j]).isEmpty()) { selG = cur.parts[j]; break; } /* a part that is drawn inside another one shows that one */ applyLook(); if (tagEl) { tagEl.hidden = !sel; if (sel) tagEl.textContent = sel.userData.name; } onSel && onSel(i); }
   const bbox = root => { const b = new T.Box3(), tb = new T.Box3(); root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh || !o.geometry) return; for (let q = o; q; q = q.parent) if (q.userData && q.userData.flow) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); tb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); b.union(tb); }); return b; };
   function open(el, key, opts = {}) {
     if (!R) init();
     if (cur) scene.remove(cur.root);
-    cur = B[key](); scene.add(cur.root);
+    cur = B[key](); scene.add(cur.root); cur.anims.forEach(f => f(performance.now() / 1000)); // moving parts take their places before the picture is framed
     const bb = bbox(cur.root), sz = bb.getSize(new T.Vector3()), ctr = bb.getCenter(new T.Vector3());
     cur.root.position.set(-ctr.x, -bb.min.y + 0.02, -ctr.z);
     { cur.root.updateMatrixWorld(true); const cb = new T.Box3(); for (const q of cur.parts) if (q.userData.cut) cb.union(bbox(q)); cutZ = cb.isEmpty() ? 0 : cb.getCenter(new T.Vector3()).z; clip.constant = cutZ; }
     const r = Math.max(sz.x, sz.y, sz.z);
-    view = { yaw: cur.yaw != null ? cur.yaw : 0.6, pitch: 0.32, dist: r * 1.6, ty: sz.y * 0.42, min: r * 0.5, max: r * 4 };
-    { for (const q of cur.parts) q.position.copy(q.userData.ex); cur.y0 = cur.root.position.y; cur.lift = Math.max(0, 0.02 + r * 0.015 - bbox(cur.root).min.y); cur.root.position.y += cur.lift; cur.root.updateMatrixWorld(true); const pbs = cur.parts.map(q => bbox(q)).filter(b => !b.isEmpty()); const b2 = bbox(cur.root), s2 = b2.getSize(new T.Vector3()), c2 = b2.getCenter(new T.Vector3()); for (const q of cur.parts) q.position.set(0, 0, 0); cur.root.position.y = cur.y0; const asp0 = (el.clientWidth && el.clientHeight) ? el.clientWidth / el.clientHeight : 1, pf = Math.max(1, 1.1 / asp0);
-      const fit = (bbs, ty) => { const cc = new T.PerspectiveCamera(38, asp0, 0.1, 400), pts = []; for (const bb of bbs) for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) pts.push(new T.Vector3(x, y, z)); const ok = d => { const cp = Math.cos(view.pitch); cc.position.set(Math.sin(view.yaw) * cp * d, ty + Math.sin(view.pitch) * d, Math.cos(view.yaw) * cp * d); cc.lookAt(0, ty, 0); cc.updateMatrixWorld(); return pts.every(p => { const v = p.clone().project(cc); return Math.abs(v.x) < 0.92 && v.y < 0.88 && v.y > -0.72 && v.z < 1; }); }; let lo = r * 0.3, hi = r * 12; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (ok(m)) hi = m; else lo = m; } return hi; }; { const b0 = bbox(cur.root), rest = cur.parts.map(q => bbox(q)).filter(b => !b.isEmpty()); view.ty = b0.getCenter(new T.Vector3()).y; if (asp0 < 1.35 && sz.x > sz.y * 1.2) { const y0 = view.yaw; let best = 1e9, by = y0; for (const dy of [0, 0.15, 0.3, 0.45, 0.6]) { view.yaw = y0 + dy; const q = fit(rest, view.ty) * (1 + dy * 0.12); if (q < best) { best = q; by = view.yaw; } } view.yaw = by; } /* long machines on a narrow screen: turn them a little so that they fill it */ view.dist = view.d0 = PL.clamp(fit(rest, view.ty) / pf, r * 0.6, r * 3); view.min = Math.min(view.min, view.dist * 0.4); view.max = Math.max(view.max, view.dist * 2.5); }
-      let tyE = c2.y, dE = 1e9; for (const k of [0, -0.06, 0.06, -0.12, 0.12, 0.18]) { const q = fit(pbs, c2.y + k * s2.y); if (q < dE) { dE = q; tyE = c2.y + k * s2.y; } } view.exTy = tyE - view.ty; view.exK = PL.clamp(dE / (view.dist * pf), 0.6, 4); }
+    view = { yaw: cur.yaw != null ? cur.yaw : 0.6, pitch: 0.32, dist: 1, ty: 0, min: 0.35, max: 2.6 }; // dist: the zoom set by hand, 1 is the whole machine
+    cur.y0 = cur.root.position.y; cur.pts = points(cur); const jet = [], o0 = cur.root.position; cur.flows.forEach(f => { for (let i = 0; i <= 20; i++) { const v = f.path.getPointAt(i / 20); jet.push(v.x + o0.x, v.y + o0.y, v.z + o0.z); } }); cur.all = [...cur.pts, jet]; cur.allP = [...cur.parts, { userData: { ex: new T.Vector3() } }]; /* with the flow drawn through it */ { let low = 1e9; cur.pts.forEach((a, i) => { for (let j = 1; j < a.length; j += 3) low = Math.min(low, a[j] + cur.parts[i].userData.ex.y); }); cur.lift = Math.max(0, 0.02 + r * 0.015 - low); }
+    { const asp = (el.clientWidth && el.clientHeight) ? el.clientWidth / el.clientHeight : 1; if (asp < 1.35 && sz.x > sz.y * 1.2) { const y0 = view.yaw; let best = 1e9; for (const dy of [0, 0.15, 0.3, 0.45, 0.6]) { const q = solve(cur.pts, cur.parts, 0, 0, y0 + dy, view.pitch, TV * asp * 0.92, TV * 0.92, TV * 0.8).d * (1 + dy * 0.12); if (q < best) { best = q; view.yaw = y0 + dy; } } } } // long machines on a narrow screen: turn them a little so that they fill it
+    view.yaw0 = view.yaw; view.pitch0 = view.pitch; view.turn = ((cur.yaw != null ? cur.yaw : 0.6) - view.yaw) * (el.clientWidth > el.clientHeight * 1.05 ? 1 : 0.75); // it turns side-on again as it is taken apart, so that the parts do not hide each other
     { cur.guides = []; const gm = new T.LineDashedMaterial({ color: 0xd2e3ff, dashSize: r * 0.03, gapSize: r * 0.015, transparent: true, opacity: 0.95, depthWrite: false }); cur.root.updateMatrixWorld(true);
       for (const q of cur.parts) { if (q.userData.ex.lengthSq() < 1e-6) continue; const h = cur.root.worldToLocal(new T.Box3().setFromObject(q).getCenter(new T.Vector3())); const g = new T.BufferGeometry().setFromPoints([h.clone(), h.clone()]); const line = new T.Line(g, gm); line.visible = false; line.userData.flow = 1; line.raycast = () => {}; cur.root.add(line); cur.guides.push({ line, h, p: q }); } }
     { const fr = Math.max(6, r * 1.6); scene.userData.floor.scale.setScalar(fr / 30); scene.userData.grid.scale.setScalar(fr / 30); }
     explode = 0; exTarget = 0; cut = !!cur.cutDefault; sel = null; animOn = true;
-    host = el; el.appendChild(R.domElement); tagEl = el.querySelector('.mvtag'); tagEl.hidden = true; onSel = opts.onSelect; resize(); applyLook();
+    host = el; el.appendChild(R.domElement); tagEl = el.querySelector('.mvtag'); tagEl.hidden = true; onSel = opts.onSelect; resize(); frameIt(true); setNames(); applyLook();
     if (!raf) raf = requestAnimationFrame(frame);
     return cur.parts.map(p => ({ name: p.userData.name, desc: p.userData.desc, cut: !!p.userData.cut }));
   }
@@ -503,14 +526,10 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
   function thumb(key, W = 320, H = 240) {
     if (!key || !B[key]) return null; if (thumbs[key]) return thumbs[key];
     if (!R) init(); if (host) return null; if (selBox) selBox.visible = false;
-    const k = B[key](); scene.add(k.root); k.flows.forEach(f => f.ps.forEach(p => p.visible = false));
+    const k = B[key](); scene.add(k.root); k.anims.forEach(f => f(0)); k.flows.forEach(f => f.ps.forEach(p => p.visible = false));
     const bb = new T.Box3().setFromObject(k.root), sz = bb.getSize(new T.Vector3()), ctr = bb.getCenter(new T.Vector3()); k.root.position.set(-ctr.x, -bb.min.y + 0.02, -ctr.z);
     R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); k.root.updateMatrixWorld(true);
-    const b2 = new T.Box3().setFromObject(k.root), pts = []; for (const x of [b2.min.x, b2.max.x]) for (const y of [b2.min.y, b2.max.y]) for (const z of [b2.min.z, b2.max.z]) pts.push(new T.Vector3(x, y, z));
-    const ty = sz.y * 0.47, yaw = sz.y > 1.8 * Math.max(sz.x, sz.z) ? 0.75 : 0.6, pit = sz.y > 1.8 * Math.max(sz.x, sz.z) ? 0.22 : 0.34;
-    const place = d => { cam.position.set(Math.sin(yaw) * Math.cos(pit) * d, ty + Math.sin(pit) * d, Math.cos(yaw) * Math.cos(pit) * d); cam.lookAt(0, ty, 0); cam.updateMatrixWorld(); };
-    const ok = d => { place(d); return pts.every(p => { const v = p.clone().project(cam); return Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.86 && v.z < 1; }); };
-    let lo = 0.5, hi = Math.max(sz.x, sz.y, sz.z) * 8; for (let it = 0; it < 26; it++) { const md = (lo + hi) / 2; if (ok(md)) hi = md; else lo = md; } place(hi);
+    const slim = sz.y > 1.8 * Math.max(sz.x, sz.z), yaw = slim ? 0.75 : 0.6, pit = slim ? 0.22 : 0.34, { d, ty } = solve(points(k), k.parts, 0, 0, yaw, pit, TV * W / H * 0.9, TV * 0.88, TV * 0.88); cam.clearViewOffset(); cam.position.set(Math.sin(yaw) * Math.cos(pit) * d, ty + Math.sin(pit) * d, Math.cos(yaw) * Math.cos(pit) * d); cam.lookAt(0, ty, 0); cam.updateMatrixWorld();
     if (k.cutDefault) { k.root.updateMatrixWorld(true); const cb = new T.Box3(); for (const q of k.parts) if (q.userData.cut) cb.union(new T.Box3().setFromObject(q)); if (!cb.isEmpty()) { const pl = new T.Plane(new T.Vector3(0, 0, -1), cb.getCenter(new T.Vector3()).z); for (const q of k.parts) if (q.userData.cut) q.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = [pl]; o.material.side = T.DoubleSide; } }); } }
     scene.userData.floor.visible = scene.userData.grid.visible = false; R.render(scene, cam); thumbs[key] = R.domElement.toDataURL('image/png'); scene.userData.floor.visible = scene.userData.grid.visible = true; scene.remove(k.root);
     return thumbs[key];
@@ -519,7 +538,7 @@ if (window.PortlineExtra2) Object.assign(B, window.PortlineExtra2({ T, PI, m, C,
     thumb,
     keyFor, has: l => !!keyFor(l), open, select, hud: () => (cur && cur.hud ? cur.hud() : ''), setInset: (v, top = 0) => { if (v === inset && top === insetTop) return; inset = v; insetTop = top; resize(); }, hint: () => (cur && cur.hint) || '',
     setExplode: v => { exTarget = v; }, setCut: v => { cut = v; applyLook(); }, setAnim: v => { animOn = v; },
-    reset: () => { if (!cur) return; const bb = new T.Box3().setFromObject(cur.root); view.yaw = 0.6; view.pitch = 0.32; view.dist = view.d0 || view.min * 3.8; exTarget = 0; select(-1); },
+    reset: () => { if (!cur) return; view.yaw = view.yaw0; view.pitch = view.pitch0; view.dist = 1; view.ty = 0; exTarget = 0; select(-1); },
     close: () => { host = null; if (cur) { scene.remove(cur.root); cur = null; } }, // nothing stays behind in the pictures that are drawn next
     count: () => cur ? cur.parts.length : 0,
     isCut: () => cut,

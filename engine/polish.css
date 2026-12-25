@@ -585,7 +585,23 @@ footer a{display:inline-block;white-space:nowrap;padding:9px 6px;margin:-9px -2p
 
 
 /* ========== library and 3D ========== */
-
+/* model explorer: numbered parts on the machine that is taken apart, the same numbers in the list */
+.mvballs{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.mvballs[hidden]{display:none}
+.mvballs svg{position:absolute;inset:0;width:100%;height:100%}.mvballs path{fill:#a9bddf;stroke:#a9bddf;stroke-width:1.2;opacity:.8}
+.mvballs button{all:unset;box-sizing:border-box;position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:7px;height:26px;padding:0 11px 0 3px;border-radius:99px;background:rgba(13,22,40,.92);border:1px solid #4a6190;color:#eaf0fb;font-size:12.5px;font-weight:600;white-space:nowrap;touch-action:none}
+.mvballs button:hover{border-color:#22d3ee;color:#fff}
+.mvballs i,.mvparts button i{font:700 12px/20px var(--mono);font-style:normal;min-width:20px;height:20px;border-radius:99px;background:#dbe4f2;color:#0f1726;text-align:center}
+.mvballs.slim span{display:none}.mvballs.slim button{padding:2px;border-radius:50%;width:26px;gap:0;justify-content:center}.mvballs.slim button::after{content:'';position:absolute;inset:-6px}
+.mvparts button{display:inline-flex;align-items:center;gap:7px;padding:0 12px 0 6px!important}.mvparts button i{background:#2a3a5c;color:#dbe4f2}.mvparts button[aria-pressed=true] i{background:#04212a;color:#22d3ee}
+.mvtag{z-index:2;font-size:12.5px!important}.mvtag::after{background:#22d3ee!important}.mvtag::before{background:#22d3ee!important}
+.mvtag.dn{margin-top:22px}.mvtag.dn::after{top:-20px}.mvtag.dn::before{top:-25px}
+.mvhint{font-size:12.5px;z-index:1}
+/* the live 3D site */
+.rst3{right:auto;left:10px}.rst3[hidden]{display:none}.screen .hint3{z-index:3;left:50%;transform:translateX(-50%);bottom:12px;color:#eaf0fb;background:rgba(10,18,40,.82);padding:6px 13px;white-space:nowrap;font-size:13px}
+@media(max-width:800px),(max-height:520px) and (max-width:1000px){.nightbtn{min-height:38px}.mvcap span{-webkit-line-clamp:5!important}.mvcap::after{display:none!important}.mvcap.more::after{display:block!important;font-size:12px}.mvcap.full span{-webkit-line-clamp:unset!important}.mvparts button{min-height:38px}}
+@media(max-height:520px) and (max-width:1000px){.mvbtns button{padding:0 6px;gap:6px;font-size:13.5px}.mvcap span{-webkit-line-clamp:4!important}}
+.screen:has(.glload) .hint3{animation-play-state:paused}
+@media(min-width:801px) and (max-width:1000px) and (orientation:portrait){.mvbox{height:min(1000px,100%);grid-template-columns:minmax(0,1fr);grid-template-rows:auto 54% minmax(0,1fr)}.mvside{border-left:0;border-top:1px solid #2a3a57}.mvbtns{grid-template-columns:repeat(4,1fr)}}
 /* ---- end: library and 3D ---- */
 
 
