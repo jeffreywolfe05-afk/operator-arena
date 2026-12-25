@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" style="--plant:#8c97ff">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator Arena · Cape Harrow Nuclear</title>
+<link rel="icon" href="../assets/icon-180.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="apple-mobile-web-app-title" content="Operator Arena">
+<meta name="claude:search" content="Operator Arena: Cape Harrow Nuclear is a browser-based operator simulator of an offshore drilling and production platform: drilling with a top drive and autodriller, the mud system, well control with a subsea BOP and choke manifold (kicks, shut-in, driller's method), three-phase separation, gas compression and flare, oil export and produced water, power and weather.">
+<link rel="preload" href="../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../engine/arena.css">
+<link rel="stylesheet" href="../engine/polish.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="logo" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="12" width="8" height="17" rx="1" fill="#fff"/><rect x="13" y="4" width="6" height="25" rx="3" fill="#ff6a13"/><rect x="21" y="16" width="8" height="13" rx="1" fill="#fff"/></svg><span class="arena-b">Operator Arena</span><span class="arena-m">Cape Harrow Nuclear</span></a><a class="arena-home" href="../index.html" title="Back to Operator Arena maps">All plants</a>
+  <nav aria-label="Main">
+    <a href="#home">Home</a><a href="#control">Control<span class="lg"> room</span></a><a href="#trends">Trends</a><a href="#assignments">Assignments</a><a href="#library"><span class="lg">Equipment library</span><span class="sm">Library</span></a><a href="#profile" class="navprof" aria-label="Operator profile"><span class="pav" data-prof-av>OP</span><b data-prof-score>0</b></a>
+  </nav>
+</div></header>
+<div class="aban" id="aban" hidden role="status"><span class="ab-dot"></span><b id="abN"></b><span id="abTxt"></span><button id="abGo">Show alarms</button><button id="abAck">Acknowledge</button></div>
+
+<main>
+<!-- HOME -->
+<section id="v-home" class="view">
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1>Drill a well <em>4 km under the North Sea</em> and keep it under control</h1>
+      <p>One rig drills a new well while six others produce oil and gas. Read the pits, catch a kick, shut the well in and kill it through the choke, with the rest of the platform still running.</p>
+      <div class="cta"><a class="pri" href="#control">Take the control room</a><a class="ghost" href="#assignments">Pick an assignment</a></div>
+    </div>
+    <div class="hero-gl" id="heroGl"><div class="tip3d" hidden></div><span class="livechip"><i></i>LIVE<b>· plant running</b></span><span class="cap">Live model: drag to orbit, scroll to zoom, click any equipment</span><button class="nightbtn" data-night>☾<span> Night</span></button><a class="herocta" href="#control">▶ Control room</a></div>
+  </div></div>
+  <div class="hero-stats" id="heroStats"></div>
+
+  <div class="band"><div class="wrap">
+    <h2>Seven units, one platform</h2>
+    <p class="lead">The derrick and mud pumps drill the new well, the BOP and choke manifold keep it under control, the production wells feed the separator, gas goes to the compressor and the pipeline, oil and water are treated and exported, and three gas turbines power it all, 200 km from shore.</p>
+    <div class="units" id="homeUnits"></div>
+  </div></div>
+
+  <div class="band alt"><div class="wrap">
+    <h2>How a shift works</h2>
+    <p class="lead">You sit where a board operator sits. The plant runs itself until something changes, and then it's on you.</p>
+    <div class="steps">
+      <div><b>Read the board</b><p>Start on the site overview. Grey means normal; colour only appears when something needs you.</p></div>
+      <div><b>Watch the trends</b><p>Up to eight pens on every screen, and a full trend workspace with as many charts and pens as you like. Most upsets show on a trend minutes before an alarm.</p></div>
+      <div><b>Act through faceplates</b><p>Change setpoints, switch MAN, AUTO and CASCADE, tune Kp and Ti, start standby pumps, reset trips.</p></div>
+      <div><b>Request field tasks</b><p>Hand valves, bed changes, arm checks and heater relights: request the job from the faceplate and the field reports back over the radio when it is done.</p></div>
+      <div><b>Get the debrief</b><p>Every assignment ends with a score and the reason behind each point won or lost.</p></div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <h2>What's modelled</h2>
+    <p class="lead">Counted live from the simulator running in this page.</p>
+    <div class="mods" id="homeMods"></div>
+  </div></div>
+</section>
+
+<!-- CONTROL ROOM -->
+<section id="v-control" class="view">
+  <div class="tbar">
+    <div class="tabs" id="tabs" role="toolbar" aria-label="Plant screens"></div>
+    <span class="clock" id="clock" title="Simulation time">00:00:00</span>
+    <div class="seg" id="speed" aria-label="Simulation speed"></div>
+    <button id="speedCycle" aria-label="Simulation speed">1×</button><button id="pause">Pause</button>
+    <div class="seg" id="vmode"><button data-v="sch" aria-pressed="true">Schematic</button><button data-v="3d" aria-pressed="false">3D</button></div>
+    <button id="horn" aria-pressed="false" title="Alarm sound">Sound off</button>
+  </div>
+  <div class="scn" id="scnBar"></div>
+  <div class="cgrid">
+    <div class="panel"><div class="screen" id="screen"><div class="tip3d" hidden></div></div></div>
+    <div class="side">
+      <div class="panel fpp" id="fpPanel"><h4><span id="fpTitle">Faceplate</span><button class="fpx" id="fpClose" aria-label="Close faceplate">Done</button></h4><div class="fp" id="fp"></div></div>
+      <div class="panel" id="crewPanel"><h4>Field tasks <span class="note" id="crewNote"></span></h4><div class="crew" id="crew"></div><div class="radio" id="radio" aria-live="polite"></div></div>
+    </div>
+    <div class="bot">
+      <div class="panel" id="trendPanel"><h4><span>Trend</span><span class="seg" id="twin"></span></h4><div class="trend"><canvas id="trend"></canvas></div><div class="pens" id="pens"></div></div>
+      <div class="panel" id="almPanel"><h4><span>Alarms <span id="almCount"></span></span><button id="ackAll" style="min-height:30px">Acknowledge all</button></h4><div class="alist" id="alist"></div></div>
+    </div>
+  </div>
+  <nav class="cbar" id="cbar" aria-label="Control room sections"><button data-cb="board" aria-pressed="true"><i>▦</i>Board</button><button data-cb="3d"><i>◈</i>3D</button><button data-cb="trend"><i>〜</i>Trend</button><button data-cb="alm"><i>!</i>Alarms<b id="cbAlm" hidden></b></button><button data-cb="crew"><i>⚑</i>Field</button></nav>
+</section>
+
+
+<!-- TRENDS -->
+<section id="v-trends" class="view">
+  <div class="tr-bar">
+    <div class="grp"><h2>Trend workspace</h2><select id="trPreset" aria-label="Layout preset"></select><button id="trSave">Save layout</button></div>
+    <div class="grp"><button id="trAdd" class="pri">Add pens</button><button id="trAddChart"><span class="dl2">New chart</span><span class="pl2">+ Chart</span></button><div class="seg" id="trWin" aria-label="Time window"></div><button id="trFreeze" aria-pressed="false">Freeze</button></div>
+    <div class="grp"><span class="clock" id="trClock">00:00:00</span><div class="seg" id="trSpeed" aria-label="Simulation speed"></div></div>
+  </div>
+  <div class="tr-grid">
+    <div class="tr-charts" id="trCharts"></div>
+    <div class="side">
+      <div class="panel"><h4><span>Key values</span><span class="note">Tap ★ on a pen to pin it</span></h4><div class="kv" id="trKV"></div></div>
+      <div class="panel"><h4>Trips and shift summary</h4><div class="tsum" id="trSum"></div><div class="trips" id="trTrips"></div></div>
+      <div class="panel"><h4><span>Alarms <span id="trAlmCount"></span></span><button id="trAck" style="min-height:30px">Acknowledge all</button></h4><div class="alist" id="talist"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ASSIGNMENTS -->
+<section id="v-assignments" class="view"><div class="band"><div class="wrap">
+  <h2>Assignments</h2>
+  <p class="lead">Each one starts the site in a known state and throws problems at you. Guided ones walk you through step by step.<span class="nph"> In the rest you run the plant from the control room and make the calls. Board scenarios stack several problems in one shift. Times are plant time: the clock runs up to 60 times faster.</span></p>
+  <div class="aprog" id="aprog"></div>
+  <div class="afilter" id="afilter"></div>
+  <div class="alistc" id="acards"></div>
+</div></div></section>
+
+<!-- LIBRARY -->
+<section id="v-profile" class="view"><div class="band"><div class="wrap"><h1 class="ph1">Operator profile</h1><div id="profRoot"></div></div></div></section>
+<section id="v-library" class="view"><div class="band"><div class="wrap">
+  <h2>Equipment library</h2>
+  <p class="lead">Every machine on the site, and the wider process industry beyond it. Tap any model to turn it, take it apart, cut it open and watch it run, with what each part does, what the operator watches and how it goes wrong. Procedures and the site cause-and-effect matrix are at the end.</p>
+  <div class="search"><input id="libq" type="search" placeholder="Search BOP, kick, separator…" aria-label="Search the library"><div class="seg" id="libwhere" role="group" aria-label="Where it is used"><button data-w="all">Everything</button><button data-w="site">On this site</button><button data-w="ref">Wider industry</button></div><div class="afilter" id="libcat" style="margin:0"></div></div>
+  <p class="libsum" id="libsum"></p>
+  <div class="lib" id="lib"></div>
+</div></div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><b style="color:#fff;font-size:18px">Operator Arena · Cape Harrow Nuclear</b><br>An original process operator training simulator. <a href="../index.html" style="color:#9fd0ff">All plants</a></div>
+  <div style="max-width:46em">The plant models are simplified teaching models: the cause and effect is realistic, the numbers are not design data. Never use them to operate a real plant.</div>
+</div></footer>
+
+<div class="mv" id="mv" hidden role="dialog" aria-modal="true" aria-labelledby="mvName">
+  <div class="mvbox">
+    <header><div class="mvt"><small id="mvCat"></small><h3 id="mvName"></h3></div><div class="mvnav"><button id="mvPrev" aria-label="Previous model">‹</button><span id="mvPos"></span><button id="mvNext" aria-label="Next model">›</button><button id="mvClose" aria-label="Close the 3D explorer">Close</button></div></header>
+    <div class="mvstage" id="mvStage"><span class="mvtag" hidden></span><div class="mvhint">Drag to turn · pinch or scroll to zoom · tap a part</div><div class="mvcap" id="mvCap" hidden></div><div class="mvhud" id="mvHud" hidden></div></div>
+    <div class="mvside">
+      <div class="mvctl">
+        <label class="mvex"><span>Explode</span><input type="range" id="mvEx" min="0" max="100" value="0" aria-label="Explode the model"></label>
+        <div class="mvbtns"><button id="mvCut" aria-pressed="false">Cut open</button><button id="mvAnim" aria-pressed="true">Running</button><button id="mvTour">Guided tour</button><button id="mvReset">Reset</button></div>
+      </div>
+      <div class="mvpart" id="mvPart"></div>
+      <h4 class="mvh">Parts <span id="mvCount"></span></h4>
+      <div class="mvparts" id="mvParts"></div>
+      <div id="mvWhere"></div>
+      <details class="mvhow" open><summary>How it works</summary><p id="mvHow"></p><h5>What the operator watches</h5><p id="mvWatch"></p><h5>What goes wrong</h5><p id="mvWrong"></p></details>
+    </div>
+  </div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div id="modalBody"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>window.MAPKEY = "arena-nuc";</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../engine/core.js"></script>
+<script src="../engine/phys.js"></script>
+<script src="js/core.js"></script><script src="js/plant.js"></script><script src="js/draw.js"></script><script src="js/site.js"></script>
+<script src="../engine/mirror.js"></script>
+<script src="../engine/siteflow.js"></script>
+<script src="../engine/layout.js"></script>
+<script src="../engine/schem.js"></script>
+<script src="../engine/ulist.js"></script>
+<script src="../home/kit.js"></script>
+<script src="../home/scenes1.js"></script>
+<script src="../engine/plant3d-equip.js"></script>
+<script src="../engine/plant3d-sites.js"></script>
+<script src="../engine/plant3d.js"></script>
+<script src="../lng/js/content.js"></script>
+<script src="js/content.js"></script>
+<script src="../engine/content2.js"></script>
+<script src="js/calls.js"></script>
+<script src="../engine/board.js"></script>
+<script src="../engine/models-kit.js"></script><script src="../engine/models2.js"></script><script src="../engine/models3.js"></script><script src="../lng/js/models-lng.js"></script>
+<script src="../engine/models.js"></script>
+<script src="../engine/profile.js"></script>
+<script src="../engine/net.js"></script>
+<script src="../engine/platform.js"></script>
+<script src="../engine/editor.js"></script>
+<script src="../engine/crew.js"></script>
+<script src="../engine/analytics.js"></script>
+<script src="../engine/screens.js"></script>
+<script src="../engine/app.js"></script>
+<script src="../engine/instlink.js"></script>
+<script src="../engine/resume.js"></script>
+</body>
+</html>
