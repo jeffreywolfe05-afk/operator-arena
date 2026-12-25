@@ -320,7 +320,7 @@
 
   // ================= 4. SYNTHESIS GAS COMPRESSOR =================
   const SGC = {
-    id: 'sgc', main: [40, 140, 390, 240], tab: 'Compressor', name: 'Synthesis gas compressor', short: 'SGC', hue: '#9b7bd6', pad: [115, 75, 100, 110],
+    id: 'sgc', main: [240, 80, 260, 230], tab: 'Compressor', name: 'Synthesis gas compressor', short: 'SGC', hue: '#9b7bd6', pad: [115, 75, 100, 110],
     blurb: 'A steam-turbine-driven barrel compressor lifts the make-up gas from 29 to about 150 bar and circulates the loop. Its speed holds the front-end pressure. The hydrogen-to-nitrogen ratio is measured here and trimmed with process air: get it wrong and the loop slowly fills with whichever gas is in excess.',
     kpis: ['SI-401', 'AI-407', 'XI-405', 'FI-402', 'FI-408', 'PI-403'],
     pens: ['SI-401', 'PI-403', 'AI-407', 'XI-405', 'FI-408', 'FI-402'],
@@ -601,7 +601,7 @@
 
   // ================= 7. STEAM AND UTILITIES =================
   const UTL = {
-    id: 'utl', main: [150, 110, 390, 330], tab: 'Steam', name: 'Steam system and utilities', short: 'UTL', hue: '#8a95a6', pad: [-205, -70, 110, 90],
+    id: 'utl', main: [155, 115, 330, 330], tab: 'Steam', name: 'Steam system and utilities', short: 'UTL', hue: '#8a95a6', pad: [-205, -70, 110, 90],
     blurb: 'The reformer\'s waste heat boiler raises 120 bar steam in a big drum; an auxiliary boiler tops it up. That steam drives the syngas compressor and feeds the reformer. Drum level is held by a three-element controller because of shrink and swell: lose the drum level and the whole front end trips.',
     kpis: ['PI-701', 'LI-702', 'FI-703', 'FI-704', 'FI-708', 'TI-706'],
     pens: ['PI-701', 'LI-702', 'FI-703', 'FI-708', 'FI-704', 'TI-706'],

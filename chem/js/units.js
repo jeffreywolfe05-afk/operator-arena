@@ -380,7 +380,7 @@
 
   // ================= 3. CYCLE GAS LOOP: RECYCLE COMPRESSOR, CO2 REMOVAL, PURGE =================
   const CYC = {
-    id: 'cyc', tab: 'Cycle gas', name: 'Cycle gas loop and CO₂ removal', short: 'CYC', hue: '#3aa17e', pad: [115, -65, 96, 90],
+    id: 'cyc', main: [450, 180, 200, 300], tab: 'Cycle gas', name: 'Cycle gas loop and CO₂ removal', short: 'CYC', hue: '#3aa17e', pad: [115, -65, 96, 90],
     blurb: 'Only one ethylene molecule in eleven reacts per pass, so the gas goes round and round. The recycle compressor drives a thousand tonnes an hour through the loop. A hot potassium carbonate wash takes out the CO₂ the reactor makes, and a small purge bleeds off the argon and nitrogen that come in with the oxygen. Too little purge and argon builds up and squeezes the flammable limit.',
     kpis: ['AI-308', 'FI-301', 'AI-306', 'FI-316', 'XI-302', 'FI-305'],
     pens: ['FI-301', 'AI-308', 'AI-306', 'AI-314', 'FI-316', 'XI-302'],

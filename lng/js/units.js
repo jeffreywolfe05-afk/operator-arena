@@ -562,7 +562,7 @@
 
   // ================= 6. JETTY AND SHIP LOADING =================
   const JTY = {
-    id: 'jty', main: [370, 110, 400, 260], tab: 'Jetty', name: 'Jetty and ship loading', short: 'JTY', hue: '#c9a227', pad: [-280, 150, 190, 60],
+    id: 'jty', main: [370, 110, 350, 260], tab: 'Jetty', name: 'Jetty and ship loading', short: 'JTY', hue: '#c9a227', pad: [-280, 150, 190, 60],
     blurb: 'An LNG carrier is moored alongside with four loading arms: three for liquid and one for vapour return. You cool the line down before you ramp up, load at up to 12,000 m³/h, keep the ship\'s tank pressure in check through the vapour return, slow down to top off, and stop before the wind or the ship\'s movement does it for you.',
     kpis: ['LC-SHIP', 'FI-601', 'PI-602', 'PI-603', 'TI-605', 'XI-607'],
     pens: ['FI-601', 'PI-602', 'PI-603', 'TI-605', 'XI-606', 'XI-607'],
