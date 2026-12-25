@@ -10,6 +10,15 @@
     return { v: 1, m: MAP, ti: 'Trouble at the ' + u.name.toLowerCase().replace(/\b(lng|bop|pem|eo|meg|psa|h2)\b/g, x => x.toUpperCase()), b: 'The unit is lined out and quiet. Something goes wrong in the first minutes. Find it, keep the unit inside its limits and hand it over steady.', h: '', u: u.id, l: 2, lim: 30, pre: '', cs: [], f: u.faults.length ? [[4, u.id, u.faults[0].id]] : [], o: t ? [suggest(['band', t]), ['notrip']] : [['notrip']] }; };
   let E = null, shared = null, editingId = null;
 
+  // a link, or a list from a career code, can hold anything: keep what this plant knows, as numbers and plain text
+  function clean(sp) {
+    const n = (v, d) => v === '' || v == null || !isFinite(+v) ? d : +v, s = (v, m) => String(v == null ? '' : v).slice(0, m), A = v => (Array.isArray(v) ? v : []).filter(Array.isArray).slice(0, 30), T = id => PL.S.tags[id] ? id : '';
+    const o = { v: 1, m: /^[\w-]+$/.test(sp.m || '') ? sp.m : MAP, ti: s(sp.ti, 60), b: s(sp.b, 600), h: s(sp.h, 200), u: sp.u === 'ov' || PL.U[sp.u] ? sp.u : PL.UNITS[0].id, l: Math.max(1, Math.min(3, Math.round(n(sp.l, 2)))), lim: n(sp.lim, 30), pre: X.scns().some(q => q.id === sp.pre) ? sp.pre : '',
+      cs: A(sp.cs).filter(c => PL.S.ctl[c[0]]).map(c => [c[0], n(c[1], ''), /^(AUTO|MAN)$/.test(c[2]) ? c[2] : '']), f: A(sp.f).filter(f => PL.U[f[1]] && PL.U[f[1]].faults.some(q => q.id === f[2])).map(f => [n(f[0], 0), f[1], f[2]]),
+      o: A(sp.o).filter(q => OBJT[q[0]]).map(q => q[0] === 'notrip' ? ['notrip'] : q[0] === 'noalm' ? ['noalm', T(q[1])] : q[0] === 'band' ? ['band', T(q[1]), n(q[2], null), n(q[3], null)] : ['reach', T(q[1]), q[2] === '<=' ? '<=' : '>=', n(q[3], null)]) };
+    if (sp.id) o.id = s(sp.id, 40).replace(/[^\w-]/g, ''); return o;
+  }
+
   // ---------- compile a spec into an assignment definition the runner understands ----------
   const tagTxt = id => { const t = PL.S.tags[id]; return t ? `${id} (${t.desc})` : id; };
   const eu = id => (PL.S.tags[id] || {}).eu || '';
@@ -39,10 +48,10 @@
   function validate(sp) {
     const err = [];
     if (!sp.ti.trim()) err.push('Give it a title.');
-    if (!(sp.lim >= 3 && sp.lim <= 180)) err.push('Time limit must be 3 to 180 minutes.');
+    const lim = sp.lim >= 3 && sp.lim <= 180, no = v => v == null || isNaN(v); if (!lim) err.push('Time limit must be 3 to 180 minutes.');
     if (!sp.o.length) err.push('Add at least one objective.');
-    sp.o.forEach((o, i) => { if (o[0] !== 'notrip' && !PL.S.tags[o[1]]) err.push(`Objective ${i + 1}: pick a tag.`); if (o[0] === 'band' && !(o[2] < o[3])) err.push(`Objective ${i + 1}: the low limit must be below the high limit.`); if (o[0] === 'reach' && isNaN(o[3])) err.push(`Objective ${i + 1}: enter a target value.`); });
-    sp.f.forEach((f, i) => { if (!(f[0] >= 0 && f[0] < sp.lim)) err.push(`Fault ${i + 1}: time must be inside the time limit.`); });
+    sp.o.forEach((o, i) => { if (o[0] !== 'notrip' && !PL.S.tags[o[1]]) err.push(`Objective ${i + 1}: pick a tag.`); if (o[0] === 'band' && (no(o[2]) || no(o[3]))) err.push(`Objective ${i + 1}: enter a low and a high limit.`); else if (o[0] === 'band' && !(o[2] < o[3])) err.push(`Objective ${i + 1}: the low limit must be below the high limit.`); if (o[0] === 'reach' && no(o[3])) err.push(`Objective ${i + 1}: enter a target value.`); });
+    if (lim) sp.f.forEach((f, i) => { if (!(f[0] >= 0 && f[0] < sp.lim)) err.push(`Fault ${i + 1}: time must be inside the time limit.`); });
     return err;
   }
 
@@ -63,7 +72,7 @@
   async function render(sub) {
     const root = $('editorRoot'); if (!root) return; await NET.ready;
     if (sub && sub.length > 8) {
-      try { const sp = await NET.unpack(sub); if (!sp || sp.v !== 1) throw 0; shared = sp; sp._code = sub; E = JSON.parse(JSON.stringify(sp)); delete E._code; editingId = null; } catch { shared = { bad: true }; }
+      try { const sp = await NET.unpack(sub); if (!sp || sp.v !== 1) throw 0; shared = clean(sp); shared._code = sub; E = clean(sp); delete E.id; editingId = null; } catch { shared = { bad: true }; }
       history.replaceState(null, '', '#editor');
     }
     if (!E) E = blank();
@@ -142,7 +151,7 @@
     collect();
     if (a === 'add-c') { const c = unitCtls(E.u)[0]; if (!c) return err('This unit has no controllers.'); E.cs.push([c.id, +c.sp.toFixed(2), '']); }
     if (a === 'rm-c') E.cs.splice(+b.closest('.erow').dataset.i, 1);
-    if (a === 'add-f') { const f = allFaults().find(q => q[0] === E.u) || allFaults()[0]; if (!f) return err('This map has no faults.'); E.f.push([Math.min(E.lim - 1, 2 + E.f.length * 5), f[0], f[1]]); }
+    if (a === 'add-f') { const f = allFaults().find(q => q[0] === E.u) || allFaults()[0]; if (!f) return err('This map has no faults.'); E.f.push([Math.min((E.lim >= 3 ? E.lim : 30) - 1, 2 + E.f.length * 5), f[0], f[1]]); }
     if (a === 'rm-f') E.f.splice(+b.closest('.erow').dataset.i, 1);
     if (a === 'add-o') { const t = unitTags(E.u).find(q => q.alm) || unitTags(E.u)[0]; E.o.push(suggest(['band', t ? t.id : ''])); }
     if (a === 'rm-o') E.o.splice(+b.closest('.erow').dataset.i, 1);
@@ -150,7 +159,7 @@
     if (['play', 'save', 'share'].includes(a)) {
       const v = validate(E); if (v.length) return err(v.join(' '));
       if (a === 'play') { const sp = editingId ? await saveSpec(E) : Object.assign({}, E, { id: idOf(E) }); return play(sp); }
-      if (a === 'save') { await saveSpec(E); APP.toast('Saved to your assignments'); document.dispatchEvent(new CustomEvent('arena:customs')); }
+      if (a === 'save') { await saveSpec(E); APP.toast(NET.kept ? 'Saved to your assignments' : 'Saved for this visit only: this browser does not let the site keep anything. A share link keeps it.'); document.dispatchEvent(new CustomEvent('arena:customs')); }
       if (a === 'share') { const code = await NET.pack(Object.assign({}, E, { id: undefined })), t = location.href.split('#')[0] + '#editor/' + code, ta = $('eLink'); ta.hidden = false; ta.value = t; ta.select(); try { await navigator.clipboard.writeText(t); err('Link copied. Anyone opening it gets this assignment.'); } catch { err('Copy the link below.'); } return; }
     }
     render();
@@ -167,5 +176,5 @@
   X.on('assign', assignBlock);
   document.addEventListener('arena:customs', () => { if (location.hash === '#assignments') assignBlock(); });
   X.view('editor', 'Scenario editor', 'Build your own assignment: choose a unit and start state, schedule faults, set the objectives and a time limit. Save it, play it, or send it to someone as a link.', render, ['Scenario editor', '✎']);
-  X.compile = compile;
+  X.compile = compile; X.clean = clean;
 })();

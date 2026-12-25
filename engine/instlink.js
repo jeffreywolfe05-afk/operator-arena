@@ -33,10 +33,11 @@
     if (W) return; const st = S(), t = st.tags[id], f = fault(t), hash = `#callout/${SITE}/${encodeURIComponent(id)}`, d = drift(t), el = document.createElement('div');
     el.className = 'instw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', `Instrument check, ${id}`);
     el.innerHTML = `<iframe title="Instrument Shop, ${id}" src="${ROOT}?embed=1&f=${f}&v=${(+t.v - d).toFixed(3)}${d ? '&z=' + (d / (t.hi - t.lo) * 100).toFixed(1) : ''}${hash}"></iframe><p><span>Taking ${id} to the bench…</span></p>`;
-    W = { el, id, was: st.paused, focus: document.activeElement }; st.paused = true; document.body.append(el); document.documentElement.style.overflow = 'hidden';
-    W.tm = setTimeout(() => { if (!W || W.ok) return; const p = el.querySelector('p'); p.innerHTML = `<span>The bench is slow to open here.</span><a href="${ROOT}${hash}" target="_blank" rel="noopener">Open it in its own page</a><button type="button">Back to the plant</button>`; p.querySelector('button').onclick = close; }, 7000);
+    W = { el, id, was: st.paused, focus: document.activeElement }; st.paused = true; history.pushState({ inst: 1 }, '', location.href); /* Back closes the shop, not the board */ document.body.append(el); document.documentElement.style.overflow = 'hidden';
+    W.tm = setTimeout(() => { if (!W || W.ok) return; const p = el.querySelector('p'); p.innerHTML = `<span>The bench is slow to open here.</span><a href="${ROOT}${hash}" target="_blank" rel="noopener">Open it in its own page</a><button type="button">Back to the plant</button>`; p.querySelector('button').onclick = () => close(); }, 7000);
   }
-  function close() { if (!W) return; clearTimeout(W.tm); W.el.remove(); S().paused = W.was; document.documentElement.style.overflow = ''; if (W.focus && W.focus.isConnected) W.focus.focus({ preventScroll: true }); W = null; }
+  function close(back) { if (!W) return; if (back !== true && history.state && history.state.inst) history.back(); clearTimeout(W.tm); W.el.remove(); S().paused = W.was; document.documentElement.style.overflow = ''; const f = W.focus && W.focus !== document.body && W.focus.isConnected ? W.focus : document.querySelector('#fp .instb'); W = null; if (f) f.focus({ preventScroll: true }); }
+  addEventListener('popstate', () => { if (W) close(true); });
   addEventListener('message', e => {
     if (!W || e.source !== W.el.querySelector('iframe').contentWindow || !e.data || !e.data.inst) return; const d = e.data;
     if (d.inst === 'ready') { W.ok = 1; clearTimeout(W.tm); W.el.classList.add('on'); W.el.querySelector('iframe').focus(); }

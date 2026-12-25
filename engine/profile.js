@@ -4,18 +4,18 @@ window.Profile = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const best = () => { try { return JSON.parse(localStorage.getItem(MK + '.best')) || {}; } catch { return {}; } };
+  const best = () => { if (window.APP && APP.store) return APP.store.get('best', {}) || {}; try { return JSON.parse(localStorage.getItem(MK + '.best')) || {}; } catch { return {}; } };
   const D = Object.assign({ name: 'Operator', since: Date.now(), simSec: 0, sessions: 0, alarms: 0, acks: [], trips: 0, crit: 0, sp: 0, mode: 0, ops: 0, fieldReq: 0, fieldDone: 0, decN: 0, dec1: 0, models: {}, lib: {}, explode: 0, cut: 0, night: 0, history: [], days: {} }, load());
   let dirty = false; const MIR = !!(window.Mirror && Mirror.on), save = () => { if (!MIR) dirty = true; }; // a second screen only shows the record, the first window keeps it
   setInterval(() => { if (dirty) { dirty = false; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } } }, 2000);
-  addEventListener('pagehide', () => { if (!MIR) try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } });
-  if (MIR) addEventListener('storage', e => { if (e.key === KEY) Object.assign(D, load()); });
-  else D.sessions++; D.days[new Date().toISOString().slice(0, 10)] = 1; save();
+  addEventListener('pagehide', () => { if (!MIR && dirty) try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } });
+  addEventListener('storage', e => { if (e.key === KEY && e.newValue) { Object.assign(D, load()); dirty = false; } }); // two windows of one plant keep one record: the newest
+  if (!MIR) D.sessions++; D.days[new Date().toISOString().slice(0, 10)] = 1; save();
 
   // ---------- tracking ----------
   const seen = new Map(); let lastT = null, lastDone = 0;
   function poll() {
-    const S = window.PL && PL.S; if (!S) return;
+    const S = window.PL && PL.S; if (!S || window.CREW && CREW.role === 'instructor') return;
     if (lastT != null && S.t > lastT && S.t - lastT < 3600) { D.simSec += S.t - lastT; save(); }
     lastT = S.t;
     { const nd = Object.keys(S.done || {}).length; if (nd > lastDone) { D.fieldDone += nd - lastDone; save(); } lastDone = nd; }
@@ -136,7 +136,7 @@ window.Profile = (() => {
     </div>
     <p class="note pfoot">Progress is kept in this browser. <button class="mlink" id="profReset">Reset profile</button></p>`;
     const inp = document.getElementById('profName'); inp.onchange = () => { D.name = inp.value.trim() || 'Operator'; save(); updNav(); root.querySelector('.pav').textContent = initials(D.name); };
-    document.getElementById('profReset').onclick = e => { if (e.target.dataset.sure) { localStorage.removeItem(KEY); localStorage.removeItem(MK + '.best'); location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase all progress'; } };
+    document.getElementById('profReset').onclick = e => { if (e.target.dataset.sure) { dirty = false; try { localStorage.removeItem(KEY); localStorage.removeItem(MK + '.best'); } catch { } location.reload(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Tap again to erase all progress'; } };
   }
   function sparkHist() { const h = D.history.slice(0, 12).reverse(); if (h.length < 2) return ''; const W = 300, H = 60, pts = h.map((q, i) => `${(i / (h.length - 1) * W).toFixed(1)},${(H - 6 - q.score / 100 * (H - 12)).toFixed(1)}`).join(' '); return `<svg viewBox="0 0 ${W} ${H}" class="phspark" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#ff8a3d" stroke-width="2"/></svg><p class="note">Score trend, last ${h.length} shifts</p>`; }
   const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'OP';

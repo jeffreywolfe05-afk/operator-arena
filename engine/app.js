@@ -9,7 +9,7 @@
   const shortName = k => SHORT[k] || (PL.MAP && PL.MAP.ovlabel || {})[k];
   const pic = (id, dir = 'units') => `../assets/${dir}/${(window.MAPKEY || 'arena-lng').replace('arena-', '')}-${id}.jpg`;
   const MIR = !!(window.Mirror && Mirror.on), HERE = k => MIR && /^(unit|view|trends|dock)$/.test(k); // a second screen keeps its own unit, view, charts and pins
-  const store = { get(k, d) { const K = (window.MAPKEY || 'arena-lng') + '.' + k; try { const v = HERE(k) && sessionStorage.getItem(K) || (HERE(k) && k === 'dock' ? null : localStorage.getItem(K)); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { (HERE(k) ? sessionStorage : localStorage).setItem((window.MAPKEY || 'arena-lng') + '.' + k, JSON.stringify(v)); } catch { } } };
+  const MEM = {}, store = { get(k, d) { const K = (window.MAPKEY || 'arena-lng') + '.' + k; if (K in MEM) return JSON.parse(MEM[K]); try { const v = HERE(k) && sessionStorage.getItem(K) || (HERE(k) && k === 'dock' ? null : localStorage.getItem(K)); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { const K = (window.MAPKEY || 'arena-lng') + '.' + k, j = JSON.stringify(v); try { (HERE(k) ? sessionStorage : localStorage).setItem(K, j); delete MEM[K]; } catch { MEM[K] = j; } } }; // storage off or full: kept in memory for this visit
   const { SCN, LIB } = window.CONTENT;
   const S = () => PL.S;
   const UI = { unit: store.get('unit', 'ov'), view: store.get('view', 'sch'), sel: null, pens: [], twin: 600, focusPen: 0, cursor: null, horn: false, run: null, random: false, nextFault: 0 };
@@ -33,6 +33,7 @@
   if (store.get('night', false)) document.querySelectorAll('[data-night]').forEach(b => b.innerHTML = '☀<span> Day</span>');
   document.addEventListener('click', e => { if (!e.target.closest('[data-night]')) return; const on = !Scene3D.isNight(); Scene3D.setNight(on); store.set('night', on); document.querySelectorAll('[data-night]').forEach(b => b.innerHTML = on ? '☀<span> Day</span>' : '☾<span> Night</span>'); });
   document.querySelector('.site nav').addEventListener('click', () => { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); });
+  const dec = s => { try { return decodeURIComponent(s); } catch { return s; } }; // a link cut in the middle of a character still opens its page
   function route() {
     const [h, sub] = location.hash.slice(1).split('/'); const v = VIEWS.includes(h) ? h : 'home';
     if (route.last && route.last !== v) $('toast').classList.remove('on');
@@ -41,9 +42,13 @@
     VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.body.dataset.view = v;
     document.querySelectorAll('.site nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     if (v === 'home') Scene3D.mount($('heroGl'), { spin: true, pitch: 0.4, tour: u => { const c = $('heroGl').querySelector('.cap'); if (c) c.innerHTML = u ? `<b style="color:${u.hue}">●</b> ${esc(u.name)}: ${esc(u.blurb.split('. ')[0])}` : 'The whole site: ' + PL.UNITS.length + ' units, ' + esc((PL.MAP && PL.MAP.name) || 'one plant') + '. Drag to take over the camera.'; }, onPick: id => { const q = S().eq[id]; setUnit(q.unit || 'ov'); select({ k: 'eq', id }); location.hash = 'control'; } });
-    if (v === 'control') { const id = sub && decodeURIComponent(sub), k = id && (S().ctl[id] ? 'ctl' : S().tags[id] ? 'tag' : ''), u = k && PL.UNITS.find(q => q.g && q.g.some(e => e[0] === (k === 'ctl' ? 'c' : 'v') && e[3] === id)); if (u) { history.replaceState(null, '', '#control'); setUnit(u.id); setTimeout(() => select({ k, id }), 60); } else renderScreen(); } // #control/TIC-201 opens that controller
+    if (v === 'control') { // #control/TIC-201 opens that controller, reading, pump, valve or machine
+      let k, id; const q = sub && dec(sub).toUpperCase(); if (q) for (const [a, o] of [['ctl', S().ctl], ['tag', S().tags], ['pmp', S().pmp], ['vlv', S().vlv], ['eq', S().eq]]) if ((id = Object.keys(o).find(x => x.toUpperCase() === q))) { k = a; break; }
+      if (q) history.replaceState(null, '', '#control'); if (!k) { renderScreen(); if (q) toast(`${q.slice(0, 24)} is not on this plant.`); }
+      else { const D = (PL.UNITS.find(u => u.g && u.g.some(e => e[3] === id && (k === 'ctl' ? e[0] === 'c' : k === 'tag' ? e[0] === 'v' : true))) || {}).id, own = S()[{ ctl: 'ctl', tag: 'tags', pmp: 'pmp', vlv: 'vlv', eq: 'eq' }[k]][id].unit; setUnit(D || (PL.U[own] ? own : 'ov')); setTimeout(() => select({ k, id }), 60); }
+    }
     if (v === 'trends') renderTrends();
-    if (v === 'assignments') { renderAssign(); const q = sub && SCN.find(x => x.id === decodeURIComponent(sub)); if (q) setTimeout(() => { history.replaceState(null, '', '#assignments'); startScn(q); }, 0); }
+    if (v === 'assignments') { renderAssign(); const q = sub && SCN.find(x => x.id === dec(sub)); if (q) setTimeout(() => { history.replaceState(null, '', '#assignments'); startScn(q); }, 0); }
     if (v === 'profile') { scrollTo(0, 0); Profile.render(); }
     if (window.ArenaX && ArenaX.views[v]) { try { ArenaX.views[v](sub); } catch (e) { console.error(e); } }
     if (v === 'library') { renderLib(); if (sub != null && LIB[+sub] && Models.has(LIB[+sub])) setTimeout(() => openMV(+sub), 0); }
@@ -193,6 +198,8 @@
   }
   function select(sel) { UI.sel = sel; setTimeout(fpView, 0); renderFP(true); markSel(); const ph = !!sel && PH(); document.body.classList.toggle('fpopen', !!sel && innerWidth <= 1000); if (ph && $('v-control').classList.contains('on')) { const r = $('screen').getBoundingClientRect(), sb = $('scnBar'), off = sb.classList.contains('on') ? sb.offsetHeight : 0; if (r.top > innerHeight * 0.42) scrollBy({ top: r.top - off - 4, behavior: 'smooth' }); } }
   $('fpClose').onclick = () => { if (!Z.keep) setTimeout(lsView, 0); UI.sel = null; document.body.classList.remove('fpopen'); renderFP(true); markSel(); if (Z.keep) fpView(); else if (PH() && Z.s > 1.01) { const sv = $('screen').querySelector('svg.sch'); if (sv) { const r = bestCx(sv, Z.s); if (r.n > 0) { for (let s2 = Z.s; s2 >= 1.35; s2 -= 0.05) { const q = bestCx(sv, s2); if (q.n === 0) { Z.s = s2; Z.cx = q.cx; break; } } } else Z.cx = r.cx; Z.cy = 280; applyZ(); } } };
+  const fpKeys = () => { const s = UI.sel; $('fpClose').click(); const e = s && $('screen').querySelector(`[data-k="${s.k}"][data-id="${s.id}"][tabindex]`); if (e) e.focus({ preventScroll: true }); }; // by keyboard: back to the place on the drawing it was opened from
+  $('fpPanel').addEventListener('keydown', e => { if (!UI.sel || !(e.key === 'Escape' || e.key === 'Enter' && e.target.id === 'fpClose')) return; e.preventDefault(); e.stopPropagation(); fpKeys(); });
   // ---------- schematic zoom and pan ----------
   const Z = { s: 1, cx: 500, cy: 280 };
   function schBoxes(sv) { const gs = [...sv.querySelectorAll('g.val, g.hot')]; const bx = gs.map(g => { try { const b = g.getBBox(), t = g.transform && g.transform.baseVal && g.transform.baseVal.consolidate(); return { x: b.x + (t ? t.matrix.e : 0), y: b.y + (t ? t.matrix.f : 0), width: b.width, height: b.height }; } catch (e) { return null; } }); const tx = [...sv.querySelectorAll('text')].filter(t => !t.closest('g.val, g.hot, .nz')).map(t => { try { return t.getBBox(); } catch (e) { return null; } }); return bx.concat(tx).filter(b => b && b.width > 4); }
@@ -302,7 +309,8 @@
       ${jobs.length ? `<div class="note" style="margin-top:4px">Field tasks:</div>${jobs.map(f => jobRow(f)).join('')}` : ''}`;
     }
     const wasOpen = UI.fpSigPrev === sg ? [...fp.querySelectorAll("details[open]")].length : 0; UI.fpSigPrev = sg;
-    fp.innerHTML = h; fpTrend(); if (wasOpen) fp.querySelectorAll("details.tune").forEach(d => d.open = true);
+    const ae = document.activeElement, held = ae !== fp && fp.contains(ae) && !(TOUCH && ae.tagName === 'INPUT') && (ae.id ? { fpSp: '[data-act="sp"]', fpOp: '[data-act="op"]' }[ae.id] || '[data-act="tune"]' : ae.dataset.act ? ['act', 'm', 'w', 'd', 'r', 'c', 'k', 'id', 'i', 'f'].map(k => ae.dataset[k] != null ? `[data-${k}="${ae.dataset[k]}"]` : '').join('') : 'button');
+    fp.innerHTML = h; if (held) (fp.querySelector(held + ':not(:disabled)') || fp.querySelector('button:not(:disabled)'))?.focus({ preventScroll: true }); fpTrend(); if (wasOpen) fp.querySelectorAll("details.tune").forEach(d => d.open = true);
   }
   function fpSig() {
     const s = UI.sel; if (!s) return '';
@@ -338,7 +346,7 @@
     const j = PL.jobOf(f.id), d = S().done[f.id];
     return `<div class="job${j ? ' run' : ''}"><span>${esc(f.label)}${d != null && !j ? ' <small class="ok">✓ done ' + PL.clock(d) + '</small>' : ''}</span>${j ? `<span class="jprog"><i style="width:${(1 - j.left / j.tot) * 100}%"></i><b>${PL.clock(Math.ceil(j.left)).slice(3)}</b></span>` : `<button data-act="send" data-f="${f.id}"${d != null ? ' class="again"' : ''}>${d != null ? 'Repeat' : 'Request'}</button>`}</div>`;
   }
-  function num(id) { const v = parseFloat($(id)?.value); return isFinite(v) ? v : null; }
+  function num(id) { const s = String($(id)?.value ?? '').replace(/\s/g, '').replace('\u2212', '-').replace(',', '.'), m = /^([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)(?:[%°a-z].*)?$/i.exec(s), v = m ? +(+m[1]).toFixed(4) : NaN; return isFinite(v) ? v : null; } // 12,5 is 12.5; what is not a number changes nothing
   function act(b) {
     const a = b.dataset.act, s = UI.sel;
     if (a === 'sel') return select({ k: b.dataset.k, id: b.dataset.id });
@@ -348,10 +356,10 @@
     if (s.k === 'ctl') {
       const c = S().ctl[s.id], t = S().tags[c.pv];
       if (a === 'mode') { if (c.lock && b.dataset.m !== 'MAN') { toast(`${c.id} is held by the interlock: ${c.why}`); return; } PL.setMode(c.id, b.dataset.m); if (b.dataset.m !== 'MAN' && c.id === 'FIC-504') c.op = S().vlv['FV-503'].pos; }
-      if (a === 'sp') { const v = num('fpSp'); if (v != null && !spHeld(c)) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); if (c.sp !== v) toast(`${c.id} setpoint limited to ${c.sp} ${t.eu}. Its range is ${t.lo} to ${t.hi}.`); } }
-      if (a === 'op') { const v = num('fpOp'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); if (c.op !== v) toast(`${c.id} output limited to ${c.op} %.`); } }
+      if (a === 'sp') { const v = num('fpSp'); if (v == null) toast(`Type a number for the setpoint, from ${t.lo} to ${t.hi} ${t.eu}.`); if (v != null && !spHeld(c)) { c.sp = PL.clamp(v, t.lo, t.hi); PL.log('op', `${c.id} setpoint ${c.sp}`); if (c.sp !== v) toast(`${c.id} setpoint limited to ${c.sp} ${t.eu}. Its range is ${t.lo} to ${t.hi}.`); } }
+      if (a === 'op') { const v = num('fpOp'); if (v == null) toast('Type a number for the output, from 0 to 100 %.'); if (v != null) { c.op = PL.clamp(v, 0, 100); PL.log('op', `${c.id} output ${c.op} %`); if (c.op !== v) toast(`${c.id} output limited to ${c.op} %.`); } }
       if (a === 'nud') { const d = +b.dataset.d; if (b.dataset.w === 'sp' && !spHeld(c)) c.sp = PL.clamp(c.sp + d * (t.hi - t.lo) / 100, t.lo, t.hi); if (b.dataset.w === 'op') c.op = PL.clamp(c.op + d, 0, 100); clearTimeout(UI.opT); const w = b.dataset.w, now = S(); UI.opT = setTimeout(() => { if (S() === now) PL.log('op', w === 'op' ? `${c.id} output ${c.op.toFixed(0)} %` : `${c.id} setpoint ${c.sp.toFixed(t.dec)}`); }, 900); }
-      if (a === 'tune') { const kp = num('fpKp'), ti = num('fpTi'), td = num('fpTd'); if (kp > 0) c.kp = kp; if (ti > 0) c.ti = ti; if (td != null && td >= 0) c.td = td; c.e1 = null; PL.log('op', `${c.id} tuning Kp ${c.kp} Ti ${c.ti} Td ${c.td}`); toast(`${c.id} tuning: Kp ${c.kp}, Ti ${c.ti} s, Td ${c.td} s`); }
+      if (a === 'tune') { const kp = num('fpKp'), ti = num('fpTi'), td = num('fpTd'); if (!(kp > 0 && ti > 0 && td != null && td >= 0)) { toast('Kp and Ti must be numbers above 0, and Td 0 or more. The tuning is unchanged.'); renderFP(true); return; } if (kp > 0) c.kp = kp; if (ti > 0) c.ti = ti; if (td != null && td >= 0) c.td = td; c.e1 = null; PL.log('op', `${c.id} tuning Kp ${c.kp} Ti ${c.ti} Td ${c.td}`); toast(`${c.id} tuning: Kp ${c.kp}, Ti ${c.ti} s, Td ${c.td} s`); }
       if (a === 'tune0') { c.kp = c.kp0; c.ti = c.ti0; c.td = c.td0; c.e1 = null; toast(`${c.id} back to design tuning`); }
       if (a === 'atune') { const r = PL.autotune(c.id); if (r) toast(r); }
       if (a === 'atap') { const r = c.atRes[b.dataset.r]; c.kp = r.kp; c.ti = r.ti; c.td = r.td || 0; c.e1 = null; PL.log('op', `${c.id} auto-tune applied: Kp ${c.kp} Ti ${c.ti} Td ${c.td}`); toast(`${c.id}: Kp ${c.kp}, Ti ${c.ti} s${c.td ? ', Td ' + c.td + ' s' : ''}`); }
@@ -370,7 +378,7 @@
     renderFP(true); updScreen();
   }
   $('fp').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b); });
-  $('fp').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const m = { fpSp: 'sp', fpOp: 'op', fpKp: 'tune', fpTi: 'tune' }[e.target.id]; const b = $('fp').querySelector(`[data-act="${m}"]`); if (b) act(b); } });
+  $('fp').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); const m = { fpSp: 'sp', fpOp: 'op', fpKp: 'tune', fpTi: 'tune', fpTd: 'tune' }[e.target.id]; const b = $('fp').querySelector(`[data-act="${m}"]`); if (b) act(b); } });
 
   // ---------- crew ----------
   function renderCrew() {
@@ -480,12 +488,13 @@
 
   function afterReset(unit) { logN = -1; UI.sel = null; S().speed = 1; updSpeed(); renderTabs(); setUnit(unit); renderFP(true); renderAlarms(); location.hash = 'control'; renderScreen(); }
   function freePlay(random) {
-    if (MIR) { Screens.start(null, random); return; }
+    if (MIR) { Screens.start(null, random); return; } if (watching()) return;
     document.dispatchEvent(new CustomEvent('arena:end'));
     UI.run = null; UI.scnFocus = null; UI.random = random; PL.reset({}); UI.nextFault = 900 + Math.random() * 900; renderScn(); afterReset('ov');
     toast(random ? 'Free play: faults will strike at random. Nobody will tell you where.' : 'Free play: the site is lined out and steady.');
   }
-  function startScn(def, early, sure) { if (MIR) { Screens.start(def); return; } // early: only when a saved shift is brought back; sure: the player has agreed to end the shift that is open
+  const watching = () => window.CREW && CREW.role === 'instructor' && !toast('This window watches the operator. Start a shift in the operator window.');
+  function startScn(def, early, sure) { if (MIR) { Screens.start(def); return; } if (watching()) return; // early: only when a saved shift is brought back; sure: the player has agreed to end the shift that is open
     const h = !early && !sure && window.Resume && Resume.held();
     if (h) { Resume.save(); UI.next = def; modal(`<h2>${esc(h.title)} is still open</h2><p>You are ${Math.max(1, Math.round(h.t / 60))} min into that shift, with ${Math.max(1, Math.round(h.left / 60))} min left. Taking the board on “${esc(def.title)}” ends it without a score.</p><div class="mbtns"><button class="pri" data-m="sw-back">Back to my shift</button><button data-m="sw-go">Open the new one</button></div>`, 'switch'); return; }
     UI.random = false; clearTimeout(UI.opT);

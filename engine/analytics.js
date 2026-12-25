@@ -97,7 +97,7 @@
     x.fillText(`DATE   ${new Date(h.at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}`, 130, H - 300);
     x.fillText(`SCORES ${h.scores.join(' · ')}`, 130, H - 262); x.fillText(`CERT   ${MAP.replace(/^arena-/, '').toUpperCase()}-${ROMAN[h.level]}-${h.id || '000000'}`, 130, H - 224);
     x.fillStyle = '#6f7c96'; x.font = F(400, 20); x.fillText('A simulator training record. Not a licence or qualification to operate a real plant.', 130, H - 130);
-    const prev = $('xCertPrev'); if (prev) { prev.innerHTML = `<section class="pcard"><h3>Your certificate</h3><img class="xcimg" alt="Certificate: ${esc(h.name)} for ${esc(h.cs)}" src="${c.toDataURL('image/png')}"></section>`; }
+    const prev = $('xCertPrev'); if (prev) { prev.innerHTML = `<section class="pcard"><h3>Your certificate</h3><img class="xcimg" alt="Certificate: ${esc(h.name)} for ${esc(h.cs)}" src="${c.toDataURL('image/png')}">${matchMedia('(pointer:coarse)').matches ? '<p class="note">No download? Press and hold the picture to save it.</p>' : ''}</section>`; const im = prev.querySelector('img'); im.decode().catch(() => {}).then(() => prev.scrollIntoView({ block: 'center' })); }
     c.toBlob(bl => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `operator-arena-${MAP.replace(/^arena-/, '')}-${X.SHOP ? 'technician' : 'panel-operator'}-${h.level}.png`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }, 'image/png');
   }
 
