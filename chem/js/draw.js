@@ -94,7 +94,7 @@
       [[e, 'To product'], [h, 'Product']].forEach(([v, t], k) => { show(q(n, 'g' + k), on); show(q(n, 'r' + k), on); set(q(n, 'g' + k), 'width', f1(W * v)); set(q(n, 'r' + k), 'x', f1(x + 12 + W * v)); set(q(n, 'r' + k), 'width', f1(W * (1 - v))); const a = q(n, 'a' + k), b = q(n, 'b' + k), s1 = on ? `${t} ${(100 * v).toFixed(0)} %` : 'No reaction', s2 = on ? `${k || v < 0.7 ? 'Burnt ' : ''}${(100 * (1 - v)).toFixed(0)} %` : ''; if (a._t !== s1) { a._t = s1; a.textContent = s1; } if (b._t !== s2) { b._t = s2; b.textContent = s2; } }); });
   });
 
-  PL.U.mix.main = [364, 110, 345, 280, 220]; PL.U.mix.graph = [340, 410, 360, 188];
+  PL.U.mix.main = [330, 110, 380, 280, 220]; PL.U.mix.graph = [340, 410, 360, 188];
   PL.U.mix.g = [
     ['t', 6, 20, 'Oxygen from the air plant', 13], ['L', '6,44 382,44 382,134', 'n', 'FI-102'], ['drum', 96, 28, 64, 32, null, 'F-102'], ['xv', 212, 44, 'XV-102'], ['cv', 300, 44, 'FV-102'], ['v', 6, 72, 'PI-110'], ['v', 6, 118, 'PDI-114'], ['c', 180, 72, 'FIC-102'], ['v', 192, 140, 'PDI-113'], ['ld', 318, 160, 376, 160],
     ['L', '100,220 320,220', 'g', 'PI-120'], ['go', 98, 220, 'cyc', 'Cycle gas from K-301'],
@@ -132,7 +132,7 @@
   const split = r => { const s = CHEM.glySplit(cl(r, 1, 40), cl(PL.S.u.gly.X, 0, 1)), m = s.M * 62.07, d = s.D * 106.12, t = s.T * 150.17; return 100 * m / (m + d + t); };
   Schem.crv['gl-s'] = { tag: 'XI-509', t: 'Fibre grade share (wt%) against water ratio (mol/mol)', x: [5, 32, [10, 15, 20, 25]], y: [70, 100, [75, 80, 85, 90]], cur: [['cu', () => Math.round(PL.S.u.gly.X * 50), x => split(x)]], now: () => [get('XI-503'), get('XI-509')], leg: [['cu', 'More water, less heavy glycol']] };
   Schem.brs['gl-p'] = { tag: 'FI-510', t: 'What the reactor makes (t/h)', max: 45, rows: [['Mono glycol', '#4be08a', () => get('FI-510'), () => get('FI-510').toFixed(1)], ['Di glycol', '#ffb454', () => get('FI-511'), () => get('FI-511').toFixed(2)], ['Tri glycol', '#ff7a5c', () => get('FI-512'), () => get('FI-512').toFixed(2)]], foot: () => [`Water to boil off again: ${Math.max(0, get('FI-502') + get('FI-501') - get('FI-510') - get('FI-511') - get('FI-512')).toFixed(0)} t/h`, ''] };
-  PL.U.gly.main = [462, 30, 345, 370, 220]; PL.U.gly.graph = [424, 246, 392, 156];
+  PL.U.gly.main = [432, 30, 345, 370, 220]; PL.U.gly.graph = [424, 246, 392, 156];
   PL.U.gly.g = [
     ['go', 88, 30, 'eor', 'EO-water from EOR'], ['L', '60,44 60,150 334,150', 'p', 'FI-501'], ['v', 76, 66, 'FI-501'], ['ld', 76, 86, 62, 100],
     ['go', 76, 378, 'dst', 'Recycle water'], ['L', '60,364 60,256 150,256', 'w', 'FI-502'], ['L', '105,256 105,314 150,314', 'w', 'P-502B'], ['pump', 165, 256, 'P-502A', 'u'], ['pump', 165, 314, 'P-502B', 'u'], ['L', '180,256 262,256 262,150', 'w', 'FI-502'], ['L', '180,314 214,314 214,256', 'w', 'P-502B'], ['cv', 262, 206, 'FV-502'], ['c', 272, 236, 'FFIC-502'], ['v', 284, 304, 'XI-503', 'n'], ['v', 152, 352, 'FI-502'], ['ld', 152, 360, 62, 344],

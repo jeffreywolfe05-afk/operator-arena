@@ -32,6 +32,7 @@
   for (const u of PL.UNITS) { u.m = M[u.id] || []; u.pad = PADS[u.id]; u.view3 = VIEW[u.id]; }
   PL.CTRL_ROOM = { id: 'CR', t: 'bld', x: -14, z: 24, w: 34, d: 18, h: 12, col: 0xe7e3d8, label: 'Control building' };
   PL.MAP = {
+    still: ['Oil tank', 'Dryers'], // they belong to the turbine but do not trip with it
     libFirst: ['Reactor', 'Turbine and condenser', 'Emergency systems'],
     id: 'nuc', name: 'Cape Harrow Nuclear', site: 'land', allUnit: 'pwr',
     history: {

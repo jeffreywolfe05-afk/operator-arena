@@ -12,7 +12,7 @@
   const Lin = S => g('FI-101') * 0.05 + (S.u.inl.slug > 0 ? 1300 : 0);
   Schem.brs['in-liq'] = { tag: 'LI-102', t: 'Liquids: how close to a shutdown', max: 112, rows: [['Slug catcher', '#c9922e', () => g('LI-102') / 0.85, () => `${g('LI-102').toFixed(0)} of 85 %`, 100], ['Condensate pumps', '#5f9fe0', S => g('FI-103') / 2.35, () => `${g('FI-103').toFixed(0)} of 235 m³/h`, 100], ['Condensate tank', '#c9922e', () => g('LI-106') / 0.92, () => `${g('LI-106').toFixed(0)} of 92 %`, 100]],
     foot: S => { const n = Lin(S) - g('FI-103'), L = g('LI-102'); if (S.vlv['XV-101'].why) return ['Inlet shut on high level', 'al']; return Math.abs(n) < 12 ? ['Slug catcher holds its level', ''] : n > 0 ? [`Slug catcher full in ${hrs((85 - L) * 15 / n)}`, (85 - L) * 15 / n < 0.7 ? 'al' : ''] : [`Slug catcher is draining, ${Math.round(-n)} m³/h`, '']; } };
-  PL.U.inl.main = [600, 6, 392, 290, 220]; PL.U.inl.graph = [6, 410, 330, 188];
+  PL.U.inl.main = [636, 6, 372, 290, 220]; PL.U.inl.graph = [6, 410, 330, 188];
   PL.U.inl.g = [
     ['t', 14, 66, 'From offshore field', 13], ['L', '14,110 150,110', 'g', 'FI-101'], ['xv', 66, 110, 'XV-101'], ['v', 14, 130, 'PI-101'], ['v', 14, 176, 'FI-101'],
     ['slug', 150, 70, 320, 150, 'LI-102', 'SC-102'],

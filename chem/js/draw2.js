@@ -58,7 +58,7 @@
   const ppm = () => (100 - g('AI-607')) * 1e4;
   Schem.brs['ds-prd'] = { tag: 'AI-607', t: 'Is the product fibre grade?', max: 112, rows: [['Impurities in the MEG', '#c08adf', () => ppm() / 10, () => `${r(ppm())} of 1000 ppm`, 100], ['UV light it holds back', '#7fd0ff', () => (100 - g('XI-608')) / 0.2, () => `${(100 - g('XI-608')).toFixed(1)} of 20 %`, 100], ['Water in the crude glycol', '#4a9ae0', () => g('AI-604') / 0.003, () => `${g('AI-604').toFixed(2)} of 0.3 %`, 100], ['Heat lost to fouling', '#d99a4a', () => (2.65 - g('XI-618')) / 0.0065, () => `economy ${g('XI-618').toFixed(2)}, alarm 2.0`, 100]],
     foot: () => ppm() > 1000 ? ['Off spec: too many impurities', 'al'] : g('XI-608') < 80 ? ['Off spec: too yellow for polyester', 'al'] : g('TI-609') > 175 ? ['The bottom is so hot that MEG cracks', 'al'] : ['On spec', ''] };
-  PL.U.dst.main = [494, 10, 372, 350, 220]; PL.U.dst.graph = [6, 410, 330, 188];
+  PL.U.dst.main = [470, 10, 372, 350, 220]; PL.U.dst.graph = [6, 410, 330, 188];
   PL.U.dst.g = [
     ['t', 8, 32, 'Steam', 13], ['L', '6,40 160,40 160,160 172,160', 's', 'FI-601'], ['cv', 86, 40, 'FV-601'], ['c', 6, 62, 'FIC-601'], ['c', 6, 126, 'AIC-603'], ['v', 6, 190, 'XI-618'], ['v', 6, 236, 'XI-602'], ['v', 6, 284, 'FI-614'],
     ['go', 98, 380, 'gly', 'From glycol reactor'], ['L', '146,366 146,264 158,264 158,226 172,226', 'o', 'AI-603'],
@@ -86,7 +86,7 @@
   Schem.crv['cu-vap'] = { tag: 'XI-725', t: 'EO in the tank vapour (%) against °C', x: [-5, 40, [0, 10, 20, 30]], y: [0, 80, [0, 20, 40, 60]], bad: [[-5, 55, 40, 80]], lim: [[-5, 45, 40, 45, 'o']], txt: [[-4, 71, 'Can explode without air']],
     cur: [['cu', S => r(S.u.utl.pN2, 50), (x, S) => { const v = CHEM.evp(x); return 100 * v / (S.u.utl.pN2 + v); }]], now: () => [g('TI-722'), g('XI-725')], al: () => g('XI-725') > 45, leg: [['cu', 'This nitrogen'], ['lim o', 'Alarm']] };
   Schem.fan['CT-710'] = () => cl(g('FI-710') / 19000, 0, 1);
-  PL.U.utl.main = [484, 20, 380, 374, 220]; PL.U.utl.graph = [346, 410, 330, 188];
+  PL.U.utl.main = [642, 20, 372, 374, 220]; PL.U.utl.graph = [346, 410, 330, 188];
   const cwp = (x, k) => [['L', `${x - 26},386 ${x - 26},340 ${x - 15},340`, 'w', k], ['L', `${x + 15},340 ${x + 26},340 ${x + 26},296`, 'w', k], ['pump', x, 340, k]];
   PL.U.utl.g = [
     ['v', 14, 26, 'FI-704'], ['go', 78, 84, 'rx', 'Reactor steam'], ['L', '144,84 470,84 470,120', 's', 'PI-701'], ['ar', 470, 124, 'd'], ['t', 410, 116, 'To users', 13], ['L', '330,84 330,40 420,40', 's', 'PV-703'], ['cv', 376, 40, 'PV-703', 'b'], ['ar', 424, 40, 'r'], ['t', 434, 45, 'Vent', 13],
