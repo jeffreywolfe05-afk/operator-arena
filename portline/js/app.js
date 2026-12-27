@@ -30,7 +30,7 @@
   // ---------- routing ----------
   const VIEWS = ['home', 'control', 'trends', 'assignments', 'library', 'profile', ...Object.keys((window.ArenaX && ArenaX.views) || {}).filter(k => $('v-' + k))];
   Scene3D.setNight(!!store.get('night', false));
-  if (matchMedia('(pointer:coarse)').matches) { const c = document.querySelector('#heroGl .cap'); if (c) c.textContent = 'Drag to orbit · tap a plant'; }
+  if (matchMedia('(pointer:coarse)').matches) { const c = document.querySelector('#heroGl .cap'); if (c) c.textContent = 'Drag to orbit · tap a machine or a name'; }
   if (store.get('night', false)) document.querySelectorAll('[data-night]').forEach(b => b.innerHTML = '☀<span> Day</span>');
   document.addEventListener('click', e => { if (!e.target.closest('[data-night]')) return; const on = !Scene3D.isNight(); Scene3D.setNight(on); store.set('night', on); document.querySelectorAll('[data-night]').forEach(b => b.innerHTML = on ? '☀<span> Day</span>' : '☾<span> Night</span>'); });
   document.querySelector('.site nav').addEventListener('click', () => { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); });
@@ -42,7 +42,7 @@
     if (v !== 'library' && !$('mv').hidden) { stopTour(); $('mv').hidden = true; document.body.style.overflow = ''; Models.close(); }
     VIEWS.forEach(x => $('v-' + x).classList.toggle('on', x === v)); document.body.dataset.view = v;
     document.querySelectorAll('.site nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    if (v === 'home') Scene3D.mount($('heroGl'), { spin: true, pitch: 0.4, tour: u => { const c = $('heroGl').querySelector('.cap'); if (c) c.innerHTML = u ? `<b style="color:${u.hue}">●</b> ${esc(u.name)}: ${esc(u.blurb.split('. ')[0])}` : 'The whole site: seven units, one control room. Drag to take over the camera.'; }, onPick: id => { const q = S().eq[id]; setUnit(q.unit || 'ov'); select({ k: 'eq', id }); location.hash = 'control'; } });
+    if (v === 'home') Scene3D.mount($('heroGl'), { spin: true, pitch: 0.4, tour: u => { const c = $('heroGl').querySelector('.cap'); if (c) c.innerHTML = u ? `<b style="color:${u.hue}">●</b> ${esc(u.name)}: ${esc(u.blurb.split('. ')[0])}` : 'The whole site: seven units, one control room. Drag to take over the camera.'; }, onUnit: u => about(u), onPick: id => about(S().eq[id].unit, id) });
     if (v === 'control') { // #control/TIC-201 opens that controller, reading, pump, valve or machine
       let k, id; const q = sub && dec(sub).toUpperCase(); if (q) for (const [a, o] of [['ctl', S().ctl], ['tag', S().tags], ['pmp', S().pmp], ['vlv', S().vlv], ['eq', S().eq]]) if ((id = Object.keys(o).find(x => x.toUpperCase() === q))) { k = a; break; }
       if (q) history.replaceState(null, '', '#control'); if (!k) { renderScreen(); if (q) toast(`${q.slice(0, 24)} is not on this plant.`); }
@@ -112,7 +112,13 @@
   $('ackAll').onclick = ackEm;
 
   const heldMsg = c => toast(c.calm ? `${c.id} is not in use: ${c.why}.` : `The interlock holds ${c.id}: ${c.why}.`); // one line on what holds a control and what frees it
+  // a press on the 3D model: what the unit is and how hard it is to run. The readings and controls are one button further.
+  function about(u, id) {
+    const home = document.body.dataset.view === 'home', host = home ? $('heroGl') : $('screen'), q = id && S().eq[id]; if (!PL.U[u]) return;
+    About.show(host, u, { picked: q && q.label, go: home ? ['Go to its controls', () => { setUnit(u); location.hash = 'control'; }] : q ? ['Open the controls of this machine', () => select({ k: 'eq', id })] : null, onClose: () => { if (!home) mark3(); } });
+  }
   function setUnit(u) {
+    if (window.About) About.hide();
     UI.unit = u; store.set('unit', u);
     UI.pens = (u === 'ov' ? OVPENS : PL.U[u].pens).slice(); UI.focusPen = 0;
     if (u !== 'ov' && innerWidth > 1000 && !UI.run) { const cs = PL.U[u].g.filter(e => e[0] === 'c'), g = cs.find(e => !S().ctl[e[3]]?.lock), pm = !g && cs[0] && PL.U[u].g.find(e => e[0] === 'pump' && S().pmp[e[3]]); if (g || pm || cs[0]) UI.sel = pm ? { k: 'pmp', id: pm[3] } : { k: 'ctl', id: (g || cs[0])[3] }; /* a loop that works now; if every loop waits for its pump, the pump */ else { const q = Object.values(S().eq).find(e => e.unit === u); UI.sel = q ? { k: 'eq', id: q.id } : null; } } // a unit without controllers shows its first machine
@@ -129,7 +135,7 @@
     $('vmode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === UI.view));
     if (UI.view === '3d') {
       if (!sc.querySelector('.gl')) { sc.innerHTML = `<div class="tip3d" hidden></div><button class="nightbtn" data-night>${Scene3D.isNight() ? '☀<span> Day</span>' : '☾<span> Night</span>'}</button><button class="nightbtn rst3" data-r3 hidden>Reset view</button><div class="mvhint hint3">${matchMedia('(pointer: coarse)').matches ? 'Drag to turn · pinch to zoom · tap a machine or a name' : 'Drag to turn · scroll to zoom · click a machine or a name'}</div>`; sc.querySelector('[data-r3]').onclick = e => { e.stopPropagation(); Scene3D.reset(); }; }
-      Scene3D.mount(sc, { free: true, onUnit: u => setUnit(u), unit: UI.unit === 'ov' ? null : UI.unit, onPick: id => { const q = S().eq[id]; if (q.unit && q.unit !== UI.unit) { UI.unit = q.unit; store.set('unit', q.unit); UI.pens = PL.U[q.unit].pens.slice(); renderPens(); renderCrew(); updTabs(); Scene3D.flyTo(q.unit); } select({ k: 'eq', id }); } });
+      Scene3D.mount(sc, { free: true, onUnit: u => { setUnit(u); about(u); }, unit: UI.unit === 'ov' ? null : UI.unit, onPick: id => { const q = S().eq[id]; if (q.unit && q.unit !== UI.unit) { UI.unit = q.unit; store.set('unit', q.unit); UI.pens = PL.U[q.unit].pens.slice(); renderPens(); renderCrew(); updTabs(); Scene3D.flyTo(q.unit); } Scene3D.mark(id); about(q.unit, id); } });
     } else if (UI.unit === 'ov') {
       const SUM = [['FI-120', 'Crude to refinery'], ['PI-502', 'Steam header'], ['JI-510', 'Grid import'], ['FI-FLR', 'Flare flow']];
       sc.innerHTML = `<div class="ov2"><div class="ovsum">${SUM.filter(([k]) => S().tags[k]).map(([k, l]) => `<div data-sum="${k}"><small>${l}</small><b><span></span><em>${S().tags[k].eu}</em></b></div>`).join('')}<div data-sum="alm"><small>Alarms</small><b><span></span><em></em></b></div><div data-sum="trip"><small>Trips this shift</small><b><span></span></b></div></div>${window.SiteFlow ? SiteFlow.html() : ''}

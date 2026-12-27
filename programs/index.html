@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Operator Arena programs</title>
+<meta name="claude:search" content="The programs page of Operator Arena, a process operator simulator. Six working tools on one page: set a class and collect scores, a 30-day plan for operator interviews, a daily fault with a streak, crew readiness with a quote builder, employer sponsorship with a live preview, and a weekly team challenge. Dark control room look with plant pictures.">
+<meta name="description" content="Set a class, get ready for an operator interview, train a crew or enter the weekly challenge on seven simulated process plants."><link rel="icon" href="../assets/icon-180.png"><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="programs.css"></head>
+<body>
+<header><div class="w"><a class="logo" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#111b2f" stroke="#2a3a5c"/><rect x="7" y="14" width="5" height="12" rx="1" fill="#fff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff6a13"/><rect x="20" y="11" width="5" height="15" rx="1" fill="#5fc4ef"/></svg>Operator Arena</a><a class="back" href="../index.html">All plants</a></div></header>
+<main>
+<section class="hero"><div class="w">
+  <h1>Put the plants to work for you</h1>
+  <p class="lead">Teach with them, train a crew, get ready for an interview or compete. Who are you?</p>
+  <nav class="who" id="who" aria-label="Choose a program"></nav>
+</div></section>
+<div class="bar"><div class="w" id="bar" role="tablist" aria-label="Programs"></div></div>
+
+<section class="pn" id="p-classes" style="--c:#5fc4ef"><div class="w">
+  <div class="intro"><h2>Set a class, see who can run the board</h2><p>Pick the faults, give students one code, and collect their scores. Nobody needs an account and nothing gets installed.</p></div>
+  <div class="cols">
+    <div class="box" id="mk-class"></div>
+    <div class="box" id="tr-class"></div>
+  </div>
+  <div class="box wide" id="st-class"></div>
+  <div class="buy"><div><p class="price">$2,900 <small>a year</small></p><p>The whole program: every student and instructor. Founding price for the first five colleges, then $4,900.</p><p class="soon" data-for="colleges">Planned price. For now the class tools are free to use.</p></div><button class="btn" type="button" data-buy="colleges">Get it for your college</button></div>
+</div></section>
+
+<section class="pn" id="p-jobs" style="--c:#43c29a" hidden><div class="w">
+  <div class="intro"><h2>Thirty days to your operator interview</h2><p>About half an hour a day. Your days tick themselves off when you pass the shift.</p></div>
+  <div class="cols">
+    <div class="box" id="today"></div>
+    <div class="box" id="story"></div>
+  </div>
+  <div class="box wide" id="plan"></div>
+  <div class="box wide" id="record"></div>
+  <div class="buy"><div><p class="price">$29 <small>once</small></p><p>Thirty days, and it does not renew. Practice only: it is no employer's test and does not promise a job.</p><p class="soon" data-for="jobs">Planned price. For now the 30-day plan is free to use.</p></div><button class="btn" type="button" data-buy="jobs">Get the 30-day pass</button></div>
+</div></section>
+
+<section class="pn" id="p-pro" style="--c:#8c97ff" hidden><div class="w">
+  <div class="intro"><h2>A new fault every day</h2><p>Everyone gets the same one. Run it, keep your streak, and carry your record to any device.</p></div>
+  <div class="cols">
+    <div class="box fault" id="daily"></div>
+    <div class="box" id="carry"></div>
+  </div>
+  <div class="two"><div class="box"><h3>Free</h3><p class="price">$0</p><ul class="tick"><li>Portline, all 20 assignments</li><li>First lesson in the Instrument Shop</li><li>The daily fault when it is at Portline</li></ul><a class="btn alt" href="../portline/index.html">Play Portline</a></div>
+  <div class="box pro"><h3>Pro</h3><p class="price" id="pp">$9.99 <small>a month</small></p><p class="soon" data-for="proMonth proYear">Planned price. For now all seven plants and the Instrument Shop are free for everyone.</p><ul class="tick"><li>All seven plants and 139 assignments</li><li>The daily fault, at every plant</li><li>The whole Instrument Shop</li></ul><div class="seg" role="group" aria-label="Pay by"><button type="button" data-per="m" aria-pressed="true">Monthly</button><button type="button" data-per="y" aria-pressed="false">Yearly, save $40</button></div><button class="btn" type="button" id="gopro" data-buy="proMonth">Go Pro</button></div></div>
+</div></section>
+
+<section class="pn" id="p-crews" style="--c:#ff8a3d" hidden><div class="w">
+  <div class="intro"><h2>Let new hires make the mistake here first</h2><p>Practice your worst upsets on our plants today, then have us build your own unit.</p></div>
+  <div class="cols">
+    <div class="box" id="mk-crew"></div>
+    <div class="box" id="tr-crew"></div>
+  </div>
+  <div class="box wide" id="quote"></div>
+</div></section>
+
+<section class="pn" id="p-employers" style="--c:#e8b83a" hidden><div class="w">
+  <div class="intro"><h2>Put your name on a plant</h2><p>Your sign and your open jobs reach the people practicing on it. Try it with your own company.</p></div>
+  <div class="cols"><form class="box" id="spf"></form><div id="spv"></div></div>
+  <div class="box wide" id="share"></div>
+  <div class="buy"><div><p class="price">$250 <small>a month per plant</small></p><p>One sponsor per plant and up to five open jobs. Sponsors cannot change the assignments.</p><p class="soon" data-for="sponsors">Planned price. There are no sponsors yet.</p></div><button class="btn" type="button" data-buy="sponsors">Sponsor a plant</button></div>
+</div></section>
+
+<section class="pn" id="p-challenge" style="--c:#ff5a4d" hidden><div class="w">
+  <div class="intro"><h2>The Board Challenge</h2><p>Teams of three, one fault a week, and the best three scores count.</p></div>
+  <div class="cols">
+    <div class="box fault" id="week"></div>
+    <div class="box" id="stand"></div>
+  </div>
+  <div class="buy"><div><p class="price">$49 <small>a team, for a season</small></p><p>Four weekly rounds. Ranked by score only, never by chance.</p><p class="soon" data-for="team">Planned price. For now the challenge is free to use.</p></div><button class="btn" type="button" data-buy="team">Enter a team</button></div>
+</div></section>
+</main>
+<footer><div class="w"><p>Scores stay on this device until you copy a code and send it. A code can be edited by someone who knows how, so use it for practice, not for official grades. Completion records are not accredited certificates.</p><p>The plants are simplified teaching models. Never use them to operate a real plant.</p></div></footer>
+<dialog id="dlg" aria-labelledby="dh"><h3 id="dh"></h3><p id="dt"></p><textarea id="dc" readonly rows="4" aria-label="Text to copy" hidden></textarea><button class="btn" type="button" id="dx">Close</button></dialog>
+<div id="toast" role="status"></div>
+<script src="setup.js"></script><script src="list.js"></script><script src="programs.js"></script>
+</body></html>
