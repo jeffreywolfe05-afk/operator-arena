@@ -5,17 +5,18 @@
 ## Switch it on
 
 1. Cloudflare > Workers & Pages > Create application > GitHub > `operator-arena`. Leave the commands as they are and deploy. The site appears at a `workers.dev` address.
-2. That Worker > Settings > Variables and Secrets. Add `STRIPE_KEY` (type Secret), `SELLER` and `SUPPORT_EMAIL` (type Text). Start with Stripe's test key, `sk_test_...`.
+2. That Worker > Settings > Variables and Secrets. Add `STRIPE_KEY` (type Secret), `SELLER` and `SUPPORT_EMAIL` (type Text). Start with a key from a Stripe sandbox. Give the key only these permissions: write for Checkout Sessions, Products, Prices, Customers, Subscriptions, Customer portal and Webhook Endpoints; read for Charges, PaymentIntents and Invoices.
 3. Buy something at the `workers.dev` address with card 4242 4242 4242 4242.
-4. Move `operatorarena.com` to the Worker (Settings > Domains & Routes), then replace the test key with the live one.
+4. Move `operatorarena.com` to the Worker (Settings > Domains & Routes), then replace the test key with a live one that has the same permissions.
 
 Selling opens only when all three values are set. A test key never opens the public address. When selling opens, Kestrel Bay, Northgate, Halden, Saltmarsh, Skerry Deep and Cape Harrow need a pass, and so does the Instrument Shop after its first lesson and job. Remove `STRIPE_KEY` to stop selling and make everything free again; people with a running subscription must then be cancelled in Stripe.
 
-The site registers its own Stripe webhook at the first purchase on each address.
+The site makes its own products, prices and webhook in Stripe.
 
 ## Day to day, all in Stripe
 
-- **Refund:** refund the payment. A 30-day pass ends by itself. For Pro or a college, also cancel the subscription immediately.
+- **Refund:** refund the whole payment. The access ends by itself, and refunding the current payment of a subscription also cancels it. A partial refund changes nothing.
+- **College that pays by invoice:** make a one-time (not recurring) invoice for the product "Operator Arena for one college program". When it is paid, the customer in Stripe gets an `access_key` under Metadata, good for a year. Send it to them.
 - **Lost key:** open the payment or subscription. The access key is in its description and metadata.
 - **Discount:** make a promotion code. Checkout has a box for it.
 
