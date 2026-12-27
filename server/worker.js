@@ -171,7 +171,8 @@ const API = {
     await hook(env, url.origin);
     const cents = await centsNow(env, id), key = newKey(), billing = newBilling(), meta = { product: id, access_key: key };
     const s = await stripe(env, 'POST', 'checkout/sessions', {
-      mode: c.every ? 'subscription' : 'payment', integration_identifier: 'operator-arena-qhvtmzkw', client_reference_id: key, metadata: meta, allow_promotion_codes: true,
+      mode: c.every ? 'subscription' : 'payment', integration_identifier: 'hosted_web_0001', ui_mode: 'hosted_page', origin_context: 'web', // as in Stripe's integration plan
+      client_reference_id: key, metadata: meta, allow_promotion_codes: true,
       line_items: [{ quantity: 1, price: await price(env, id, cents) }],
       ...(c.every ? { subscription_data: { metadata: meta, description: `${c.name}. Access key ${key}` } } : { customer_creation: 'always', payment_intent_data: { metadata: meta, description: `${c.name}. Access key ${key}` } }),
       custom_text: { submit: { message: `By paying you agree to the terms and refund policy at ${url.origin}/legal/` } },
@@ -220,7 +221,7 @@ const API = {
     // a failure below answers 500 and Stripe sends the event again
     if (e.type === 'invoice.paid') await invoiced(env, o.id);
     else if (e.type.startsWith('charge.')) await returned(env, e.type === 'charge.refunded' ? o.id : id(o.charge));
-    else { const p = await one(env, `SELECT * FROM passes WHERE ${e.type.startsWith('checkout.') ? 'session' : 'sub'} = ?`, o.id); if (p) await sync(env, p); }
+    else { const p = await one(env, `SELECT * FROM passes WHERE ${e.type.startsWith('checkout.') ? 'session' : 'sub'} = ?`, o.id); if (p) await sync(env, p); else if (e.type.startsWith('checkout.') && o.metadata?.access_key) throw new Error('A paid session is not saved yet'); }
     return json({ ok: true });
   }
 };
