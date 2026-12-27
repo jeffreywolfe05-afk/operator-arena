@@ -1,5 +1,5 @@
 /* The programs page. No server: a class, a crew, a team and a result each travel as a code that people copy and send.
-   A code is "OA1-" + base64url(JSON) + a two-letter check, so a cut-off code is noticed. Payment links live in setup.js. */
+   A code is "OA1-" + base64url(JSON) + a two-letter check, so a cut-off code is noticed. What is on sale, and for how much, comes from the server (server/worker.js); setup.js holds links for the rest. */
 {
   const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const NAME = { portline: 'Portline', lng: 'Kestrel Bay', nh3: 'Northgate', chem: 'Halden', h2: 'Saltmarsh', off: 'Skerry Deep', nuc: 'Cape Harrow', inst: 'Instrument Shop' }, LV = ['', 'Easy', 'Medium', 'Hard'];
@@ -22,12 +22,25 @@
   const copy = async (t, done) => { try { await navigator.clipboard.writeText(t); toast(done); } catch { note('Copy this', 'Press and hold the text, then choose Copy.', t); } };
   const live = () => /(^|\.)operatorarena\.com$/.test(location.hostname), link = c => location.origin + location.pathname + '#join=' + c;
   const todo = (refs, val = best) => `<ul class="todo">${refs.map(r => { const a = A[r], b = val(r), ok = b != null && b >= a.pass; return `<li><img src="${a.img}" alt="" loading="lazy"><div><b>${esc(a.title)}</b><span class="sm">${NAME[a.m]} · ${LV[a.lv]}${b != null && b >= 0 && !ok ? ` · your best is ${b}` : ''}</span></div>${ok ? `<a class="ok" href="${a.href}" aria-label="Passed with ${b}. Run it again">✓ ${b}</a>` : `<a class="btn" href="${a.href}">Run</a>`}</li>`; }).join('')}</ul>`;
-  // a program without a payment link says so in plain sight, and its button does nothing
+  // what the server sells opens Stripe's checkout. Anything else needs a link in setup.js. Without either, the button says so and does nothing
+  let shop = { open: false, items: {} }; const sold = k => shop.open && !!shop.items[k];
   function buttons(root = document) {
-    root.querySelectorAll('[data-buy]').forEach(b => { const u = SETUP.pay[b.dataset.buy]; b.dataset.say = b.dataset.say || b.textContent; b.disabled = !u; b.textContent = u ? b.dataset.say : 'Not on sale yet'; });
-    document.querySelectorAll('.soon').forEach(n => { n.hidden = n.dataset.for.split(' ').some(k => SETUP.pay[k]); });
+    root.querySelectorAll('[data-buy]').forEach(b => { const k = b.dataset.buy, on = sold(k) || SETUP.pay[k]; b.dataset.say = b.dataset.say || b.textContent; b.disabled = !on; b.textContent = on ? b.dataset.say : 'Not on sale yet'; });
+    document.querySelectorAll('.soon').forEach(n => { n.hidden = n.dataset.for.split(' ').some(k => sold(k) || SETUP.pay[k]); });
+    document.querySelectorAll('[data-open]').forEach(n => { n.hidden = !shop.open; });
   }
-  document.addEventListener('click', e => { const b = e.target.closest('[data-buy]'), u = b && SETUP.pay[b.dataset.buy]; if (u) location.href = u; });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-buy]'), k = b && b.dataset.buy; if (!b || b.disabled) return; if (!sold(k)) { if (SETUP.pay[k]) location.href = SETUP.pay[k]; return; }
+    b.disabled = true; b.textContent = 'Opening checkout';
+    try { const r = await fetch('../api/buy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ product: k }) }), o = await r.json(); if (!r.ok) throw new Error(o.error); location.href = o.url; }
+    catch (x) { buttons(); note('Checkout did not open', x instanceof TypeError || x instanceof SyntaxError ? 'Check your connection and try again. You were not charged.' : x.message); }
+  });
+  fetch('../api/config').then(r => r.ok ? r.json() : null).then(c => {
+    if (!c || !c.open) return; shop = c;
+    const col = c.items.colleges; if (col) $('colp').innerHTML = `$${(col.cents / 100).toLocaleString('en-US')} <small>a year</small>`; if (col && col.cents > 290000) $('colt').textContent = 'The whole program: every student and instructor.';
+    if (c.email) document.querySelectorAll('[data-mail]').forEach(a => { a.href = 'mailto:' + c.email; a.textContent = c.email; }); if (c.test) $('testing').hidden = false; buttons();
+  }).catch(() => { });
+  addEventListener('pageshow', e => { if (e.persisted) buttons(); }); // back from the checkout page
 
   // ---------- 1 and 4: a set of faults for a class or a crew, and the scores that come back ----------
   const KIND = {

@@ -4,7 +4,8 @@
 <meta name="claude:search" content="The programs page of Operator Arena, a process operator simulator. Six working tools on one page: set a class and collect scores, a 30-day plan for operator interviews, a daily fault with a streak, crew readiness with a quote builder, employer sponsorship with a live preview, and a weekly team challenge. Dark control room look with plant pictures.">
 <meta name="description" content="Set a class, get ready for an operator interview, train a crew or enter the weekly challenge on seven simulated process plants."><link rel="icon" href="../assets/icon-180.png"><link rel="stylesheet" href="../assets/fonts/fonts.css"><link rel="stylesheet" href="programs.css"></head>
 <body>
-<header><div class="w"><a class="logo" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#111b2f" stroke="#2a3a5c"/><rect x="7" y="14" width="5" height="12" rx="1" fill="#fff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff6a13"/><rect x="20" y="11" width="5" height="15" rx="1" fill="#5fc4ef"/></svg>Operator Arena</a><a class="back" href="../index.html">All plants</a></div></header>
+<p id="testing" hidden style="background:#e8b83a;color:#160900;font-weight:750;text-align:center;padding:10px 14px">Test mode. Card 4242 4242 4242 4242 works here and nobody is charged.</p>
+<header><div class="w"><a class="logo" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#111b2f" stroke="#2a3a5c"/><rect x="7" y="14" width="5" height="12" rx="1" fill="#fff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff6a13"/><rect x="20" y="11" width="5" height="15" rx="1" fill="#5fc4ef"/></svg>Operator Arena</a><a class="back" href="../pass/" data-open hidden>My pass</a><a class="back" href="../index.html">All plants</a></div></header>
 <main>
 <section class="hero"><div class="w">
   <h1>Put the plants to work for you</h1>
@@ -20,7 +21,7 @@
     <div class="box" id="tr-class"></div>
   </div>
   <div class="box wide" id="st-class"></div>
-  <div class="buy"><div><p class="price">$2,900 <small>a year</small></p><p>The whole program: every student and instructor. Founding price for the first five colleges, then $4,900.</p><p class="soon" data-for="colleges">Planned price. For now the class tools are free to use.</p></div><button class="btn" type="button" data-buy="colleges">Get it for your college</button></div>
+  <div class="buy"><div><p class="price" id="colp">$2,900 <small>a year</small></p><p id="colt">The whole program: every student and instructor. Founding price for the first five colleges, then $4,900.</p><p data-open hidden>Renews every year until you cancel. Need an invoice or a purchase order? Write to <a data-mail></a>.</p><p class="soon" data-for="colleges">Planned price. For now the class tools are free to use.</p></div><button class="btn" type="button" data-buy="colleges">Get it for your college</button></div>
 </div></section>
 
 <section class="pn" id="p-jobs" style="--c:#43c29a" hidden><div class="w">
@@ -41,7 +42,7 @@
     <div class="box" id="carry"></div>
   </div>
   <div class="two"><div class="box"><h3>Free</h3><p class="price">$0</p><ul class="tick"><li>Portline, all 20 assignments</li><li>First lesson in the Instrument Shop</li><li>The daily fault when it is at Portline</li></ul><a class="btn alt" href="../portline/index.html">Play Portline</a></div>
-  <div class="box pro"><h3>Pro</h3><p class="price" id="pp">$9.99 <small>a month</small></p><p class="soon" data-for="proMonth proYear">Planned price. For now all seven plants and the Instrument Shop are free for everyone.</p><ul class="tick"><li>All seven plants and 139 assignments</li><li>The daily fault, at every plant</li><li>The whole Instrument Shop</li></ul><div class="seg" role="group" aria-label="Pay by"><button type="button" data-per="m" aria-pressed="true">Monthly</button><button type="button" data-per="y" aria-pressed="false">Yearly, save $40</button></div><button class="btn" type="button" id="gopro" data-buy="proMonth">Go Pro</button></div></div>
+  <div class="box pro"><h3>Pro</h3><p class="price" id="pp">$9.99 <small>a month</small></p><p class="soon" data-for="proMonth proYear">Planned price. For now all seven plants and the Instrument Shop are free for everyone.</p><ul class="tick"><li>All seven plants and 139 assignments</li><li>The daily fault, at every plant</li><li>The whole Instrument Shop</li></ul><div class="seg" role="group" aria-label="Pay by"><button type="button" data-per="m" aria-pressed="true">Monthly</button><button type="button" data-per="y" aria-pressed="false">Yearly, save $40</button></div><button class="btn" type="button" id="gopro" data-buy="proMonth">Go Pro</button><p class="sm" style="margin-top:10px" data-open hidden>Renews until you cancel. Cancel any time on the <a href="../pass/">My pass</a> page.</p></div></div>
 </div></section>
 
 <section class="pn" id="p-crews" style="--c:#ff8a3d" hidden><div class="w">
@@ -69,7 +70,7 @@
   <div class="buy"><div><p class="price">$49 <small>a team, for a season</small></p><p>Four weekly rounds. Ranked by score only, never by chance.</p><p class="soon" data-for="team">Planned price. For now the challenge is free to use.</p></div><button class="btn" type="button" data-buy="team">Enter a team</button></div>
 </div></section>
 </main>
-<footer><div class="w"><p>Scores stay on this device until you copy a code and send it. A code can be edited by someone who knows how, so use it for practice, not for official grades. Completion records are not accredited certificates.</p><p>The plants are simplified teaching models. Never use them to operate a real plant.</p></div></footer>
+<footer><div class="w"><p><a href="../legal/#terms">Terms</a> · <a href="../legal/#refunds">Refunds and cancelling</a> · <a href="../legal/#privacy">Privacy</a> · All prices are in US dollars.</p><p>Scores stay on this device until you copy a code and send it. A code can be edited by someone who knows how, so use it for practice, not for official grades. Completion records are not accredited certificates.</p><p>The plants are simplified teaching models. Never use them to operate a real plant.</p></div></footer>
 <dialog id="dlg" aria-labelledby="dh"><h3 id="dh"></h3><p id="dt"></p><textarea id="dc" readonly rows="4" aria-label="Text to copy" hidden></textarea><button class="btn" type="button" id="dx">Close</button></dialog>
 <div id="toast" role="status"></div>
 <script src="setup.js"></script><script src="list.js"></script><script src="programs.js"></script>

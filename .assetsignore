@@ -1,0 +1,12 @@
+.git
+.github
+.assetsignore
+.nojekyll
+.wrangler
+.dev.vars*
+node_modules
+server
+wrangler.jsonc
+package*.json
+README.md
+CNAME
