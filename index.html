@@ -171,13 +171,15 @@ footer{padding:32px 0 28px}footer .wrap{grid-template-columns:minmax(0,1fr);gap:
 .ctot{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 24px;text-align:left;align-items:center}.ctot svg{grid-area:1/1/6/2;margin:0}.ctot .big{left:22px;right:auto;width:190px;text-align:center;top:92px}.ctot small{left:117px;text-align:center;top:130px}.ctot h4,.ctot p{margin:0}.ctot .lad{margin:14px 0}.ctot .btn{justify-self:start}.ctot .cnx{margin-top:8px}
 }
 @media (max-width:700px) and (max-height:740px){.hview{height:min(49vw,24vh)}.htxt{padding-top:11px}.hpick button{min-height:50px}.hpick{padding-bottom:7px}.hsel{margin-bottom:7px}}
+@media (max-width:1000px){nav .nc{display:none}}
+@media (min-width:901px){#cases{grid-column:1/-1;flex-direction:row}#cases .pic{flex:0 0 50%;aspect-ratio:auto;border-bottom:0;border-right:1px solid var(--line)}#cases .body{flex:1}}
 </style>
 </head>
 <body>
 <a id="prog" href="programs/index.html" style="display:block;background:#ff6a13;color:#160900;font-weight:750;text-align:center;text-decoration:none;padding:11px 14px;line-height:1.25">Classes, job prep, crews, challenge ›</a>
 <header><div class="wrap">
   <a class="logo" href="#top" aria-label="Operator Arena home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#111b2f" stroke="#2a3a5c"/><rect x="7" y="14" width="5" height="12" rx="1" fill="#fff"/><rect x="13.5" y="6" width="5" height="20" rx="2.5" fill="#ff6a13"/><rect x="20" y="11" width="5" height="15" rx="1" fill="#5fc4ef"/></svg>Operator Arena</a>
-  <nav><a href="#maps">Maps</a><a href="#shop">Instrument Shop</a><a href="#how">How it works</a><a href="#career">Your career</a><a href="programs/index.html">Programs</a><a class="cta" id="play" href="portline/index.html">Start</a></nav>
+  <nav><a href="#maps">Maps</a><a href="#shop">Instrument Shop</a><a href="#cases" class="nc">Incident Room</a><a href="#how">How it works</a><a href="#career">Your career</a><a href="programs/index.html">Programs</a><a class="cta" id="play" href="portline/index.html">Start</a></nav>
 </div></header>
 
 <main id="top">
@@ -288,6 +290,17 @@ footer{padding:32px 0 28px}footer .wrap{grid-template-columns:minmax(0,1fr);gap:
       <div class="go"><span class="lvl">First job is guided</span><span class="btn">Enter the shop ›</span></div>
     </div>
   </a>
+  <a class="map shop" id="cases" href="incident/index.html" style="--c:#ff6b5e">
+    <div class="pic"><img src="assets/units/lng-liq.jpg" alt="" draggable="false" loading="lazy"><span class="tag">Incident Room</span><span class="best" hidden></span></div>
+    <div class="body">
+      <h2><small>The trip already happened</small>The Incident Room</h2>
+      <p class="wide">A plant went down and nobody saw why. Open the recorded trends, read the alarm printout, ask the field, and name what failed first. Every piece of evidence costs points. Then watch the chain of events run again.</p>
+      <div class="units"><span>Recorded trends</span><span>Alarm printout</span><span>Field reports</span><span>Root cause</span></div>
+      <p class="pm">6 cases<span>Short</span></p>
+      <div class="stats"><div><b>6</b><i>cases</i></div><div><b>6</b><i>plants</i></div><div><b data-n="cases-done">0</b><i>closed</i></div></div>
+      <div class="go"><span class="lvl">The first case is easy</span><span class="btn">Open a case ›</span></div>
+    </div>
+  </a>
 </div></section>
 
 <section class="band alt" id="how"><div class="wrap">
@@ -310,7 +323,7 @@ footer{padding:32px 0 28px}footer .wrap{grid-template-columns:minmax(0,1fr);gap:
   <div class="fab"><b>Operator Arena</b><p>An original process operator training simulator. Your scores stay on this device.</p></div>
   <nav class="fnav" aria-label="All pages">
     <div><h4>Plants</h4><a href="portline/index.html">Portline</a><a href="lng/index.html">Kestrel Bay LNG</a><a href="nh3/index.html">Northgate Ammonia</a><a href="chem/index.html">Halden Chemicals</a><a href="h2/index.html">Saltmarsh Hydrogen Hub</a><a href="off/index.html">Skerry Deep Alpha</a><a href="nuc/index.html">Cape Harrow Nuclear</a></div>
-    <div><h4>Instrument Shop</h4><a href="inst/index.html#learn">Lessons</a><a href="inst/index.html#assignments">Jobs</a><a href="inst/index.html#log">Logbook</a><a href="inst/index.html#cert">Certification</a></div>
+    <div><h4>Instrument Shop</h4><a href="inst/index.html#learn">Lessons</a><a href="inst/index.html#assignments">Jobs</a><a href="inst/index.html#log">Logbook</a><a href="inst/index.html#cert">Certification</a><a href="incident/index.html">Incident Room</a></div>
     <div><h4>Programs</h4><a href="programs/index.html#classes">Classes</a><a href="programs/index.html#jobs">Job prep</a><a href="programs/index.html#pro">Pro</a><a href="programs/index.html#crews">Crews</a><a href="programs/index.html#employers">Employers</a><a href="programs/index.html#challenge">Challenge</a></div>
   </nav>
   <p class="fnote">The plant models are simplified teaching models: the cause and effect is realistic, the numbers are not design data. Never use them to operate a real plant.</p>
@@ -342,6 +355,8 @@ footer{padding:32px 0 28px}footer .wrap{grid-template-columns:minmax(0,1fr);gap:
     el('cGo').href = n[0]; el('cGo').textContent = tot ? 'Take the next shift' : 'Start a guided shift'; el('cNx').textContent = `${name[w]}: ${n[1]}`; }
   { const j = read('arena.programs').join; // someone who joined a class or a crew sees how far along they are
     if (j && Array.isArray(j.a) && j.a.length) { const ok = j.a.filter(r => { const [m, id] = String(r).split('/'); return read((m === 'portline' ? '' : 'arena-') + m + '.best')[id] >= (m === 'inst' ? 50 : 65); }).length, a = document.getElementById('prog'); a.textContent = `${j.n}: ${ok} of ${j.a.length} passed ›`; a.href = 'programs/index.html#classes'; } }
+  { const v = Object.values(read('arena.incident')).filter(x => typeof x === 'number'); // cases closed in the Incident Room
+    if (v.length) { const c = document.querySelector('#cases .best'); c.hidden = false; c.textContent = `★ ${v.length}/6 · avg ${Math.round(v.reduce((a, x) => a + x, 0) / v.length)}`; document.querySelector('[data-n="cases-done"]').textContent = v.length; } }
   // ---------- hero picker ----------
   const PL = {"portline": ["Portline", "Oil, refining and utilities", "#ff8a3d", "Seven units round one harbour. Upset one and you feel it in all the others.", "Start here", 1], "lng": ["Kestrel Bay LNG", "Liquefied natural gas", "#5fc4ef", "Chill pipeline gas to −162 °C, then load a carrier without losing the cold box.", "Fast trips", 2], "nh3": ["Northgate Ammonia", "Ammonia from natural gas", "#e0763a", "1,500 tonnes a day from gas, steam and air. The chemistry pushes back.", "Deep chemistry", 2], "chem": ["Halden Chemicals", "Ethylene oxide and glycol", "#d9a13a", "Pure oxygen into ethylene, one step from the flammable limit.", "Hardest", 3], "h2": ["Saltmarsh Hydrogen", "Green hydrogen", "#43c29a", "Hydrogen from wind and sun. The power never holds still.", "Fast swings", 2], "off": ["Skerry Deep Alpha", "Offshore drilling", "#4fa3d9", "Catch the kick, shut in and kill the well while production keeps running.", "Well control", 3], "nuc": ["Cape Harrow Nuclear", "Nuclear power", "#8c97ff", "1,100 MW from water that boils in the core. Shut it down and it still needs cooling.", "Decay heat", 3]};
   const $ = i => document.getElementById(i), last = (() => { try { return localStorage.getItem('arena.last'); } catch { return null; } })();
