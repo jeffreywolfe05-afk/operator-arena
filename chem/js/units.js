@@ -592,7 +592,8 @@
       st('FI-413', Math.max(0, g('FI-408') - u.hp));
       st('FI-414', lag(g('FI-414'), 25 * vf('FV-414') * hf, 4, dt));
       const ff = 0.70 * (g('FI-414') / 12) * (0.6 + 0.4 * u.hp / 15) / u.cap; st('XI-415', ff * 100);
-      const imp = (u.hp > 0.5 ? 40 * Math.exp(-2.0 * (g('FI-414') / 12 - 1)) * Math.sqrt(Math.max(u.hp, 1) / 15) : 40) + (ff > 0.85 ? 30000 * (ff - 0.85) ** 2 : 0);
+      const boil = (g('FI-414') / 12) / (Math.max(u.hp, 1) / 15); // boil-up for each ton of product: too little and the lights go out with the product
+      const imp = (u.hp > 0.5 ? 40 * Math.exp(-2.0 * (g('FI-414') / 12 - 1)) * Math.sqrt(Math.max(u.hp, 1) / 15) : 40) + (ff > 0.85 ? 30000 * (ff - 0.85) ** 2 : 0) + (u.hp > 0.5 ? 60000 * Math.max(0, 0.9 - boil) ** 2 : 0);
       st('AI-410', lag(g('AI-410'), 100 - imp / 1e4, 120, dt));
       st('PDI-411', lag(g('PDI-411'), 0.22 + 0.18 * ff * ff + (ff > 0.85 ? 3 * Math.pow(ff - 0.85, 1.5) : 0), 20, dt));
       // balance

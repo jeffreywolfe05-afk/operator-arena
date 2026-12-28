@@ -86,7 +86,8 @@
       if (pb.auto && !pb.run && !pb.trip && g('PI-307') < 1.3 && !pwrFor(S, 'any')) { pb.run = true; PL.log('sys', 'Bearing oil pressure low: standby oil pump P-307B started by itself.'); }
       // ---- vibration: critical speed near 1,100 rpm, worse on a cold rotor and when the roll-up lingers there
       const near = Math.exp(-Math.pow((u.n - 1100) / 75, 2)), amp = (u.trip ? 5.5 : 15) * (1.25 - 0.25 * u.soak);
-      u.res = lag(u.res, amp * near, near > 0.1 ? 45 : 12, dt);
+      u.ling = !u.trip && u.n > 900 && u.n < 1500 ? (u.ling || 0) + dt : 0; // a rotor held between its swing speeds keeps building up
+      u.res = lag(u.res, amp * (near + 0.3 * clamp((u.ling - 150) / 120, 0, 3)), near > 0.1 ? 45 : 12, dt);
       const vt = u.vib && u.n > 500 ? (u.vibFound && u.brk && u.mw < 760 ? 0 : 3 + 9 * clamp(u.brk ? u.mw / MW0 : 0.3, 0, 1)) : 0;
       u.vibA = lag(u.vibA, vt, vt > u.vibA ? 420 : 200, dt); if (u.vib && u.vibFound && u.vibA < 0.6) { u.vib = 0; u.vibFound = 0; PL.log('sys', 'Bearing 5 runs smoothly again. The load can go back up.'); }
       const oilV = u.n > 500 ? clamp((1.0 - g('PI-307')) * 8, 0, 5) : 0;
@@ -241,7 +242,7 @@
       const Ts = clamp(u.tout + Math.max(0, u.tout - u.tin) * ex / Math.max(0.02, 1 - ex), 15, 160); u.ts = Ts;
       // ---- air: what leaks in against what the ejectors and the vacuum pump take out
       const steamOk = g('PI-201') > 10 && !v.iso, seal = steamOk || norm, base = 40;
-      if (u.airLeak) u.leakN = Math.min(900, u.leakN + (u.leakN < 200 ? 1.4 : 0.8) * dt); else u.leakN = lag(u.leakN, 0, 20, dt);
+      if (u.airLeak) u.leakN = Math.min(1700, u.leakN + 1.6 * dt); else u.leakN = lag(u.leakN, 0, 20, dt);
       const leak = (base + u.leakN + (seal ? 0 : 3000)) * clamp((1013 - u.p) / 963, 0, 1), ej = steamOk ? Math.min(pos(S, 'FV-408') * 16.67 * u.air, 420 * pos(S, 'FV-408')) : 0, vp = S.pmp['P-408'].run ? 12 * u.air * clamp(u.air / 5, 0, 1) : 0;
       u.air = clamp(u.air + (leak - ej - vp) / 3600 / 1.5 * dt, 0, 1013); S.pmp['P-408'].load = clamp(0.5 + u.p / 600, 0, 1.2);
       st('FI-408', lag(g('FI-408'), Math.min(400, ej + Math.min(vp, 250)), 5, dt));

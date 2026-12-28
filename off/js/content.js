@@ -32,7 +32,7 @@ window.CONTENT = (() => {
         { t: 'Now open the Mud screen: XI-211 pit gain is the number every driller watches. It should stay near zero.', d: () => g('RI-105') > 22 && stay('mud', 25) },
       ],
       obj: [
-        { k: 'reach', t: 'Drilling faster than 22 m/h', f: () => g('RI-105') > 22, why: 'Rig time costs about $15,000 an hour.' },
+        { k: 'reach', t: 'Drilling faster than 24 m/h', f: () => g('RI-105') > 24, why: 'Rig time costs about $15,000 an hour.' },
         { k: 'keep', t: 'Stick-slip below 60 %', f: () => g('XI-108') < 60, why: 'Stick-slip breaks bits and drill-string tools.' },
         { k: 'keep', t: 'Weight on bit below 32 t', f: () => g('WI-102') < 32, why: 'Too much weight buckles the string and wrecks the bit.' },
       ],

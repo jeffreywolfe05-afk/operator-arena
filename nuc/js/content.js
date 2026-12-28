@@ -126,7 +126,7 @@ window.CONTENT = (() => {
       opts: { settle: 400 }, events: [[60, () => fault('cnd', 'cnd-air')]],
       hint: 'Start the vacuum pump P-408 first. Then lower JIC-101 until PI-401 stops rising. Come back up when the leak is closed.',
       obj: [
-        { k: 'keep', t: 'Condenser pressure below 180 mbar', f: () => g('PI-401') < 180, why: 'At 250 the turbine trips, and the reactor with it.' },
+        { k: 'keep', t: 'Condenser pressure below 170 mbar', f: () => g('PI-401') < 170, why: 'At 250 the turbine trips, and the reactor with it.' },
         noScram,
         { k: 'keep', t: 'Output above 500 MW', f: () => g('JI-301') > 500, why: 'The leak is a reason to slow down. It is no reason to stop.' },
         { k: 'end', t: 'Back above 1,000 MW with the vacuum below 80 mbar', f: () => g('JI-301') > 1000 && g('PI-401') < 80, why: 'The hole is closed, so use the machine.' },
