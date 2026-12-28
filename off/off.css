@@ -84,3 +84,10 @@
 @media(min-width:1001px) and (min-height:521px){.stormy .scn.on:not(.idle):has(.sco){grid-template-columns:minmax(170px,auto) auto minmax(0,1fr) auto auto!important}.stormy .scn .bst{grid-column:3!important}.stormy .scn .bwr{grid-column:4!important}.stormy .scn .scr{grid-column:5!important}.stormy .scn.ask .spl-open{grid-column:2/3}.stormy .scn.ask .spl-open span{display:none}.stormy .scn .bwr .bw:nth-child(n+4){display:none!important}}
 @media(min-width:701px) and (max-width:1000px) and (min-height:521px){.stormy .scn .spl-open{grid-column:1/-1;grid-row:2}.stormy .scn .bst{grid-row:3!important}.stormy .scn .bwr{grid-row:4!important}}
 @media(min-width:1001px) and (min-height:521px){.stormy .scn.ask .bwr .bw:nth-child(n+3){display:none!important}.stormy .scn .bst .bc-go{height:44px;overflow:hidden}.stormy .scn .bst .bc-go span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}} /* a question must not push the drawing and the sheet down */
+
+/* storm report in the debrief of the hurricane shift */
+.st-rep{margin:18px 0;padding:14px 16px;border:1px solid #2c4066;border-radius:12px;background:#0f1a30}
+.st-rep h3{margin:0 0 6px}.st-rep p{margin:0}.st-rep p>b{font-size:1.35em;color:#ffb868}
+.st-rep h4{margin:14px 0 4px;font-size:14px;color:#a9b8d4}
+.st-rep ul{list-style:none;margin:0;padding:0}.st-rep li{padding:7px 0;border-top:1px solid #22314f;font-size:15px;line-height:1.4}
+.st-rep li b{display:block}.st-rep li span{color:#b9c6de}.st-rep .ok b{color:#54d584}.st-rep .no b{color:#ff9a7a}

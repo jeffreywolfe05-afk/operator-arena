@@ -1,6 +1,12 @@
 /* Operator Arena · Skerry Deep Alpha: the board side of the assignments (decisions, model runs, outside crew timing)
    and the multi-stage board scenarios. The format is described at the top of ../engine/board.js. */
 window.CALLS = (() => {
+  // the storm report in the debrief: what the preparation was worth
+  const stormReport = S => {
+    const r = window.StormPlan && StormPlan.on(S) && StormPlan.report(S); if (!r) return '';
+    const row = x => { const k = x.t.indexOf(': '); return `<li class="${x.ok ? 'ok' : 'no'}"><b>${x.ok ? '✓' : '✗'} ${x.t.slice(0, k)}</b><span>${x.t.slice(k + 2).replace(/^./, y => y.toUpperCase())}</span></li>`; }, bad = r.items.filter(x => !x.ok), good = r.items.filter(x => x.ok);
+    return `<section class="st-rep"><h3>After the storm</h3><p><b>${r.days} days</b> until oil flows again. ${r.days <= 4 ? 'That is as quick as it gets: nothing you left behind had to be repaired.' : 'With everything ready it takes 4.'}</p>${bad.length ? `<h4>What the storm broke</h4><ul>${bad.map(row).join('')}</ul>` : ''}${good.length ? `<h4>What your preparation saved</h4><ul>${good.map(row).join('')}</ul>` : ''}</section>`;
+  };
   const g = id => PL.get(id), run = id => PL.S.pmp[id].run, alm = k => !!PL.S.alarms[k], ctl = id => PL.S.ctl[id];
   const fault = (u, id) => PL.U[u].faults.find(f => f.id === id).apply(PL.S);
   const ramp = (S, t0, t1, a, b) => a + (b - a) * PL.clamp((S.t - t0) / (t1 - t0), 0, 1);
@@ -132,7 +138,7 @@ window.CALLS = (() => {
     {
       id: 'of-hurricane', unit: 'utl', level: 3, limit: 3600, hold: 320, ramp: false, look: 'HELI', title: 'Hurricane coming: secure the rig',
       brief: 'A hurricane is heading straight for Skerry Deep, with 96 people on board. You run the storm plan: two deck teams, one crane, one supply boat and a well that needs the longest time of all. Every job has a weather window. Both deck teams belong to the last 18 people, so you have them until the end. Get the platform ready, sign the list, and fly everybody off before the wind stops the helicopter at 50 knots. A minute on this clock stands for about an hour. What you leave loose, the storm takes.',
-      opts: { settle: 400 }, setup: S => startHurricane(S), man: DRL.concat('LIC-402', 'LIC-403', 'LIC-601', 'PIC-401'), off: ['FIC-201', 'SIC-101', 'K-501', 'P-601A', 'P-601B', 'MP-201A', 'MP-201B'], par: { crit: 1 },
+      opts: { settle: 400 }, setup: S => startHurricane(S), after: stormReport, unsafe: () => { const r = StormPlan.report(PL.S); return (r ? r.days - 4 : 0) + (g('XI-710') > 0 ? 40 : 0); }, man: DRL.concat('LIC-402', 'LIC-403', 'LIC-601', 'PIC-401'), off: ['FIC-201', 'SIC-101', 'K-501', 'P-601A', 'P-601B', 'MP-201A', 'MP-201B'], par: { crit: 1 },
       events: [[20, () => radio('Radio room', 'Hurricane warning. The track runs right over us. The supply boat is still alongside and both deck teams are ready. Wind on the helideck passes 50 knots in about 40 minutes on your clock, and then nobody flies.'), 'Hurricane warning']],
       watch: ['XI-710', 'WI-707', 'XI-706', 'LI-402', 'LI-601'],
       obj: [
