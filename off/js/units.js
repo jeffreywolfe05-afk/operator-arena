@@ -22,30 +22,25 @@
   /* The hurricane plan. S.u.utl.hur exists only in the assignment that uses it (startHurricane): the weather follows a fixed curve,
      and the drill floor, the BOP and the helideck get the jobs that belong to it. All plain data, so a shift survives a reload (the save skips the names c and h, so no key is called that). */
   const HUR = {
-    LIMIT: 50, CIRC: 300, HANG: 240, FLY: 240, LASH: 1400, // knots, and seconds of plant time (LASH: when the deck crew is done, see crew in calls.js)
+    LIMIT: 50, CIRC: 300, HANG: 240, FLY: 240, // knots, and seconds of plant time
     GRP: { a: ['non-essential crew', 52, 'three flights'], b: ['drill crew', 26, 'two flights'], z: ['last crew', 18, 'one flight'] },
     CURVE: [[0, 24, 2.4], [900, 33, 3.4], [1500, 40, 4.3], [1700, 42.5, 4.7], [2550, 50, 6.2], [3000, 60, 8], [3500, 100, 12]], // time, wind, waves
     at(t) { const C = HUR.CURVE; let k = 1; while (k < C.length - 1 && t > C[k][0]) k++; const a = C[k - 1], b = C[k], f = clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; },
     min: s => { const m = Math.max(1, Math.ceil(s / 60)); return m + (m > 1 ? ' minutes' : ' minute'); },
     left: t => Math.max(0, Math.round((2550 - t) / 60)), // minutes until the wind stops the flights
     no(text) { PL.log('sys', text); return text; },
-    open(S) { // what still stands in the way of the last flight, in the order of the work
-      const h = S.u.utl.hur, out = [];
-      if (h.left.a) out.push('the non-essential crew is still on board'); if (h.left.b) out.push('the drill crew is still on board');
-      const lvl = g('LI-402') - S.u.sep.ltOff, shut = S.vlv['HV-400'].pos < 1;
-      if (!shut) out.push('the wells are still open. Close HV-400 in steps, down to 0 %');
-      if (S.pmp['K-501'].run) out.push('the gas compressor K-501 is still running. Stop it, the wells are the only thing that feeds it');
-      if (lvl >= 20) out.push(`the separator V-401 still holds ${lvl.toFixed(0)} % oil. ${shut && g('PI-401') < 20 ? 'There is not enough pressure left to push it out. Open HV-400 to 15 % until PI-401 is above 30 barg, then close it again and drain' : 'Open LV-402 with LIC-402 in MAN at about 35 % until LI-402 is below 20 %'}`);
-      if (g('LI-601') >= 20) out.push(`the surge drum V-601 still holds ${g('LI-601').toFixed(0)} %. ${['P-601A', 'P-601B'].some(k => S.pmp[k].run) ? 'Put LIC-601 in MAN at about 35 % and pump it below 20 %' : 'Start P-601A, put LIC-601 in MAN at about 35 % and pump it below 20 %'}`);
-      if (['P-601A', 'P-601B'].some(k => S.pmp[k].run)) out.push('an oil export pump is still running. Stop it, the drum is empty enough');
-      if (!h.lash) out.push(`the deck crew is still tying down loose gear, about ${HUR.min(HUR.LASH - S.t)} to go`); return out;
+    deny(S, k) { // why this flight cannot go now, or an empty text
+      const h = S.u.utl.hur;
+      if (h.wind >= HUR.LIMIT) return `${h.wind.toFixed(0)} knots on the deck, the limit is ${HUR.LIMIT}. Nobody can leave any more.`;
+      if (h.f) return `The helicopter is busy with the ${HUR.GRP[h.f.k][0]}. About ${HUR.min(h.f.t0 + HUR.FLY - S.t)} to go.`;
+      if (k === 'b' && !PLAN.settled(S, 'riser')) return `The well is not secured. ${PLAN.settled(S, 'rams') ? (h.plan.run.riser ? 'The drill crew is still unlatching the riser.' : 'Fill the riser with seawater and unlatch it first, on the storm plan.') : h.pk ? 'Close the blind rams over the storm packer first, under BOP controls on the Well control drawing.' : h.hang != null ? `The storm packer is set in about ${HUR.min(h.hang + HUR.HANG - S.t)}, then close the blind rams.` : 'On the Drilling drawing: pick up, circulate clean, stop the mud pumps and set the storm packer. Then close the blind rams.'}`;
+      if (k === 'z' && !(PLAN.settled(S, 'sign') && !PLAN.block(S, 'sign'))) { if (hur(S).plan.run.sign) return 'The shift is still walking the list.'; const b = PLAN.block(S, 'sign'), w = PLAN.ids().find(x => x !== 'sign' && x !== 'pobZ' && !PLAN.settled(S, x)); return b ? `${b}${w ? ' ' + PLAN.item(S, w).note : ''}` : 'The storm plan is not signed off yet. Walk the list first.'; }
+      return '';
     },
     fly(S, k) {
       const h = S.u.utl.hur, [who, n, by] = HUR.GRP[k];
-      if (h.wind >= HUR.LIMIT) return HUR.no(`Flight refused: ${h.wind.toFixed(0)} knots on the deck, the limit is ${HUR.LIMIT}. Nobody can leave any more.`);
-      if (h.f) return HUR.no(`Flight refused: the helicopter is busy with the ${HUR.GRP[h.f.k][0]}. About ${HUR.min(h.f.t0 + HUR.FLY - S.t)} to go.`);
-      if (k === 'b' && !((h.pk || h.cut) && S.vlv['XV-303'].pos < 5)) return HUR.no(`Flight refused: the well is not secured. ${h.pk ? 'Close the blind rams over the storm packer first, under BOP controls on the Well control drawing.' : h.hang != null ? `The storm packer is set in about ${HUR.min(h.hang + HUR.HANG - S.t)}, then close the blind rams.` : 'On the Drilling drawing: pick up, circulate clean, stop the mud pumps and set the storm packer. Then close the blind rams.'}`);
-      if (k === 'z') { const o = HUR.open(S); if (o.length) return HUR.no(`Flight refused: ${o[0]}.${o.length > 1 ? ` After that ${o.length - 1} more on the list.` : ''}`); }
+      if (h.left[k] !== n || (h.f && h.f.k === k)) return HUR.no(`The ${who} is already on the way.`);
+      const y = HUR.deny(S, k); if (y) return HUR.no(`Flight refused. ${y}`);
       h.f = { k, t0: S.t, come: h.away }; h.away = false; PL.log('op', `Helicopter called for the ${who}: ${n} people, ${by}.`); return `The ${who} is on the way to the helideck: ${n} people, ${by}, gone in about four minutes.`;
     },
     step(S, dt) {
@@ -57,17 +52,15 @@
       if (h.hang != null && !h.pk && S.t >= h.hang + HUR.HANG) { h.pk = true; PL.log('radio', 'String hung off below the wellhead, storm packer set above it and pressure tested. The pipe above it is out of the BOP, so the blind rams can close.', 'Driller'); }
       { const q = g('FI-201') < 100 && g('WI-102') < 2; if (!q) h.q0 = null; else h.q0 ??= S.t; if (q && !h.fc && !h.pk && !h.cut && S.t > h.q0 + 45 && g('XI-210') < 60 && g('XI-312') < 0.1) { h.fc = true; PL.log('radio', 'Flow check: the last mud from the lines has run back and the well is standing still. No kick.', 'Driller'); } }
       if (S.vlv['XV-303'].pos < 50 && !h.pk && !h.cut) { h.cut = true; PL.log('sys', 'The shear rams closed on the drill string and cut it. The well is shut, but four kilometres of pipe now have to be fished out.'); }
-      HUR.plant(S, h);
+      HUR.plant(S, h); PLAN.step(S, dt);
       // people
       if (h.f) { const q = S.t - h.f.t0, [who, n] = HUR.GRP[h.f.k]; h.left[h.f.k] = Math.round(n * (1 - clamp((q - 50) / 100, 0, 1)));
-        if (q >= HUR.FLY) { PL.log('radio', `The ${who} is in the air: ${n} people on their way to shore.`, 'Helideck'); if (h.f.k === 'z') { h.gone = S.t; PL.log('sys', 'Skerry Deep is empty. You now watch it from the control room on shore, over the emergency link. The evacuation and the shut-in are reported to the regulator.'); } h.away = true; h.f = null; } }
+        if (q >= HUR.FLY) { PL.log('radio', `The ${who} is in the air: ${n} people on their way to shore.`, 'Helideck'); if (h.f.k === 'z') { h.gone = S.t; PL.log('sys', 'Skerry Deep is empty. You now watch it from the control room on shore, over the emergency link.'); } h.away = true; h.f = null; } }
       const pob = h.left.a + h.left.b + h.left.z; st('XI-710', pob);
       if (h.gone == null) for (const [k, w0] of [[1, 40], [2, 46]]) if (h.news < k && h.wind >= w0) { h.news = k; PL.log('radio', `The track has not changed. ${h.wind.toFixed(0)} knots now, and about ${HUR.left(S.t)} minutes until the flights stop. ${pob} people still on board.`, 'Radio room'); }
       if (!h.gr && h.wind >= HUR.LIMIT && h.gone == null && !h.f) { h.gr = true; PL.log('radio', `${HUR.LIMIT} knots on the helideck: flights are stopped. ${pob} people have to ride it out in the living quarters.`, 'Helideck'); }
-      if (!h.eye && (h.gone != null ? S.t > h.gone + 150 : S.t > 3480)) { h.eye = true; const o = [];
-        if (!((h.pk || h.cut) && S.vlv['XV-303'].pos < 5)) o.push('The well has no closed barrier above it but the mud.'); if (S.vlv['HV-400'].pos > 1) o.push('The wells are still open on HV-400.');
-        if (g('LI-402') - S.u.sep.ltOff >= 20 || g('LI-601') >= 20) o.push('There is still oil in the vessels that a broken line would spill.'); if (!h.lash) o.push('Loose gear is flying off the deck.');
-        PL.log('radio', `The eye wall passes over Skerry Deep: ${g('WI-707').toFixed(0)} knots and ${g('XI-706').toFixed(1)} m waves. ${h.gone == null ? `${pob} people are sitting it out in the living quarters, and nobody can come for them. ` : 'Nobody is on board. '}${o.join(' ') || 'The well is tight, the vessels are drained and nothing is loose on deck.'}`, 'Shore'); }
+      if (!h.eye && (h.gone != null ? S.t > h.gone + 150 : S.t > 3480)) { h.eye = S.t;
+        PL.log('radio', `The eye wall passes over Skerry Deep: ${g('WI-707').toFixed(0)} knots and ${g('XI-706').toFixed(1)} m waves. ${h.gone == null ? `${pob} people are sitting it out in the living quarters, and nobody can come for them.` : 'Nobody is on board.'} The storm report follows.`, 'Shore'); }
     },
     plant(S, h) { // the shutdown side: low levels are the aim now, so their alarms are bypassed and the low-level switches end each job by themselves
       const hv = S.vlv['HV-400'], lv = S.vlv['LV-402'], lvl = g('LI-402') - S.u.sep.ltOff, shut = hv.pos < 1;
@@ -76,14 +69,248 @@
       S.tags['LI-402'].mute = h.byp && lvl < 40; S.tags['LI-601'].mute = h.byp && g('LI-601') < 40;
       if (shut && lvl < 6 && lv.force !== 0) { lv.force = 0; PL.log('sys', 'LV-402 closed by itself on low level, so no gas can follow the oil.'); } else if (lv.force === 0 && lvl > 12) lv.force = null;
       if (h.byp && g('LI-601') < 12) for (const k of ['P-601A', 'P-601B']) if (S.pmp[k].run) { S.pmp[k].run = false; PL.log('sys', `${k} stopped by itself on low level. V-601 is as empty as the pump can make it.`); }
-      if (!h.sv && shut && lvl < 20) { h.sv = true; PL.log('radio', 'V-401 is drained. The safety valves in all six wells, deep below the sea bed, are closed and tested.', 'Wellhead watch'); }
+      if (hv.cmd > 1) { if (h.sv) PL.log('radio', 'The safety valves in the wells are open again. They close and get a new test when HV-400 is shut.', 'Wellhead watch'); h.sv = false; h.sh = null; } else if (shut && h.sh == null) { h.sh = S.t; if (!PLAN.settled(S, 'remote') && !h.dark) { h.dark = true; PL.log('radio', 'The gas from the wells is gone and the main generators went over to diesel with a black-out of two minutes. The emergency generator had never been tested under load. That test takes longer now.', 'Electrician'); } }
+      if (!h.sv && h.sh != null && S.t >= h.sh + PLAN.SSV) { h.sv = true; PL.log('radio', 'The safety valves in all six wells, deep below the sea bed, are closed and tested.', 'Wellhead watch'); }
     },
     stDF(S) { const h = S.u.utl && S.u.utl.hur; if (!h) return ''; return h.pk ? 'String hung off, storm packer set' : h.hang != null ? `Hanging off the string: ${HUR.min(h.hang + HUR.HANG - S.t)} to go` : g('WI-102') > 2 ? 'On bottom' : h.circ >= HUR.CIRC ? 'Hole clean, ready to hang off' : g('FI-201') > 500 ? `Circulating clean: ${HUR.min(HUR.CIRC - h.circ)} to go` : 'Off bottom, cuttings still in the hole'; },
     stBOP(S) { const h = S.u.utl && S.u.utl.hur; return !h ? '' : S.vlv['XV-303'].pos < 5 ? (h.cut ? 'Shear rams closed on cut pipe' : 'Blind rams closed over the packer') : h.pk ? 'Bore clear, ready for the blind rams' : 'Drill pipe across the BOP'; },
     stHELI(S) { const h = S.u.utl.hur, w = g('WI-707'); return !h ? (w >= HUR.LIMIT ? 'Too much wind to fly' : 'Flights on schedule') : h.gone != null ? 'Everybody is off' : h.f ? `Loading the ${HUR.GRP[h.f.k][0]}: ${HUR.min(h.f.t0 + HUR.FLY - S.t)} to go` : h.wind >= HUR.LIMIT ? 'Flights stopped: too much wind' : 'Helicopter ready'; },
   };
   const hur = S => S.u.utl && S.u.utl.hur;
-  window.startHurricane = S => { S.u.utl.hur = { wind: 24, circ: 0, hang: null, pk: false, cut: false, lash: false, f: null, away: false, gone: null, gr: false, eye: false, news: 0, q0: null, fc: false, byp: false, sv: false, slam: null, hv: [], left: { a: 52, b: 26, z: 18 } }; S.tags['WI-707'].hi = 140; S.tags['XI-706'].hi = 16; };
+
+  /* The storm plan: the whole preparation as one list, with two deck teams, weather windows and an order of work (StormPlan at the end is what the screen uses).
+     State in S.u.utl.hur.plan, plain data: tm = the teams { job, w: seconds worked, d: seconds needed, fb: short version, nx: next job }, run = jobs that need no deck team { t0, d },
+     ok = item: time it was finished, fb = finished the short way, risk = signed off as an accepted risk, miss = weather window missed. */
+  const DECK = ['loose', 'boat', 'cargo', 'crane'];
+  const PLAN = {
+    LAST: 2100, SSV: 180, // from LAST on anything but people may be left behind as a risk: flying out comes first. SSV: seconds to close and test the safety valves
+    // d: seconds, end: when its weather window shuts, lim: why, short/fd/ft: the short version once the window is missed (seconds, button), risk: button to leave it
+    JOB: {
+      loose: { d: 270, end: 1660, lim: 'wind above 42 knots', go: 'take the scaffold and loose gear off the deck', short: 'throw nets over what is left', fd: 180 },
+      boat: { d: 420, end: 690, lim: 'waves above 3.2 m', go: 'load the supply boat', short: 'Send the boat away half loaded', fd: 60, solo: true },
+      cargo: { d: 420, end: 1660, lim: 'wind above 42 knots', go: 'lay down the drill pipe and lash it with the containers', short: 'chain only the outer rows', fd: 240 },
+      crane: { d: 150, end: 1040, lim: 'wind above 35 knots', go: 'lay the cranes in their rests', short: 'boom down low, slew brake off', fd: 150 },
+      doors: { d: 420, end: null, go: 'close the shutters, the watertight doors and the ballast valves' },
+    },
+    SOLO: { fuel: 240, remote: 240, riser: 150, papers: 120, pipe: 45, sign: 90 },
+    init: () => ({ tm: { t1: { job: null, w: 0, d: 0, fb: false, nx: null }, t2: { job: null, w: 0, d: 0, fb: false, nx: null } }, run: {}, ok: {}, fb: {}, risk: {}, miss: {}, rep1: null, rep: null }),
+    nm: { t1: 'Deck team 1', t2: 'Deck team 2' },
+    T: {
+      pobA: 'Non-essential people off (52)', boat: 'Supply boat loaded and sent away', fuel: 'Diesel tanks topped up from the boat',
+      loose: 'Scaffold and loose gear off the deck', cargo: 'Drill pipe laid down, lashed with the containers', crane: 'Cranes laid in their rests', doors: 'Shutters, watertight doors and ballast valves closed',
+      up: 'Bit off bottom, hole circulated clean', flow: 'Pumps off, flow check done', pack: 'String hung off, storm packer tested', rams: 'Blind rams closed', riser: 'Riser filled with seawater and unlatched', pobB: 'Drill crew off (26)',
+      wells: 'Wells shut in, in steps', comp: 'Gas compressor K-501 stopped', ssv: 'Safety valves above and below the sea bed closed', v401: 'Separator V-401 drained to a safe low level', v601: 'Surge drum V-601 drained, export pump off', pipe: 'Export pipeline valve shut',
+      remote: 'Emergency generator and shore link tested', papers: 'Logbooks, drawings and bypass list packed', report: 'Evacuation and shut-in reported', sign: 'Sign-off: walk the list', pobZ: 'Last crew off (18)',
+    },
+    PH: [['Early: send away while the weather is good', ['pobA', 'loose', 'boat', 'fuel']], ['The well: longest job, start at once', ['up', 'flow', 'pack', 'rams', 'riser', 'pobB']], ['Deck: before the wind is up', ['cargo', 'crane', 'doors']], ['Production', ['remote', 'wells', 'comp', 'ssv', 'v401', 'v601']], ['Leaving', ['report', 'pipe', 'papers', 'sign', 'pobZ']]],
+    GO: { pobA: ['utl', 'HELI'], pobB: ['utl', 'HELI'], pobZ: ['utl', 'HELI'], up: ['drl', 'DF'], flow: ['mud', 'MP'], pack: ['drl', 'DF'], rams: ['wct', 'BOP'], wells: ['sep', 'WH'], comp: ['gas', 'K-501'], v401: ['sep', 'V-401'], v601: ['exp', 'V-601'] },
+    ids() { return PLAN.PH.flatMap(p => p[1]); },
+    lvl: S => g('LI-402') - S.u.sep.ltOff, pumps: S => ['P-601A', 'P-601B'].filter(k => S.pmp[k].run),
+    team(S, id) { const m = S.u.utl.hur.plan.tm; return ['t1', 't2'].find(k => m[k].job === id) || null; },
+    queue(S, id) { const m = S.u.utl.hur.plan.tm; return ['t1', 't2'].find(k => m[k].nx === id) || null; },
+    // is it finished on the plant itself?
+    done(S, id) {
+      const h = S.u.utl.hur, p = h.plan, shut = S.vlv['HV-400'].pos < 1 && S.vlv['HV-400'].cmd < 1;
+      switch (id) {
+        case 'pobA': return h.left.a === 0; case 'pobB': return h.left.b === 0; case 'pobZ': return h.gone != null;
+        case 'up': return h.circ >= HUR.CIRC || h.pk || h.cut; case 'flow': return h.fc || h.hang != null || h.pk || h.cut; case 'pack': return h.pk; case 'rams': return (h.pk || h.cut) && S.vlv['XV-303'].pos < 5;
+        case 'wells': return shut; case 'comp': return !S.pmp['K-501'].run; case 'ssv': return h.sv; case 'v401': return shut && PLAN.lvl(S) < 20;
+        case 'v601': return shut && g('LI-601') < 20 && !PLAN.pumps(S).length;
+        default: return p.ok[id] != null;
+      }
+    },
+    settled: (S, id) => { const h = S.u.utl.hur; return PLAN.done(S, id) || !!h.plan.risk[id] || (id === 'pack' && h.cut); },
+    // what has to be settled first. now = false: is it at least on its way, so that a team can have it as its next job?
+    block(S, id, now = true, tm) {
+      const p = S.u.utl.hur.plan, ok = k => PLAN.settled(S, k) || (!now && (PLAN.team(S, k) || (PLAN.queue(S, k) && PLAN.queue(S, k) !== tm)));
+      if (id === 'crane' && !ok('boat')) return 'The supply boat still needs the crane. Send the boat away first.'; if (id === 'crane' && !ok('cargo')) return 'The crane still has to lay down pipe and move containers. Lash those first.';
+      if (id === 'riser' && !PLAN.settled(S, 'rams')) return 'Only after the packer is tested and the blind rams are closed.';
+      if (id === 'doors') { const w = DECK.filter(k => !ok(k)); if (w.length) return `The doors close last. First: ${w.map(k => ({ boat: 'the boat', crane: 'the cranes', cargo: 'pipe and containers', loose: 'the loose gear' }[k])).join(', ')}.`; }
+      if (id === 'fuel' && p.ok.boat != null) return 'The supply boat is gone.';
+      if (id === 'remote' && !PLAN.settled(S, 'fuel')) return 'The emergency generator is tested on full tanks. Top up the diesel first.';
+      if (id === 'papers' && !PLAN.done(S, 'wells')) return 'The bypass list is only complete once the wells are shut in.';
+      if (id === 'pipe' && !(PLAN.settled(S, 'v401') && PLAN.settled(S, 'v601') && !PLAN.pumps(S).length)) return 'The oil from both vessels still leaves through this line. Drain them and stop the export pump first.';
+      if (id === 'pipe' && !PLAN.settled(S, 'report')) return 'Call the pipeline operator first: report the shut-in.';
+      if (id === 'sign') { const w = PLAN.ids().filter(k => k !== 'sign' && k !== 'pobZ' && !PLAN.settled(S, k)); if (w.length) return `${w.length === 1 ? 'One item is' : w.length + ' items are'} still open. First: ${PLAN.T[w[0]]}.`; }
+      return null;
+    },
+    dur(S, id) { const p = S.u.utl.hur.plan; return id === 'sign' && S.t >= PLAN.LAST ? 40 : (PLAN.SOLO[id] + (id === 'remote' && S.u.utl.hur.dark ? 120 : 0)) || PLAN.JOB[id].d + ((id === 'cargo' && p.fb.boat) || (id === 'loose' && p.ok.boat != null) ? 120 : 0); },
+    // too late for the normal way. A job that has started in time may be finished
+    late(S, id) {
+      const p = S.u.utl.hur.plan; if (PLAN.settled(S, id) || PLAN.team(S, id) || p.run[id]) return false;
+      if (p.miss[id]) return true; if (/^pob|^wells$|^comp$|^sign$/.test(id)) return false; const j = PLAN.JOB[id];
+      return !!(j && j.end && S.t + PLAN.dur(S, id) > j.end + 30) || S.t >= PLAN.LAST;
+    },
+    left(t) { return Math.max(0, Math.round((t.d - t.w))); },
+    begin(S, k, id, fb) { const p = S.u.utl.hur.plan, t = p.tm[k], j = PLAN.JOB[id]; t.job = id; t.w = 0; t.d = fb ? j.fd : PLAN.dur(S, id); t.fb = !!fb; if (t.nx === id) t.nx = null; },
+    finish(S, id, fb) {
+      const h = S.u.utl.hur, p = h.plan; p.ok[id] = S.t; if (fb) p.fb[id] = true; const say = (x, who) => PL.log('radio', x, who);
+      if (id === 'boat') { for (const t of Object.values(p.tm)) if (t.job === 'loose' && !t.fb) { t.d += 120; say('The boat could not wait for the scaffold. It has to be stowed inside now, that takes two minutes more.', 'Deck'); }
+        say(fb ? 'The supply boat is away, half loaded. The containers that stay behind mean more lashing.' : 'The supply boat is loaded and on its way to port. The crane is free.', 'Deck'); if (p.ok.fuel == null && !p.risk.fuel) { p.miss.fuel = true; say('The boat left before the diesel hose was connected. The tanks are only half full.', 'Deck'); } }
+      else say({ fuel: fb ? 'Diesel moved over from the mud unit. It is enough for about three days.' : 'Diesel tanks are full, hose disconnected.', crane: fb ? 'The booms are down low and the cranes can turn with the wind. It is not a rest, but it is better than nothing.' : 'Both crane booms are in their rests and pinned.', cargo: fb ? 'The outer rows are chained. The inner containers only stand on their locks.' : 'The derrick is empty. Drill pipe and containers are lashed, every chain checked.', loose: fb ? 'Nets are tied over the gear that was left.' : p.ok.boat == null ? 'The scaffold is down and stands ready for the boat. Nothing loose is left on deck.' : 'The scaffold is down and stowed inside. Nothing loose is left on deck.', doors: 'Shutters and watertight doors are closed, ballast valves shut and checked by hand. The deck is empty.', riser: 'The riser is full of seawater and unlatched from the BOP. The platform can move in the waves without pulling on the well.', report: 'The regulator and the pipeline operator have confirmed the shut-in.', remote: 'The emergency generator took the load, the batteries hold, and shore can read every signal over the satellite link.', papers: 'Logbooks, drawings and the bypass list are in the flight bag.', pipe: 'The export pipeline valve is shut and tested. Nothing can flow back from the line.', sign: 'The list is walked and signed. The last crew can go.' }[id], { remote: 'Electrician', papers: 'Office', report: 'Radio room', riser: 'Driller', pipe: 'Production', sign: 'Shift' }[id] || 'Deck');
+    },
+    step(S, dt) {
+      const h = S.u.utl.hur, p = h.plan, q = h.f ? S.t - h.f.t0 : 0, heli = h.f && q > 30 && q < 110; // the crane stands still while the helicopter is on deck
+      for (const k of ['t1', 't2']) { const t = p.tm[k];
+        if (t.job && !(heli && /boat|crane/.test(t.job))) { t.w = Math.min(t.d, t.w + dt); if (t.w >= t.d && !(t.job === 'boat' && p.run.fuel)) { const id = t.job, fb = t.fb; t.job = null; PLAN.finish(S, id, fb); } }
+        if (!t.job && t.nx) { const id = t.nx; if (PLAN.settled(S, id) || PLAN.late(S, id)) { t.nx = null; } else if (!PLAN.block(S, id)) { PLAN.begin(S, k, id); PL.log('radio', `${PLAN.nm[k]} goes on with the next job: ${PLAN.JOB[id].go}.`, 'Deck'); } }
+      }
+      for (const id of Object.keys(p.run)) { const r = p.run[id]; if (S.t >= r.t0 + r.d && !(id === 'boat' && p.run.fuel)) { delete p.run[id]; PLAN.finish(S, id, r.fb); } }
+      if (p.ok.pipe != null && PLAN.pumps(S).length) { delete p.ok.pipe; PL.log('sys', 'An export pump runs again, so the export pipeline valve was opened for it. Shut it again when the pump is off.'); }
+      for (const id of DECK) if (!p.miss[id] && PLAN.late(S, id)) { p.miss[id] = true; PL.log('radio', `${{ boat: 'Too late to load the boat', crane: 'Too late to lay the cranes in their rests', cargo: 'Too late to lash everything', loose: 'Too late to clear the whole deck' }[id]}: ${PLAN.JOB[id].lim} before it would be finished. The storm plan shows what is still possible.`, 'Deck'); }
+      if (h.eye != null && h.eye !== false && !p.rep && S.t > h.eye + 20) PLAN.report(S);
+    },
+    // ---------- what the player can do about an item now ----------
+    acts(S, id) {
+      const h = S.u.utl.hur, p = h.plan, out = [], put = (a, t, why) => out.push({ id: id + '.' + a, t, ok: !why, why: why || '' }), j = PLAN.JOB[id], dead = h.gone != null ? 'Everybody is off the platform.' : '';
+      const on = PLAN.team(S, id);
+      if (on && id !== 'boat' && !p.tm[on].fb && PLAN.boatOpen(S)) put('back', `Call deck team ${on[1]} back, the boat goes first`);
+      if (h.gone != null || p.run[id] || on) return out;
+      const fl = { pobA: 'a', pobB: 'b', pobZ: 'z' }[id];
+      if (fl) { if (h.left[fl] === HUR.GRP[fl][1] && !(h.f && h.f.k === fl)) put('fly', `Call the helicopter: ${HUR.GRP[fl][1]} people`, HUR.deny(S, fl)); return out; }
+      if (id === 'report') { if (PLAN.settled(S, id)) return out; if (p.rep1 == null) put('first', 'Report the evacuation to the regulator', h.left.a === 52 && !h.f ? 'Start the evacuation first.' : ''); put('go', 'Report the shut-in to regulator and pipeline operator', PLAN.settled(S, 'ssv') && PLAN.done(S, 'comp') && PLAN.done(S, 'wells') ? '' : 'Shut the wells in first, stop K-501 and wait for the safety valve test.'); }
+      if (PLAN.settled(S, id)) return out;
+      const late = PLAN.late(S, id), gale = h.wind >= HUR.LIMIT ? 'Nobody goes out on deck above 50 knots.' : '', qd = PLAN.queue(S, id);
+      if (j) {
+        const no = gale && id !== 'doors' ? gale : '';
+        if (late && j.short) { const free = ['t1', 't2'].filter(k => !p.tm[k].job);
+          if (j.solo) put('short', j.short); else if (!free.length) put('t1s', `Send a deck team: ${j.short}`, no || PLAN.block(S, id) || `Both teams are busy. One is free in about ${HUR.min(Math.min(PLAN.left(p.tm.t1), PLAN.left(p.tm.t2)))}.`); else for (const k of free) put(k + 's', `Send deck team ${k[1]}: ${j.short}`, no || PLAN.block(S, id)); }
+        else if (!qd) for (const k of ['t1', 't2']) { const t = p.tm[k], hold = !t.job && PLAN.block(S, id), b = no || PLAN.block(S, id, false, k), end = j.end && S.t + (t.job ? PLAN.left(t) : 0) + PLAN.dur(S, id) > j.end + 30;
+          put(k, t.job || hold ? `Next job for deck team ${k[1]}` : `Send deck team ${k[1]}`, b || ((t.job || hold) && t.nx ? `Deck team ${k[1]} already has a next job.` : t.job && end ? `Too late by then: ${j.lim}.` : '')); }
+        else put('off', `Take it off deck team ${qd[1]}'s list`);
+      } else if (id === 'fuel') {
+        if (p.miss.fuel) put('short', 'Pump diesel over from the mud unit'); else put('go', 'Connect the diesel hose', PLAN.block(S, id) || (S.t + 240 > 720 ? 'Waves are too high for the hose.' : ''));
+      } else if (id in PLAN.SOLO) put('go', { remote: 'Test it all under load', riser: 'Fill with seawater and unlatch', papers: 'Pack the papers', pipe: 'Shut the pipeline valve', sign: 'Walk the list and sign' }[id], PLAN.block(S, id));
+      if (id === 'sign' && S.t >= PLAN.LAST && PLAN.rest(S).length) put('all', `Sign the ${PLAN.rest(S).length} open items as risks`, PLAN.done(S, 'wells') ? (PLAN.done(S, 'comp') ? '' : 'Stop K-501 first.') : 'Close the wells on HV-400 first.');
+      const well = /^(up|flow|pack|rams)$/.test(id);
+      if ((late || (id === 'fuel' && p.miss.fuel)) && id !== 'boat' && (!well || id === 'pack')) put('risk', well ? 'Leave the well on its mud, sign as a risk' : 'Leave it, sign as a risk', PLAN.riskNo(S, id));
+      return out;
+    },
+    rest: S => PLAN.ids().filter(k => !/^pob|^sign$/.test(k) && !PLAN.settled(S, k)), // everything but flights that is still open
+    boatOpen: S => !PLAN.settled(S, 'boat') && !PLAN.late(S, 'boat') && !PLAN.team(S, 'boat') && !PLAN.queue(S, 'boat') && !S.u.utl.hur.plan.run.boat && ['t1', 't2'].every(k => S.u.utl.hur.plan.tm[k].job), // the boat still has time, but nobody is on it
+    riskNo(S, id) { return id === 'v401' || id === 'v601' || id === 'ssv' ? (PLAN.done(S, 'wells') ? '' : 'Close the wells first.') : ''; },
+    act(S, aid) {
+      if (!hur(S)) return 'There is no storm plan in this shift.'; const [id, a] = String(aid).split('.'), h = hur(S), p = h.plan;
+      if (!PLAN.T[id]) return HUR.no('The storm plan does not know that job.');
+      const fl = { pobA: 'a', pobB: 'b', pobZ: 'z' }[id]; if (fl) return HUR.fly(S, fl);
+      const x = PLAN.acts(S, id).find(q => q.id === aid); if (!x) return HUR.no(`${PLAN.T[id]}: ${PLAN.settled(S, id) ? 'that is already done' : PLAN.team(S, id) || p.run[id] ? 'that is already running' : 'not possible now'}.`); if (!x.ok) return HUR.no(`Not yet. ${x.why}`);
+      const op = (t, m) => { PL.log('op', t); return m || t; }, j = PLAN.JOB[id], start = (d, fb) => { p.run[id] = { t0: S.t, d, fb: !!fb }; };
+      if (a === 'risk') { for (const k of id === 'pack' ? ['up', 'flow', 'pack', 'rams', 'riser'] : [id]) if (!PLAN.done(S, k)) p.risk[k] = S.t; for (const k of ['t1', 't2']) if (p.tm[k].nx === id) p.tm[k].nx = null; return op(`Signed as an accepted risk: ${PLAN.T[id]}.`, `Signed as an accepted risk. ${PLAN.COST[id] || ''}`); }
+      if (a === 'all') { const w = PLAN.rest(S); for (const k of w) p.risk[k] = S.t; for (const k of ['t1', 't2']) p.tm[k].nx = null; return op(`Signed as accepted risks: ${w.length} open items. The people go first.`); }
+      if (a === 'back') { const k = PLAN.team(S, id), t = p.tm[k]; t.job = null; t.w = 0; return op(`Deck team ${k[1]} called back from its job: ${j.go}.`, `Deck team ${k[1]} is free. The work it had started has to be done again.`); }
+      if (a === 'off') { for (const k of ['t1', 't2']) if (p.tm[k].nx === id) p.tm[k].nx = null; return op(`Taken off the list of the deck teams: ${PLAN.T[id]}.`); }
+      if (a === 'first') { p.rep1 = S.t; return op('Regulator told: evacuation started, drilling stopped for the storm. The next report is due when the wells are shut in.'); }
+      if (id === 'report') { start(p.rep1 != null ? 30 : 120); return op('Shut-in report goes out to the regulator and the pipeline operator.', p.rep1 != null ? 'The report goes out. Both have to confirm it, about half a minute.' : 'The regulator did not know about the evacuation yet and asks for the whole story. About two minutes.'); }
+      if (a === 'short' && j) { start(j.fd, true); return op('The boat is told to cast off with what it has.'); }
+      if (a === 'short') { start(360, true); return op('Diesel is pumped over from the mud unit to the emergency generator.'); }
+      if (j) { const k = a.slice(0, 2), t = p.tm[k], fb = a.length > 2;
+        if (t.job || PLAN.block(S, id)) { t.nx = id; return op(`Next job for deck team ${k[1]}: ${j.go}.`, t.job ? `Deck team ${k[1]} does that next, in about ${HUR.min(PLAN.left(t))}.` : `Deck team ${k[1]} starts as soon as it can. ${PLAN.block(S, id)}`); }
+        PLAN.begin(S, k, id, fb); return op(`Deck team ${k[1]}: ${fb ? j.short : j.go}.`, `Deck team ${k[1]} is on it, about ${HUR.min(t.d)}.`); }
+      start(PLAN.dur(S, id)); return op({ fuel: 'Diesel hose connected, tanks filling.', remote: 'Test of the emergency generator, the batteries and the shore link started.', riser: 'Seawater goes into the riser, then it is unlatched from the BOP.', papers: 'Logbooks, drawings and the bypass list are being packed.', pipe: 'Export pipeline valve is closing.', sign: 'The shift walks the list, item by item.' }[id], `Started. About ${HUR.min(p.run[id].d)}.`);
+    },
+    COST: { fuel: 'The emergency generator will run dry within a day.', crane: 'A boom left up can come down on the pipe deck.', cargo: 'Containers can go overboard.', loose: 'Everything loose becomes a missile.', doors: 'Sea water can reach the switchboards and the ballast room.', riser: 'If the platform drifts too far, the riser breaks.', pack: 'Only the mud holds the well now.', ssv: 'Nobody knows if the safety valves hold.', v401: 'A broken line spills what is left in V-401.', v601: 'A broken line spills what is left in V-601.', pipe: 'If a riser breaks, the whole pipeline can run back.', remote: 'Shore may lose sight of the platform.', papers: 'The restart team starts without its papers.', report: 'The regulator will want an explanation before the restart.' },
+    // ---------- one line of the list ----------
+    item(S, id) {
+      const h = S.u.utl.hur, p = h.plan, m = s => HUR.min(s), j = PLAN.JOB[id], tk = PLAN.team(S, id), r = p.run[id], qd = PLAN.queue(S, id), hv = S.vlv['HV-400'], lvl = PLAN.lvl(S), fl = { pobA: 'a', pobB: 'b', pobZ: 'z' }[id];
+      let s = 'todo', note = '', frac = null, win = null; const doing = (n, f) => { s = 'doing'; note = n; frac = clamp(f, 0, 1); };
+      if (j && j.end) win = Math.max(0, Math.round((j.end - S.t) / 60)); if (id === 'fuel') win = Math.max(0, Math.round((690 - S.t) / 60)); if (fl) win = Math.max(0, Math.round((2550 - (fl === 'a' ? 480 : fl === 'b' ? 240 : 0) - S.t) / 60));
+      if (PLAN.done(S, id)) { s = 'done'; note = p.fb[id] ? { boat: 'Away half loaded. More containers stay on board.', fuel: 'Filled from the mud unit, enough for three days.', crane: 'Booms low, not in their rests.', cargo: 'Only the outer rows are chained.', loose: 'Under nets, not inside.' }[id] : h.cut && id === 'rams' ? 'Closed, but they cut the drill string.' : id === 'ssv' ? 'All six wells closed and tested.' : id === 'v401' ? `${lvl.toFixed(0)} % left.` : id === 'v601' ? `${g('LI-601').toFixed(0)} % left, pumps off.` : ''; if (p.fb[id]) s = 'done'; }
+      else if (p.risk[id]) { s = 'risk'; note = `Accepted risk. ${PLAN.COST[id] || PLAN.COST.pack}`; }
+      else if (id === 'pack' && h.cut) { s = 'risk'; note = 'The shear rams cut the string. The packer cannot be set.'; }
+      else if (tk) { const t = p.tm[tk]; doing(t.job === 'boat' && t.w >= t.d ? 'Loaded. The boat waits for the diesel hose.' : `${PLAN.nm[tk]}, about ${m(PLAN.left(t))} to go.${h.f && /boat|crane/.test(id) && S.t - h.f.t0 < 110 ? ' The crane stops while the helicopter is on deck.' : ''}`, t.w / t.d); }
+      else if (r) doing(`About ${m(r.t0 + r.d - S.t)} to go.`, (S.t - r.t0) / r.d);
+      else if (fl) { if (h.f && h.f.k === fl) doing(`Loading, ${h.left[fl]} still to board. ${m(h.f.t0 + HUR.FLY - S.t)} to go.`, (S.t - h.f.t0) / HUR.FLY); else { const y = HUR.deny(S, fl); note = y || (fl === 'a' ? 'Fly them while flying is easy.' : 'Ready to fly.'); if (h.wind >= HUR.LIMIT) s = 'late'; } }
+      else if ((j && PLAN.late(S, id) && !(id === 'doors')) || (id === 'fuel' && p.miss.fuel)) { s = 'late'; note = id === 'boat' ? 'The waves are too high to finish loading. Send it off half loaded, more containers then stay on board.' : j && j.end ? `Missed: ${j.lim}. The short way takes about ${m(j.fd)} and holds less.` : 'The boat is gone. The mud unit has some diesel left, about 6 minutes of pumping.'; }
+      else if (id === 'up') { if (g('WI-102') > 2 || g('SI-101') > 10) note = 'Pick up off bottom and stop the rotation. Keep the pumps on for five minutes.'; else if (g('FI-201') > 500) doing(`Circulating clean, ${m(HUR.CIRC - h.circ)} to go.`, h.circ / HUR.CIRC); else note = 'The mud pumps are off too early. Put FIC-201 in MAN at 79 % and pump the hole clean.'; }
+      else if (id === 'flow') { if (!PLAN.done(S, 'up')) note = 'After the hole is clean.'; else if (g('FI-201') < 100 && h.q0 != null) doing('Pumps are off. Watching if the well stands still.', (S.t - h.q0) / 60); else note = 'Hole is clean. Bring FIC-201 to 0 %.'; }
+      else if (id === 'pack') { if (h.hang != null) doing(`Hanging off, ${m(h.hang + HUR.HANG - S.t)} to go.`, (S.t - h.hang) / HUR.HANG); else note = PLAN.done(S, 'flow') ? 'The well stands still. Hang off the string and set the packer.' : 'After the flow check.'; }
+      else if (id === 'rams') note = h.pk ? (S.vlv['XV-303'].cmd < 5 ? 'Closing.' : 'Packer tested. Close the blind rams now.') : 'Only after the packer. Closing now would cut the pipe.';
+      else if (id === 'wells') { if (hv.cmd < 55) doing(hv.cmd < 1 ? 'Closing the last step.' : `HV-400 is at ${hv.cmd.toFixed(0)} %. ${PLAN.moved(S) ? 'Let the flow settle.' : hv.cmd <= 15 && !PLAN.settled(S, 'remote') ? 'Keep the last step until the emergency generator is tested.' : 'Next step.'}`, 1 - hv.pos / 60); else note = 'Close HV-400 in steps of about 15 %, never more than 30 % at once.'; }
+      else if (id === 'comp') note = PLAN.done(S, 'wells') ? 'The wells are shut. Stop K-501 now, it eats the pressure you need for draining.' : 'Stop it when the wells are shut.';
+      else if (id === 'ssv') { if (h.sh != null) doing(`Closing and testing, ${m(h.sh + PLAN.SSV - S.t)} to go.`, (S.t - h.sh) / PLAN.SSV); else note = 'Starts by itself when the wells are shut in.'; }
+      else if (id === 'v401') { if (!PLAN.done(S, 'wells')) note = 'After the wells are shut in.'; else if (g('PI-401') < 20) note = 'Not enough pressure to push the oil out. Open HV-400 to 15 % until PI-401 is above 30 barg, close it and drain on.'; else if (S.vlv['LV-402'].cmd > 10) doing(`Draining, ${lvl.toFixed(0)} % now, goal below 20 %.`, (50 - lvl) / 30); else note = `${lvl.toFixed(0)} %. Put LIC-402 in MAN at about 35 % until it is below 20 %.`; }
+      else if (id === 'v601') { const run = PLAN.pumps(S).length, l = g('LI-601'); if (!PLAN.settled(S, 'v401')) note = 'After V-401, its oil comes in here.'; else if (l < 20) note = 'Empty enough. Stop the export pump.'; else if (!run) note = `${l.toFixed(0)} %. Start P-601A and put LIC-601 in MAN at about 35 %.`; else if (S.ctl['LIC-601'].mode === 'MAN' && S.ctl['LIC-601'].op > 10) doing(`Pumping out, ${l.toFixed(0)} % now, goal below 20 %.`, (50 - l) / 30); else note = `${l.toFixed(0)} %. Put LIC-601 in MAN at about 35 % until it is below 20 %.`; }
+      else if (id === 'report') note = p.rep1 == null ? 'Two calls: one now that the evacuation starts, one when the wells are shut in.' : 'Evacuation reported. The second call follows after the shut-in.';
+      else if (qd) { const t = p.tm[qd]; note = t.job ? `Next job for ${PLAN.nm[qd].toLowerCase()}, in about ${m(PLAN.left(t))}.` : `${PLAN.nm[qd]} waits. ${PLAN.block(S, id) || ''}`; }
+      else note = PLAN.block(S, id) || (j ? `Takes about ${m(PLAN.dur(S, id))}.${id === 'loose' ? ` ${p.ok.boat == null ? 'Ready before the boat leaves, it goes ashore with it.' : 'The boat is gone, so it has to be stowed inside.'}` : ''}${j.end ? ` Start within ${m(j.end + 30 - PLAN.dur(S, id) - S.t)}, before ${j.lim}.` : ''}` : id === 'fuel' ? 'Four minutes on the hose, while the boat is alongside.' : id === 'remote' ? 'Before the wells are shut in: their gas feeds the main generators.' : id === 'sign' ? 'Everything is settled. Walk the list.' : `Takes about ${m(PLAN.dur(S, id))}.`);
+      if (s === 'todo' && PLAN.late(S, id)) { s = 'late'; note += ' Or sign it as a risk: people come first.'; }
+      if (s === 'done' || s === 'risk' || (s === 'late' && !fl)) win = null;
+      const w = PLAN.GO[id];
+      return { id, t: PLAN.T[id], s, note, win, frac, acts: PLAN.acts(S, id), go: w && s !== 'done' && s !== 'risk' ? { unit: w[0], eq: w[1] } : null };
+    },
+    moved(S) { const h = S.u.utl.hur, v = S.vlv['HV-400'].cmd; return h.hv.some(x => x[0] > S.t - 45 && x[1] > v + 1); },
+    // ---------- the one thing that matters most now ----------
+    next(S) {
+      const h = S.u.utl.hur, p = h.plan, ok = id => PLAN.settled(S, id), it = id => PLAN.item(S, id), can = id => PLAN.acts(S, id).some(a => a.ok && !/\.(risk|off|back)$/.test(a.id)), free = ['t1', 't2'].filter(k => !p.tm[k].job), m = s => HUR.min(s);
+      if (h.gone != null) return p.rep ? 'The storm has passed. Read the storm report.' : 'Everybody is off. Watch the storm from shore.';
+      if (h.wind >= HUR.LIMIT && !h.f) return 'Flights have stopped. Get everybody inside, close the doors and shut in what is still open.';
+      if (h.f && h.f.k === 'z') return 'The last crew is boarding. Nothing left to do on board.';
+      if (can('pobZ')) return 'All signed off. Fly the last crew out now.'; if (can('pobA')) return 'Fly the 52 people out who are not needed.';
+      if (can('pobB')) return 'The well is safe. Fly the drill crew out.';
+      if (free.length > 1 && can('loose') && !p.ok.boat) return 'Two teams, one boat. Send one team to load it and the other to bring the scaffold and loose gear.';
+      if (PLAN.boatOpen(S)) return `Both teams are busy and nobody loads the boat. Its window shuts in ${m(720 - 420 - S.t)}. Call a team back.`;
+      if (can('boat')) return PLAN.late(S, 'boat') ? 'The waves are too high for loading. Send the boat away half loaded, the crane waits for it.' : `Send a team to load the supply boat. Start within ${m(720 - 420 - S.t)}, then the waves are too high.`;
+      if (can('fuel') && !p.miss.fuel) return 'Connect the diesel hose while the boat is alongside.';
+      if (h.pk && !ok('rams') && S.vlv['XV-303'].cmd > 5) return it('rams').note;
+      if (free.length && can('crane') && !PLAN.block(S, 'crane') && !PLAN.queue(S, 'crane')) return PLAN.late(S, 'crane') ? 'It is too windy for the crane rests. Send a team to lower the booms.' : `Lay the cranes in their rests within ${m(1070 - 150 - S.t)}, before 35 knots.`;
+      if (g('WI-102') > 2 && !h.pk && !h.cut) return 'Start on the well, it is the longest job: pick up off bottom and keep the pumps on.';
+      if (can('riser')) return 'The well has two barriers. Fill the riser with seawater and unlatch it.';
+      if (!ok('pobB') && !h.f && S.t > 2550 - 420) return 'The drill crew has to fly now, or the last crew cannot follow. Finish the well at once or sign it as a risk.';
+      if (S.t >= PLAN.LAST && !ok('sign')) { const w = PLAN.ids().filter(k => !ok(k) && !/^pob|^sign/.test(k)); if (w.length) return `Time is running out. Finish or sign as a risk: ${PLAN.T[w[0]].toLowerCase().replace(/v-(\d)/g, 'V-$1').replace('k-501', 'K-501')}.`; }
+      for (const id of ['up', 'flow', 'pack']) if (!ok(id)) { const q = it(id); if (q.s === 'todo') return q.note.replace(/^\d+ %\. /, ''); break; }
+      const deck = ['loose', 'cargo', 'crane', 'doors'].find(id => can(id) && !PLAN.queue(S, id) && !PLAN.block(S, id));
+      if (can('remote') && !h.sh) return 'Test the emergency generator now. Its turn comes when the gas from the wells stops.';
+      if (free.length && deck) return `${PLAN.nm[free[0]]} is free. Send it to ${PLAN.late(S, deck) ? PLAN.JOB[deck].short : PLAN.JOB[deck].go}.`;
+      if (!ok('wells') && S.vlv['HV-400'].cmd >= 1 && !PLAN.moved(S)) { const c = S.vlv['HV-400'].cmd; if (c > 15 || ok('remote')) return `Close the wells one step: HV-400 from ${c.toFixed(0)} to ${Math.max(ok('remote') ? 0 : 10, Math.ceil((c - 15) / 5) * 5)} %.`; }
+      if (ok('wells') && !ok('comp')) return it('comp').note; if (ok('wells')) for (const id of ['v401', 'v601']) if (!ok(id)) { const q = it(id); if (q.s === 'todo') return q.note.replace(/^\d+ %\. /, ''); break; }
+      if (can('fuel')) return 'The boat took no diesel over. Pump some from the mud unit.';
+      if (can('remote')) return 'Test the emergency generator and the shore link.'; if (p.rep1 == null && can('report')) return 'Tell the regulator that the evacuation has started.';
+      if (can('report') && ok('wells') && ok('comp') && ok('ssv')) return 'Report the shut-in to the regulator and the pipeline operator.'; if (can('papers')) return 'Have the logbooks, drawings and the bypass list packed.';
+      if (can('pipe')) return 'Shut the export pipeline valve.'; if (can('sign')) return 'Everything is settled. Walk the list and sign it.';
+      for (const d of ['loose', 'cargo', 'crane', 'doors']) if (!ok(d) && !PLAN.team(S, d) && !PLAN.queue(S, d) && can(d)) return `Plan ahead: give a deck team its next job, ${PLAN.JOB[d].go}.`;
+      for (const id of ['sign', 'pobA', 'pack', 'riser', 'remote', 'up', 'flow', 'v401', 'v601', 'doors', 'crane', 'cargo', 'pobB', ...PLAN.ids()]) { const q = it(id); if (q.s === 'doing') return `Nothing to press right now. ${q.t}. ${q.note.replace(/, \d+ still to board/, '').replace(/, \d+ % now, goal/, ', goal')}`; }
+      return 'Go through the list for what is still open.';
+    },
+    // ---------- after the eye wall: what held, what broke, and how long the restart takes ----------
+    report(S) {
+      const h = S.u.utl.hur, p = h.plan, it = []; let d = 4; const good = t => it.push([1, t]), bad = (n, t) => { d += n; it.push([0, t]); }, st3 = (id, a, b, bn, x, xn) => PLAN.done(S, id) ? (p.fb[id] ? bad(bn, b) : good(a)) : bad(xn, x);
+      if (h.cut) bad(14, 'Well: tight, but the cut drill string has to be fished out.'); else if (PLAN.done(S, 'rams')) good('Well: packer and blind rams held, no pressure above them.'); else bad(10, 'Well: no closed barrier above the mud. The well has to be checked and killed before anybody goes back to work.');
+      if (PLAN.done(S, 'riser')) good('Riser: unlatched in time, not a scratch.'); else bad(6, 'Riser: the platform moved further than the riser could follow. Eleven joints lie on the sea bed.');
+      if (!PLAN.done(S, 'wells')) bad(12, 'Wells: a flow line broke with the wells open. Oil spill.'); else if (h.sv) good('Production wells: safety valves held.'); else bad(2, 'Production wells: safety valves untested, every one needs a boat and a test crew.');
+      if (PLAN.lvl(S) < 20 && g('LI-601') < 20) good('Vessels: a small line cracked, nothing to spill.'); else bad(6, 'Vessels: a line cracked and the oil that was left inside went into the sea. Spill report and clean-up.');
+      if (PLAN.done(S, 'pipe')) good('Export pipeline: shut and full.'); else bad(2, 'Export pipeline: the valve stood open, the line has to be tested for leaks.');
+      st3('crane', 'Cranes: booms in their rests, ready to lift.', 'Cranes: one boom bent, one crane still works.', 3, 'Cranes: a boom left up came down across the pipe deck. No lifts until a crane barge is there.', 7);
+      st3('cargo', 'Pipe and containers: every chain held.', 'Containers: two shifted and blocked a walkway.', 1, 'Containers: three went overboard and hit a riser guard on the way.', 4);
+      st3('loose', 'Loose gear: nothing missing.', 'Loose gear: nets tore, some cable trays are damaged.', 1, 'Loose gear: scaffold boards went through the windows of the control room.', 3);
+      st3('doors', 'Doors and shutters: dry inside.', '', 0, 'Doors: sea water in the switchboard room. Every board has to be dried and tested.', 5);
+      if (!PLAN.done(S, 'fuel')) bad(1, 'Power: the emergency generator ran dry on the first day and the batteries are flat.'); else if (PLAN.done(S, 'remote')) good('Power: emergency generator, batteries and shore link worked all the way through.');
+      if (h.dark) bad(1, 'Generators: the black-out during the shut-in damaged a breaker.');
+      if (!PLAN.done(S, 'remote')) bad(2, 'Shore link: lost at the height of the storm, because nobody had tested it. Shore was blind for two days.');
+      if (!PLAN.done(S, 'papers')) bad(1, 'Papers: the bypass list got wet. Every bypass has to be found by hand.'); if (!PLAN.done(S, 'report')) bad(1, 'Reports: the regulator wants an explanation before the restart.');
+      if (h.slam != null) bad(1, 'Flow lines: sand from the hard stop on the wells has to be cleaned out.'); if (h.gone == null) bad(2, `People: ${h.left.a + h.left.b + h.left.z} sat it out in the living quarters. Everybody is alive, and nobody wants to do that again.`);
+      p.rep = { d, it }; const A = it.filter(x => x[0]).map(x => x[1]), B = it.filter(x => !x[0]).map(x => x[1]);
+      if (A.length) PL.log('radio', `Storm report, what held. ${A.join(' ')}`, 'Shore'); PL.log('radio', B.length ? `Storm report, damage. ${B.join(' ')}` : 'Storm report, damage. None that stops the restart.', 'Shore');
+      PL.log('sys', `Estimate: ${d} days until oil flows again. ${d <= 4 ? 'That is as quick as it gets, inspection flights included.' : `A complete preparation makes it 4 days.`}`);
+    },
+  };
+  /* The screen reads the plan only through this. report(S) is null until the storm has passed: { days, items: [{ ok, t }] }. */
+  window.StormPlan = {
+    on: S => !!hur(S),
+    head(S) { const h = hur(S), ids = PLAN.ids(); return { wind: h.wind, waves: S.u.utl.wave, flights: HUR.left(S.t), pob: h.left.a + h.left.b + h.left.z, done: ids.filter(id => PLAN.settled(S, id)).length, total: ids.length, next: PLAN.next(S) }; },
+    teams(S) { const p = hur(S).plan; return ['t1', 't2'].map(k => { const t = p.tm[k]; return { id: k, name: PLAN.nm[k], item: t.job, job: t.job ? (t.fb ? PLAN.JOB[t.job].short : PLAN.JOB[t.job].go).replace(/^./, x => x.toUpperCase()) : '', left: t.job ? PLAN.left(t) : 0, frac: t.job ? t.w / t.d : 0, next: t.nx ? PLAN.T[t.nx] : '' }; }); },
+    phases: S => PLAN.PH.map(([t, l]) => ({ t, items: l.map(id => PLAN.item(S, id)) })),
+    act: (S, id) => PLAN.act(S, id),
+    missed: S => hur(S) ? DECK.filter(id => hur(S).plan.miss[id] && !PLAN.settled(S, id)) : [], // windows missed and not put right yet
+    risks: S => hur(S) ? Object.keys(hur(S).plan.risk).filter(id => !PLAN.done(S, id)) : [],
+    report(S) { const r = hur(S) && hur(S).plan.rep; return r ? { days: r.d, items: r.it.map(x => ({ ok: !!x[0], t: x[1] })) } : null; },
+  };
+  // the same buttons as equipment actions, so that a model run can press them: act PLAN boat team 1
+  const planActs = [];
+  for (const id of Object.keys(PLAN.JOB)) { for (const k of ['t1', 't2']) planActs.push([id + '.' + k, `${id} team ${k[1]}: ${PLAN.JOB[id].go}`]); if (id !== 'doors') for (const k of id === 'boat' ? ['short'] : ['t1s', 't2s']) planActs.push([id + '.' + k, `${id} short way${k[1] === 'h' ? '' : ' team ' + k[1]}: ${PLAN.JOB[id].short}`]); }
+  for (const [a, t] of [['fuel.go', 'fuel hose: connect it'], ['fuel.short', 'fuel short way: from the mud unit'], ['remote.go', 'remote link and emergency power: test'], ['riser.go', 'riser: fill and unlatch it'], ['papers.go', 'papers: pack them'], ['pipe.go', 'pipeline valve: shut it'], ['report.first', 'report the evacuation'], ['report.go', 'report the shut-in'], ['sign.go', 'sign-off: walk the list'], ['sign.all', 'sign all open items as risks']]) planActs.push([a, t]);
+  for (const id of ['fuel', 'crane', 'cargo', 'loose', 'doors', 'pack', 'riser', 'ssv', 'v401', 'v601', 'pipe', 'remote', 'papers', 'report']) planActs.push([id + '.risk', `risk ${id}: leave it`]);
+  window.startHurricane = S => { S.u.utl.hur = { wind: 24, circ: 0, hang: null, pk: false, cut: false, f: null, away: false, gone: null, gr: false, eye: false, news: 0, q0: null, fc: false, byp: false, sv: false, sh: null, dark: false, plan: PLAN.init(), slam: null, hv: [], left: { a: 52, b: 26, z: 18 } }; S.tags['WI-707'].hi = 140; S.tags['XI-706'].hi = 16;
+    delete S.field['utl-lash']; PL.eq('PLAN', { unit: 'utl', label: 'Storm plan', tags: ['XI-710', 'WI-707', 'XI-706'] }); };
 
   // ================= 1. DRILLING =================
   const DRL = {
@@ -597,7 +824,7 @@
       P('P-703C', { desc: 'Seawater lift pump C (standby)', rated: 1800, auto: true });
       F('utl-gtg', { at: 'GTG-701', label: 'Inspect the tripped generator', dur: 200, act: S => { const p = S.pmp['GTG-701A']; if (p.fault) { p.fault = false; return 'GTG-701A tripped on a fuel gas filter differential alarm. Filter changed over. Reset and restart it.'; } return 'Generators running normally.'; } });
       F('utl-wx', { at: 'HELI', label: 'Ask the radio room for the weather forecast', dur: 60, act: S => hur(S) ? `Forecast: a direct hit. Waves ${g('XI-706').toFixed(1)} m and wind ${g('WI-707').toFixed(0)} knots now, both rising all shift. The helicopter stops at ${HUR.LIMIT} knots, about ${HUR.left(S.t)} minutes from now.` : `Forecast: waves ${g('XI-706').toFixed(1)} m ${S.u.utl.storm ? 'and building to 6 m tonight' : 'steady'}, wind ${g('WI-707').toFixed(0)} kn. ${S.u.utl.storm ? 'Helicopter flights cancelled.' : 'Flights on schedule.'}` });
-      F('utl-lash', { at: 'HELI', label: 'Tie down the deck, the cranes and the containers', dur: 900, act: S => { if (hur(S)) hur(S).lash = true; return 'Deck is tied down: containers lashed, cranes in their rests, loose gear inside.'; } });
+      F('utl-lash', { at: 'HELI', label: 'Tie down the deck, the cranes and the containers', dur: 900, act: () => 'Deck is tied down: containers lashed, cranes in their rests, loose gear inside.' });
       reg(S, UTL);
       PL.eq('HELI', { unit: 'utl', label: 'Helideck and crew', tags: ['XI-710', 'WI-707', 'XI-706'], st: HUR.stHELI });
     },
@@ -628,10 +855,11 @@
     },
     eqActions: {
       HELI: [
-        { label: 'Fly out the non-essential crew (52 people)', when: S => hur(S) && hur(S).left.a === 52, fn: S => HUR.fly(S, 'a') },
-        { label: 'Fly out the drill crew (26 people)', when: S => hur(S) && hur(S).left.b === 26, fn: S => HUR.fly(S, 'b') },
-        { label: 'Fly out the last crew (18 people)', when: S => hur(S) && hur(S).left.z === 18, fn: S => HUR.fly(S, 'z') },
+        { label: 'Fly out the non-essential crew (52 people)', when: S => hur(S) && hur(S).left.a === 52 && !(hur(S).f && hur(S).f.k === 'a'), fn: S => HUR.fly(S, 'a') },
+        { label: 'Fly out the drill crew (26 people)', when: S => hur(S) && hur(S).left.b === 26 && !(hur(S).f && hur(S).f.k === 'b'), fn: S => HUR.fly(S, 'b') },
+        { label: 'Fly out the last crew (18 people)', when: S => hur(S) && hur(S).left.z === 18 && !(hur(S).f && hur(S).f.k === 'z'), fn: S => HUR.fly(S, 'z') },
       ],
+      PLAN: planActs.map(([id, label]) => ({ label, when: S => !!hur(S) && PLAN.acts(S, id.split('.')[0]).some(a => a.id === id && a.ok), fn: S => PLAN.act(S, id) })),
     },
     faults: [
       { id: 'utl-gtg', label: 'Generator GTG-701A trips', apply: S => { S.pmp['GTG-701A'].fault = true; PL.tripPump('GTG-701A', 'fuel gas filter differential'); } },

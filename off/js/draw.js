@@ -191,8 +191,13 @@
     ['L', '80,540 80,356 170,356', 'w', 'P-703A'], ['L', '170,540 170,356', 'w', 'P-703B'], ['L', '260,540 260,356', 'w', 'P-703C'], ['pump', 80, 540, 'P-703A'], ['pump', 170, 540, 'P-703B'], ['pump', 260, 540, 'P-703C'], ['t', 24, 338, 'Seawater, taken 40 m below the surface', 13],
     ['L', '170,356 520,356', 'w', 'FI-703'], ['ar', 524, 356, 'r'], ['v', 352, 372, 'FI-703'], ['ld', 415, 372, 415, 358], ['t', 404, 346, 'Cooling, fire water', 13],
     ['staff', 472, 462, 120],
-    ['eqb', 592, 478, 'HELI', 'Helideck and crew', 390], ['v', 592, 532, 'XI-710', 'n'], ['v', 724, 532, 'WI-707', 'n'], ['v', 856, 532, 'XI-706', 'n'],
+    ['eqb', 592, 478, 'HELI', 'Helideck and crew', 390], ['spl', 790, 478, '', 192], ['v', 592, 532, 'XI-710', 'n'], ['v', 724, 532, 'WI-707', 'n'], ['v', 856, 532, 'XI-706', 'n'],
   ];
+
+  // in a hurricane the storm plan stands next to the helideck button, and in no other assignment
+  { const wet = () => !!(window.StormUI && StormUI.on()), heli = PL.U.utl.g.find(e => e[3] === 'HELI');
+    Object.defineProperty(heli, 5, { enumerable: true, get: () => wet() ? 190 : 390 });
+    K.spl = ([, x, y, , w]) => !wet() ? '' : `<g class="eqb hot" data-storm="open" tabindex="0" role="button" aria-label="Storm plan" transform="translate(${x},${y})"><rect class="frame" width="${w}" height="28" rx="6"/><text x="${w / 2}" y="18" text-anchor="middle">Storm plan <tspan data-storm-n=""></tspan></text></g>`; }
 
   // ---- the export compressor on its gas turbine, the surge map, and where the gas goes
   Schem.smap['K-501'] = { tag: 'XI-503', t: 'K-501: head (%) against flow (%)', m0: 0.17, rpm: [[0.8, '7,200'], [0.9, '8,200'], [1, '9,100']], now: S => ({ run: S.pmp['K-501'].run, n: PL.get('SI-501') / 9060, m: PL.get('XI-503') / 100, set: S.ctl['FIC-502'].mode === 'MAN' ? 0 : S.ctl['FIC-502'].sp / 100, lo: 0.08 }) };
