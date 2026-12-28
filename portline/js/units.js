@@ -149,9 +149,9 @@
       C('TIC-201', { desc: 'Coil outlet temperature', pv: 'TI-201', out: 'FV-202', sp: 355, hi: 450, kp: 1.2, ti: 90, op: cold ? 0 : 60, mode: cold ? 'MAN' : 'AUTO' });
       C('FIC-204', { drv: ['P-203'], desc: 'Reflux flow (set by TIC-204 in CAS)', pv: 'FI-204', out: 'FV-204', sp: 90, hi: 200, kp: 0.4, ti: 8, op: 50, mode: 'CAS', from: 'TIC-204', cas: () => S.ctl['TIC-204'].op * 1.8 });
       C('TIC-204', { desc: 'Column top temperature (master of FIC-204)', pv: 'TI-204', sp: 135, hi: 250, kp: 1.2, ti: 80, dir: -1, op: 50, mode: cold ? 'MAN' : 'AUTO' });
-      C('LIC-206', { desc: 'Overhead drum level', pv: 'LI-206', out: 'FV-206', sp: 50, kp: 2, ti: 120, dir: -1, op: 45 });
+      C('LIC-206', { desc: 'Overhead drum level', pv: 'LI-206', out: 'FV-206', sp: 50, kp: 5, ti: 400, dir: -1, op: 45 });
       C('PIC-207', { desc: 'Column pressure', pv: 'PI-207', out: 'FV-207', sp: 1, hi: 4, kp: 2, ti: 30, dir: -1, op: 52 });
-      C('LIC-208', { desc: 'Bottoms level', pv: 'LI-208', out: 'FV-208', sp: 50, kp: 2, ti: 150, dir: -1, op: 48 });
+      C('LIC-208', { desc: 'Bottoms level', pv: 'LI-208', out: 'FV-208', sp: 50, kp: 5, ti: 400, dir: -1, op: 48 });
       F('cdu-pilot', { at: 'H-201', label: 'Light pilot burners on H-201', dur: 120, act: S => { const u = S.u.cdu; if (u.bms !== 'ready') return `Can't light pilots: burner management says ${u.bms.toUpperCase()}. Purge has to finish first.`; u.bms = 'pilot'; PL.log('sys', 'H-201 pilots proven. Main burners can be lit from the DCS.'); return 'All 8 pilots lit, flame scanners see them. You can light the mains.'; } });
       F('cdu-peep', { at: 'H-201', label: 'Look through the furnace peepholes', dur: 60, act: S => { const sk = g('TI-202'); if (S.u.cdu.bms !== 'fire') return 'Firebox is dark. Tubes look normal.'; return sk > 540 ? `Tubes glowing bright cherry red low in the radiant section, flames licking the tubes. Skin is about ${sk.toFixed(0)} °C. Get flow in or fire down.` : `Flames short and blue, tubes dull red, no impingement. Looks healthy.`; } });
       F('cdu-p201', { at: 'P-201', label: 'Check charge pumps P-201A/B', dur: 75, act: S => S.pmp['P-201A'].fault ? 'P-201A has a smoking mechanical seal and the motor tripped on overload. Isolated it and called maintenance; B is your pump now.' : 'Both charge pumps fine: no leaks, normal noise, bearings warm not hot.' });
@@ -297,7 +297,7 @@
       C('FIC-302', { drv: ['P-301A', 'P-301B'], desc: 'Stripper feed', pv: 'FI-302', out: 'FV-302', sp: 15, hi: 30, kp: 0.5, ti: 8, op: 50 });
       C('FIC-303', { desc: 'Reboiler steam', pv: 'FI-303', out: 'FV-303', sp: 2.4, hi: 5, kp: 0.5, ti: 8, op: 48 });
       C('PIC-306', { desc: 'Acid gas pressure', pv: 'PI-306', out: 'PV-306', sp: 0.9, hi: 3, kp: 2, ti: 20, dir: -1, op: 22 });
-      C('LIC-307', { desc: 'Stripper bottoms level', pv: 'LI-307', out: 'FV-307', sp: 50, kp: 3, ti: 60, dir: -1, op: 50 });
+      C('LIC-307', { desc: 'Stripper bottoms level', pv: 'LI-307', out: 'FV-307', sp: 50, kp: 5, ti: 400, dir: -1, op: 50 });
       F('sws-trap', { at: 'C-301', label: 'Check the reboiler steam trap', dur: 120, act: S => { if (S.u.sws.trap < 1) { S.u.sws.trap = 1; return 'Reboiler steam trap was stuck shut, condensate backing up into the bundle. Opened the bypass, trap cracked free. Reboiler should pick up.'; } return 'Steam trap cycling normally, condensate hot and clear.'; } });
       F('sws-sample', { at: 'C-301', label: 'Take a stripped water sample', dur: 240, act: S => `Lab result on stripped water: H₂S ${g('AI-305').toFixed(1)} ppm, NH₃ ${(g('AI-305') * 3.2 + 12).toFixed(0)} ppm.` });
       reg(S, SWS);
@@ -437,7 +437,7 @@
       // regenerator
       st('FI-411', lag(g('FI-411'), 12 * pos(S, 'FV-411') * Math.sqrt(clamp(g('PI-502') / 40, 0, 1.2)), 2, dt));
       const s = g('FI-411') / Math.max(g('FI-407') * 0.15, 0.5);
-      st('AI-412', lag(g('AI-412'), 0.015 + 0.25 * Math.exp(-2.4 * s), 600, dt));
+      st('AI-412', lag(g('AI-412'), Math.min(0.45, 0.015 + 0.75 * Math.exp(-3.5 * s)), 600, dt)); // same 0.038 at the design steam, but amine without steam to match is over 0.06 in about ten minutes
       st('TI-413', lag(g('TI-413'), 95 + 14 * Math.min(s, 1.5), 120, dt));
     },
     faults: [
@@ -506,7 +506,7 @@
       V('FV-512', { desc: 'Induced draught fan vane', pos: 63, stroke: 6 });
       C('PIC-512', { desc: 'Furnace draught (induced draught fan)', pv: 'PI-512', out: 'FV-512', sp: -0.5, lo: -10, hi: 10, kp: 0.6, ti: 6, dir: -1, op: 63 });
       S.pmp['P-504A'].permit = S.pmp['P-504B'].permit = () => g('LI-506') < 10 ? 'Start permissive: deaerator level must be above 10 %.' : null;
-      C('LIC-506', { desc: 'Deaerator level', pv: 'LI-506', out: 'FV-506', sp: 55, kp: 2, ti: 120, op: 44 });
+      C('LIC-506', { desc: 'Deaerator level', pv: 'LI-506', out: 'FV-506', sp: 55, kp: 5, ti: 400, op: 44 });
       F('utl-glass', { at: 'B-501', label: 'Read the drum gauge glass', dur: 60, act: S => `Gauge glass on the drum shows ${S.u.utl.inv.toFixed(0)} % water, the level is ${Math.abs(S.u.utl.sw) > 3 ? 'boiling and bouncing a lot' : 'steady'}. Transmitter says ${g('LI-503').toFixed(0)} %.` });
       F('utl-blow', { at: 'B-501', label: 'Open the intermittent blowdown for 30 s', dur: 70, act: S => { S.u.utl.inv -= 7; return 'Blew down the drum bottom for 30 seconds. Level should drop a few percent.'; } });
       F('utl-vane', { at: 'B-501', label: 'Free the forced draught fan vanes', dur: 240, act: S => { const u = S.u.utl, was = u.vane; u.vane = false; return was ? 'The inlet vanes on K-501 had seized. Freed and greased the ring: they follow the fuel again.' : 'K-501 inlet vanes move freely.'; } });
@@ -703,7 +703,7 @@
       C('TIC-703', { desc: 'Heater outlet temperature', pv: 'TI-703', out: 'FV-703', sp: 320, hi: 450, kp: 1.2, ti: 100, op: 78 });
       C('PIC-704', { desc: 'Column vacuum', pv: 'PI-704', out: 'FV-704', sp: 20, hi: 200, kp: 0.6, ti: 30, op: 22 });
       C('FIC-707', { desc: 'Bleaching clay dosing', pv: 'FI-707', out: 'FV-707', sp: 80, hi: 200, kp: 0.5, ti: 8, op: 40 });
-      C('LIC-711', { desc: 'Column bottoms level', pv: 'LI-711', out: 'FV-711', sp: 50, kp: 2, ti: 120, dir: -1, op: 20 });
+      C('LIC-711', { desc: 'Column bottoms level', pv: 'LI-711', out: 'FV-711', sp: 50, kp: 8, ti: 800, dir: -1, op: 20 });
       F('oru-leak', { at: 'C-704', label: 'Hunt for a vacuum air leak', dur: 240, act: S => { if (S.u.oru.leak) { S.u.oru.leak = 0; return 'Found it: a gasket on the column overhead flange was sucking air, you could hear it whistle. Tightened the bolts, the hiss is gone.'; } return 'Walked the whole vacuum system with the ultrasonic detector. No leaks found.'; } });
       F('oru-filter', { at: 'F-708', label: 'Swap leaf filters and sluice the cake', dur: 300, act: S => { st('PDI-708', 0.3); S.u.oru.frate = 1; return 'Swapped to the clean leaf filter and sluiced the spent clay cake from the other one. It is ready as standby.'; } });
       F('oru-sample', { at: 'F-708', label: 'Take a base oil sample', dur: 200, act: S => `Lab: base oil colour ${g('AI-706').toFixed(1)} ASTM, ${g('AI-706') < 2 ? 'clear and bright, on spec' : 'too dark, off spec'}.` });
