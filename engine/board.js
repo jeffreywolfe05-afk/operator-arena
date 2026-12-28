@@ -168,7 +168,7 @@ window.Board = (() => {
     if (r.over && left.length + shut.length) cap(60, `${[...left, ...shut].join(', ')} shut down and not brought back`);
     if (p1 - (par.p1 || 0) > 0.5 && !d.grace) cap(75, 'A top-priority alarm stood for most of the shift');
     if (r.big.some(b => b.x > 1.9)) cap(88, 'One very big step');
-    const long = d.obj.reduce((a, o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && !o.hard ? Math.max(a, r.out[i]) : a, 0); if (long > 60) cap(Math.round(88 - 23 * clamp((long - 60) / 540, 0, 1)), `A limit stayed broken for ${mmss(long)}`);
+    const long = d.obj.reduce((a, o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && !o.hard ? Math.max(a, r.out[i]) : a, 0); if (long > 60) cap(Math.round(88 - 28 * clamp((long - 60) / 540, 0, 1)), `A limit stayed broken for ${mmss(long)}`);
     if (r.over && d.obj.some((o, i) => i && o.k === 'end' && r.st[i] === 'bad')) cap(70, 'Plant not handed back in shape');
     if (d.obj.some((o, i) => i && o.k === 'reach' && r.st[i] === 'bad') && score > 60) { pen.push(['Job not finished: score capped at 60', score - 60]); score = 60; }
     const hard = d.obj.find((o, i) => o.hard && r.st[i] === 'bad'); if (hard && score > 74) { pen.push([`Wrong order of work: score capped at 74`, score - 74]); score = 74; }
