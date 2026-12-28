@@ -4,12 +4,14 @@
    What an assignment (def) can carry on top of id/title/brief/obj/events/steps/hint:
      calls  [{ at, need, q, o: ['right answer', ['wrong answer', 'why it is wrong'], ...], why, by }]   a decision the board operator has to make (need: only asked once this is true, for questions that follow a move)
      crew   [[fieldTaskId, t]]   the outside crew is already on this job and reports done at plant time t; the player runs the board meanwhile
+     after  S => html      an extra block in the debrief, above the points
+     unsafe () => n        points off the safety figure in the debrief, for what a trip or an alarm does not show
      run    [[t, 'commands', 'what and why']]   a model run: shown in the debrief and replayed by the tests
      In the text of a decision {TAG} is the live reading, {CTL.op} the output of a controller and {alarms} the number of standing alarms, all taken at the moment it is asked.
      hold   seconds the plant has to stay steady after the last goal (default 180)
      full   true = always play to the time limit
      man    [controller ids that may be left in MAN]
-     off    [controller ids whose loop may end the shift shut down, because shutting down is the job]
+     off    [controller and machine ids that may end the shift shut down, because shutting down is the job]
      grace  seconds after an event in which trips and critical alarms are part of the event itself (a shift that starts with a trip)
      hard   on a goal: an order of work or a ramp that has to be right the first time. Breaking it earns nothing back and caps the score at 74
      par    { crit, p1 } = critical alarms, and share of the shift with a top alarm, that even a perfect run gets
@@ -163,7 +165,7 @@ window.Board = (() => {
     if (tr > (par.trips || 0) || d.obj.some((o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && isTrip(o))) cap(60, 'A trip that could have been avoided');
     // a machine stopped or a feed closed by hand and never brought back is a shutdown too, unless the model run ends that way
     const cmds = (d.run || []).flatMap(x => x[1].split(';').map(c => c.trim().split(/\s+/))), did = (re, id) => ops.some(m => m.text.startsWith(id + ' ') && re.test(m.text));
-    const left = r.run0.filter(id => { const p = s.pmp[id]; return !p.run && did(/stop command/, id) && !(p.partner && s.pmp[p.partner] && s.pmp[p.partner].run && !r.run0.includes(p.partner)) && !cmds.some(c => c[0] === 'stop' && c[1] === id); });
+    const left = r.run0.filter(id => { const p = s.pmp[id]; return !p.run && !(d.off || []).includes(id) && did(/stop command/, id) && !(p.partner && s.pmp[p.partner] && s.pmp[p.partner].run && !r.run0.includes(p.partner)) && !cmds.some(c => c[0] === 'stop' && c[1] === id); });
     const shut = Object.keys(r.pv0).filter(id => { if ((d.off || []).includes(id)) return false; const c = s.ctl[id], v0 = r.pv0[id], hi = s.tags[c.pv].hi; if (!/^[FSJ]/.test(id) || v0 < 0.1 * hi || !did(/setpoint|output/, id)) return false; const m = cmds.filter(x => x[1] === id && (x[0] === 'sp' || x[0] === 'op')).pop(); if (m && m[0] === 'op') return false; return s.tags[c.pv].v < 0.45 * (m ? Math.min(+m[2], v0) : v0); });
     if (r.over && left.length + shut.length) cap(60, `${[...left, ...shut].join(', ')} shut down and not brought back`);
     if (p1 - (par.p1 || 0) > 0.5 && !d.grace) cap(75, 'A top-priority alarm stood for most of the shift');
@@ -252,7 +254,7 @@ window.Board = (() => {
       <div class="bd-s" aria-hidden="true"><i style="width:${G.score}%;background:${c}"></i>${[[65, 'Pass'], [75, 'Good'], [90, 'Clean']].map(([v, t]) => `<s class="${G.score >= v ? 'on' : ''}" style="left:${v}%"></s><span class="${G.score >= v ? 'on' : ''}" style="left:${v}%">${t}<em>${v}</em></span>`).join('')}</div>
       <p>${G.mainFail ? `The main goal was missed: ${esc(d.obj[0].t)}. ${esc(d.obj[0].why)}` : top ? `Biggest gain next time: <b>${esc(top[0])}</b> (${top[1]} point${top[1] > 1 ? 's' : ''}).` : 'Nothing to improve. That is how it is done.'}</p>
       <div class="mbtns">${G.score >= 65 && next ? `<button class="pri" data-m="bd-next" data-id="${esc(next.id)}">Next shift<small>${esc(next.title)}</small></button><button data-m="retry">Play it again</button>` : `<button class="pri" data-m="retry">Try again</button>${next ? `<button data-m="bd-next" data-id="${esc(next.id)}">Next shift<small>${esc(next.title)}</small></button>` : ''}`}</div><div class="bd-l"><button class="mlink" data-m="stay">Keep running this plant</button><button class="mlink" type="button" data-report>Copy shift report</button></div>
-      <h3>Where the points went</h3><ul class="bd-c">${G.cats.map(k => `<li><div><b>${k.n}</b><span>${k.v} / ${k.m}</span></div><i><u style="width:${k.v / k.m * 100}%;background:${col(k.v / k.m)}"></u></i>${k.why.map(w => `<small><em>−${w[0]}</em>${esc(w[1])}</small>`).join('')}</li>`).join('')}</ul><ul class="bd-p">${G.pen.map(p => `<li><span>${esc(p[0])}</span><b>−${p[1]}</b></li>`).join('')}<li class="tot"><span>Final score</span><b>${G.score} / 100</b></li></ul>
+      ${d.after ? d.after(S()) : ''}<h3>Where the points went</h3><ul class="bd-c">${G.cats.map(k => `<li><div><b>${k.n}</b><span>${k.v} / ${k.m}</span></div><i><u style="width:${k.v / k.m * 100}%;background:${col(k.v / k.m)}"></u></i>${k.why.map(w => `<small><em>−${w[0]}</em>${esc(w[1])}</small>`).join('')}</li>`).join('')}</ul><ul class="bd-p">${G.pen.map(p => `<li><span>${esc(p[0])}</span><b>−${p[1]}</b></li>`).join('')}<li class="tot"><span>Final score</span><b>${G.score} / 100</b></li></ul>
       <h3>Goals</h3><ul class="deb">${d.obj.map((o, i) => `<li><b>${r.st[i] === 'ok' ? '✓' : '✗'} ${esc(o.t)}</b>${o.why ? `<br><span class="note">${esc(o.why)}</span>` : ''}</li>`).join('')}</ul>
       ${r.calls.length ? `<h3>Decisions</h3><ul class="deb">${r.calls.map(c => `<li><b>${c.t != null && c.tries.length === 1 ? '✓' : '✗'} ${esc(c.c.q)}</b><br>${esc(c.c.o[0])}. <span class="note">${esc(c.c.why)}</span></li>`).join('')}</ul>` : ''}
       ${d.run && !d.steps ? `<details class="bd-d" ${G.score < 90 ? 'open' : ''}><summary>How a good board operator runs it</summary><ol class="bd-r">${d.run.filter(x => x[2]).map(x => `<li><time>${mmss(x[0])}</time><span>${esc(x[2])}</span></li>`).join('')}</ol></details>` : ''}

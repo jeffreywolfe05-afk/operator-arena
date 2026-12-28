@@ -1,6 +1,12 @@
 /* Operator Arena · Skerry Deep Alpha: the board side of the assignments (decisions, model runs, outside crew timing)
    and the multi-stage board scenarios. The format is described at the top of ../engine/board.js. */
 window.CALLS = (() => {
+  // the storm report in the debrief: what the preparation was worth
+  const stormReport = S => {
+    const r = window.StormPlan && StormPlan.on(S) && StormPlan.report(S); if (!r) return '';
+    const row = x => { const k = x.t.indexOf(': '); return `<li class="${x.ok ? 'ok' : 'no'}"><b>${x.ok ? '✓' : '✗'} ${x.t.slice(0, k)}</b><span>${x.t.slice(k + 2).replace(/^./, y => y.toUpperCase())}</span></li>`; }, bad = r.items.filter(x => !x.ok), good = r.items.filter(x => x.ok);
+    return `<section class="st-rep"><h3>After the storm</h3><p><b>${r.days} days</b> until oil flows again. ${r.days <= 4 ? 'That is as quick as it gets: nothing you left behind had to be repaired.' : 'With everything ready it takes 4.'}</p>${bad.length ? `<h4>What the storm broke</h4><ul>${bad.map(row).join('')}</ul>` : ''}${good.length ? `<h4>What your preparation saved</h4><ul>${good.map(row).join('')}</ul>` : ''}</section>`;
+  };
   const g = id => PL.get(id), run = id => PL.S.pmp[id].run, alm = k => !!PL.S.alarms[k], ctl = id => PL.S.ctl[id];
   const fault = (u, id) => PL.U[u].faults.find(f => f.id === id).apply(PL.S);
   const ramp = (S, t0, t1, a, b) => a + (b - a) * PL.clamp((S.t - t0) / (t1 - t0), 0, 1);
@@ -129,6 +135,62 @@ window.CALLS = (() => {
     },
   };
   const add = [
+    {
+      id: 'of-hurricane', unit: 'utl', level: 3, limit: 3600, hold: 320, ramp: false, look: 'HELI', title: 'Hurricane coming: secure the rig',
+      brief: 'A hurricane is heading straight for Skerry Deep, with 96 people on board. You run the storm plan: two deck teams, one crane, one supply boat and a well that needs the longest time of all. Every job has a weather window. Both deck teams belong to the last 18 people, so you have them until the end. Get the platform ready, sign the list, and fly everybody off before the wind stops the helicopter at 50 knots. A minute on this clock stands for about an hour. What you leave loose, the storm takes.',
+      opts: { settle: 400 }, setup: S => startHurricane(S), after: stormReport, unsafe: () => { const r = StormPlan.report(PL.S); return (r ? r.days - 4 : 0) + (g('XI-710') > 0 ? 40 : 0); }, man: DRL.concat('LIC-402', 'LIC-403', 'LIC-601', 'PIC-401'), off: ['FIC-201', 'SIC-101', 'K-501', 'P-601A', 'P-601B', 'MP-201A', 'MP-201B'], par: { crit: 1 },
+      events: [[20, () => radio('Radio room', 'Hurricane warning. The track runs right over us. The supply boat is still alongside and both deck teams are ready. Wind on the helideck passes 50 knots in about 40 minutes on your clock, and then nobody flies.'), 'Hurricane warning']],
+      watch: ['XI-710', 'WI-707', 'XI-706', 'LI-402', 'LI-601'],
+      obj: [
+        { k: 'reach', t: 'Everybody off the platform before the flights stop', tile: { 'XI-710': '≤ 0' }, f: () => g('XI-710') < 1, why: 'Steel can be replaced. Nobody rides out a hurricane offshore if there is a way off.' },
+        { k: 'keep', t: 'Deck work inside its weather windows', f: () => !StormPlan.missed(PL.S).length, why: 'The boat, the cranes and the lashing each have a limit for waves or wind. Miss it, and only a weaker way is left.' },
+        { k: 'keep', t: 'Nothing on the storm plan signed off as a risk', f: () => { const n = StormPlan.risks(PL.S).length, h = PL.S.u.utl.hur; return !n || (h.gone != null && PL.S.t > h.gone + 60 * (n - 1)); }, why: 'What you sign as a risk is what the storm breaks, and it adds days to the restart.' },
+        { k: 'reach', t: 'Well secured: storm packer set, blind rams closed', f: () => !!(PL.S.u.utl.hur && PL.S.u.utl.hur.pk) && !PL.S.u.utl.hur.cut && PL.S.vlv['XV-303'].pos < 5, why: 'Two barriers have to hold the well while nobody is there to watch it.' },
+        { k: 'keep', t: 'Wells closed in steps of 30 % or less', f: () => { const h = PL.S.u.utl.hur; return !h || h.slam == null || PL.S.t - h.slam > 90; }, why: 'A hard stop hammers the flow lines and shakes sand loose, and you want to start these wells again next week.' },
+        { k: 'keep', hard: true, t: 'Drill string never cut', f: () => !(PL.S.u.utl.hur && PL.S.u.utl.hur.cut), why: 'Blind shear rams cut whatever is in the bore. That is for the day the well blows out, not for a planned departure.' },
+        { k: 'keep', t: 'Never on bottom in waves above 4.5 m', f: () => g('XI-706') < 4.5 || g('WI-102') < 4, why: 'Heave on bottom destroys bits and can damage the BOP.' },
+        { k: 'reach', t: 'Wells shut in, V-401 and V-601 drained below 20 %', f: () => PL.S.vlv['HV-400'].pos < 1 && g('LI-402') < 20 && g('LI-601') < 20, why: 'If a line breaks in the storm, only what you left in the vessels can spill.' },
+        { k: 'keep', t: 'No trip and no uncontrolled flow on the way down', f: () => !alm('PROD.TRIP') && !alm('WCT.BLOWOUT') && !['K-501', 'P-601A', 'P-601B'].some(k => PL.S.pmp[k].trip), why: 'A controlled shutdown is quicker to restart than a trip, and nobody has to go and look.' },
+      ],
+      calls: [
+        { at: 35, by: 150, q: 'The storm is still far away and the forecast can change. What do you do with the 52 people you do not need for the shutdown?', o: ['Fly them out now, while flying is easy', ['Wait until the track is certain', 'By then every platform in the area wants the same helicopter, and the wind is up.'], ['Keep them to help tie down', 'More people on deck, more people to get off at the end.'], ['Send everybody at once and leave', 'Then nobody secures the well.']], why: 'Leave in stages: first the people you do not need, then the drill crew, and last the few who shut the plant down.' },
+        { at: 110, by: 180, q: 'Two deck teams and one crane. The boat has to go before the waves stop it, and our crane limit is 35 knots of wind. What is the right order on deck?', o: ['Scaffold and boat first, then lash pipe and containers, then the cranes, doors last', ['Cranes into their rests first, they are the biggest', 'Then nothing can lift the cargo onto the boat or lay down the pipe.'], ['Both teams on the containers, the boat can wait', 'The waves will not wait. Then the boat leaves half empty and you lash its cargo too.'], ['Close all doors first, so that it is done', 'The teams still have to carry gear through them.']], why: 'The window that shuts first decides what goes first. The crane is the last tool you put away.' },
+        { at: 200, by: 200, q: 'The well has to stand alone for days. In what order do you secure it?', o: ['Pick up, circulate clean, pumps off, set and test the storm packer, close the blind rams, unlatch the riser', ['Close the blind rams at once, then pump', 'The drill pipe is in the way. The rams would cut it.'], ['Pumps off first, then pick up', 'The cuttings fall on the bit and the string sticks.'], ['Pull all four kilometres of pipe', 'That takes a day you do not have. Hang it off in the well.']], why: 'The string stays in the well, hung off below the wellhead. The tested packer above it is one barrier and the rams are the second. After that the riser can come loose.' },
+        { at: S => S.t > 330 && S.vlv['HV-400'].pos < 52, by: 200, q: 'You start to close the wells. What has to be proven before the last one is shut?', o: ['That the emergency generator carries its load and shore sees every signal', ['That the compressor can restart', 'That is a job for after the storm.'], ['That the export pump runs at full speed', 'It only has to empty one drum, slowly.'], ['Nothing, the main generators keep running', 'They burn gas from the wells, and that stops with the wells.']], why: 'No wells means no fuel gas. Have the next power source ready first, and test the link while somebody can still repair it.' },
+        { at: S => S.vlv['HV-400'].pos < 1 && g('LI-402') < 24, by: 240, q: 'V-401 is almost drained and its oil now sits in V-601. When do you shut the export pipeline valve?', o: ['After the drum is pumped out and the pump is off', ['Now, to be safe', 'Then the oil in V-601 has no way out.'], ['While the pump still runs', 'The pump would push against a closed valve and trip.'], ['Leave it open for a quick restart', 'If a riser breaks, the whole line drains into the sea.']], why: 'Drain, stop, shut, in that order. And call the pipeline operator before you shut his line.' },
+        { at: () => PL.S.u.utl.hur && PL.S.u.utl.hur.left.b === 0 && PL.S.t > 300, by: 240, q: 'The drill crew is gone and 18 people are left. Flights stop at 50 knots and the wind reads {WI-707}. What is the plan for the last flight?', o: ['Finish the storm plan and sign it, then fly at once, with time in hand', ['Leave now and skip the rest of the list', 'There is still time to do it. An open well or a full separator in a hurricane is an oil spill waiting to happen.'], ['Wait on board until the wind is at 50 knots', 'That is the moment the helicopter stops. You need the margin.'], ['Keep them on board to watch the platform', 'You can watch it from shore. There is nothing they can do in 110 knots.']], why: 'Finish the list, then go, and keep time in hand for a flight that is late.' },
+      ],
+      hint: 'Work from the storm plan. At once: deck team 1 loads the supply boat, deck team 2 takes the scaffold down with the containers as its next job, the diesel hose goes on the boat, and the helicopter comes for the 52. Then the cranes into their rests before 35 knots, and the doors last. The well runs next to that. On the Drilling drawing pick up off bottom and keep pumping for five minutes, then FIC-201 to 0 %, wait for the flow check and hang off the string. Next the blind rams under BOP controls and the riser on the plan, then the drill crew can fly. Test the emergency generator before the wells are shut. HV-400 goes down to 0 in steps of 15 %, then stop K-501, LIC-402 to MAN at 35 % until LI-402 is below 20 %, then to 0. The same with LIC-601, stop the export pump below 20 %, report, shut the pipeline valve, sign the list and send the last crew.',
+      run: [
+        [30, 'act PLAN boat team 1; act PLAN loose team 2', 'Both deck teams start: one loads the boat, the other brings the scaffold and loose gear for it.'],
+        [45, 'act PLAN fuel hose', 'Diesel for the emergency generator, while the boat is alongside.'],
+        [60, 'act HELI non-essential', 'Fly the 52 people out who are not needed, while it is still easy.'],
+        [80, 'act PLAN cargo team 2', 'Give the team its next job, so that nobody stands still.'],
+        [100, 'act PLAN report the evacuation', 'The regulator hears it when the evacuation starts, not afterwards.'],
+        [150, 'act DF pick', 'The well is the longest job. Off bottom, pumps stay on: circulate the cuttings out.'],
+        [320, 'act PLAN remote link', 'Tanks are full: prove the emergency generator and the shore link before the gas from the wells is gone.'],
+        [360, 'hv HV-400 45', 'Start closing the wells, in steps.'],
+        [470, 'op FIC-201 0', 'Hole is clean: pumps off.'],
+        [540, 'act DF hang off', 'Flow check is good: hang the string off and set the storm packer.'],
+        [600, 'act PLAN crane team 1', 'Next job for the free team: the cranes, as soon as the last container is lashed.'],
+        [700, 'hv HV-400 30', 'Second step on the wells.'],
+        [800, 'act BOP close the blind', 'Packer tested: blind rams closed. Two barriers.'],
+        [830, 'act PLAN riser', 'Seawater into the riser and unlatch it, so that the platform cannot pull on the well.'],
+        [890, 'act PLAN doors team 2', 'Cranes are down: shutters, doors and ballast valves come last.'],
+        [960, 'hv HV-400 15', 'Almost shut.'],
+        [990, 'act HELI drill crew', 'The well is safe, so the drill crew can go.'],
+        [1020, 'hv HV-400 0; stop K-501', 'Wells shut in, compressor off. The pressure stays in V-401.'],
+        [1080, 'op LIC-402 35', 'By hand: let that pressure push the oil out of the separator.'],
+        [1130, 'act PLAN papers', 'The bypass list is complete now, so the papers can be packed.'],
+        [1250, 'act PLAN report the shut-in', 'Safety valves tested: the regulator and the pipeline operator get their report.'],
+        [1290, 'op LIC-402 0', 'Below 20 %: close the valve, so no gas follows the oil.'],
+        [1310, 'op LIC-601 35', 'Now the surge drum, also by hand.'],
+        [1480, 'stop P-601A', 'Below 20 %: pump off, before the low-level switch has to do it.'],
+        [1500, 'act PLAN pipeline valve', 'Both vessels are drained: shut the line to shore.'],
+        [1560, 'act PLAN sign-off', 'Walk the list. Everything is done, nothing is signed as a risk.'],
+        [1665, 'act HELI last crew', 'List signed, with a quarter of an hour in hand: the last crew leaves.'],
+      ],
+    },
     {
       id: 'of-scrub', unit: 'gas', level: 2, limit: 2700, title: 'Twenty minutes to a compressor trip', brief: 'A small drum in front of the big compressor is about to stop draining. Nothing happens for a while. That is the problem: this one only punishes those who do not look ahead.',
       opts: { settle: 400 }, events: [[60, () => fault('gas', 'gas-scrub')], [1500, () => { const v = PL.S.vlv['LV-508']; v.stuck = false; radio('Instrument technician', 'LV-508 is free again. The stem was packed with sand.'); }, 'Drain valve LV-508 is free again']],
