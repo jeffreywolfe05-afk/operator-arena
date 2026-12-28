@@ -9,7 +9,7 @@
      hold   seconds the plant has to stay steady after the last goal (default 180)
      full   true = always play to the time limit
      man    [controller ids that may be left in MAN]
-     off    [controller ids whose loop may end the shift shut down, because shutting down is the job]
+     off    [controller and machine ids that may end the shift shut down, because shutting down is the job]
      grace  seconds after an event in which trips and critical alarms are part of the event itself (a shift that starts with a trip)
      hard   on a goal: an order of work or a ramp that has to be right the first time. Breaking it earns nothing back and caps the score at 74
      par    { crit, p1 } = critical alarms, and share of the shift with a top alarm, that even a perfect run gets
@@ -163,7 +163,7 @@ window.Board = (() => {
     if (tr > (par.trips || 0) || d.obj.some((o, i) => i && o.k === 'keep' && r.st[i] === 'bad' && isTrip(o))) cap(60, 'A trip that could have been avoided');
     // a machine stopped or a feed closed by hand and never brought back is a shutdown too, unless the model run ends that way
     const cmds = (d.run || []).flatMap(x => x[1].split(';').map(c => c.trim().split(/\s+/))), did = (re, id) => ops.some(m => m.text.startsWith(id + ' ') && re.test(m.text));
-    const left = r.run0.filter(id => { const p = s.pmp[id]; return !p.run && did(/stop command/, id) && !(p.partner && s.pmp[p.partner] && s.pmp[p.partner].run && !r.run0.includes(p.partner)) && !cmds.some(c => c[0] === 'stop' && c[1] === id); });
+    const left = r.run0.filter(id => { const p = s.pmp[id]; return !p.run && !(d.off || []).includes(id) && did(/stop command/, id) && !(p.partner && s.pmp[p.partner] && s.pmp[p.partner].run && !r.run0.includes(p.partner)) && !cmds.some(c => c[0] === 'stop' && c[1] === id); });
     const shut = Object.keys(r.pv0).filter(id => { if ((d.off || []).includes(id)) return false; const c = s.ctl[id], v0 = r.pv0[id], hi = s.tags[c.pv].hi; if (!/^[FSJ]/.test(id) || v0 < 0.1 * hi || !did(/setpoint|output/, id)) return false; const m = cmds.filter(x => x[1] === id && (x[0] === 'sp' || x[0] === 'op')).pop(); if (m && m[0] === 'op') return false; return s.tags[c.pv].v < 0.45 * (m ? Math.min(+m[2], v0) : v0); });
     if (r.over && left.length + shut.length) cap(60, `${[...left, ...shut].join(', ')} shut down and not brought back`);
     if (p1 - (par.p1 || 0) > 0.5 && !d.grace) cap(75, 'A top-priority alarm stood for most of the shift');

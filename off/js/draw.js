@@ -16,7 +16,7 @@
       ${hot('BOP', `<path class="wst2" d="M${X(66)} ${Y(330)}V${Y(470)}H${X(79)}V${Y(330)}ZM${X(134)} ${Y(330)}V${Y(470)}H${X(121)}V${Y(330)}Z"/><path class="wris" d="M${X(78)} ${Y(20)}V${Y(160)}H${X(122)}V${Y(20)}Z"/><path class="wmud" d="${ann}"/>
       <g clip-path="url(#${g}a)"><rect class="wgz" data-n="gz" x="${X(76)}" y="${Y(BIT)}" width="48" height="0"/><g class="wgb" data-n="gas">${BUB.map(b => `<circle r="${b[3]}" cx="${X(b[0] ? 109 + b[1] * 11 : 80 + b[1] * 11)}" cy="0"/>`).join('')}</g></g>
       <path class="wcas" d="M${X(78)} ${Y(330)}V${Y(470)}M${X(122)} ${Y(330)}V${Y(470)}"/><path class="wsho" d="M${X(78)} ${Y(458)}V${Y(471)}H${X(67)}ZM${X(122)} ${Y(458)}V${Y(471)}H${X(133)}Z"/>
-      <path class="wpip" d="M${X(94)} ${Y(0)}V${Y(544)}H${X(106)}V${Y(0)}Z"/><rect class="wkil" data-n="kil" x="${X(96.5)}" y="${Y(2)}" width="7" height="0"/><path class="wbit" d="M${X(90)} ${Y(540)}H${X(110)}L${X(113)} ${Y(552)}L${X(106)} ${Y(560)}H${X(94)}L${X(87)} ${Y(552)}Z"/>
+      <path class="wpak" data-n="pak" style="display:none" d="M${X(81)} ${Y(362)}H${X(119)}l-4 6 4 6H${X(81)}l4 -6Z"/><path class="wpip" d="M${X(94)} ${Y(0)}V${Y(544)}H${X(106)}V${Y(0)}Z"/><rect class="wkil" data-n="kil" x="${X(96.5)}" y="${Y(2)}" width="7" height="0"/><path class="wbit" d="M${X(90)} ${Y(540)}H${X(110)}L${X(113)} ${Y(552)}L${X(106)} ${Y(560)}H${X(94)}L${X(87)} ${Y(552)}Z"/>
       <path class="fl p" data-flow="FI-201" d="M${X(100)} ${Y(2)}V${Y(540)}"/><path class="fl o" data-flow="FI-207" d="M${X(88)} ${Y(548)}V${Y(24)}"/><path class="fl o" data-flow="FI-207" d="M${X(112)} ${Y(548)}V${Y(24)}"/>
       <rect class="wdk" x="${X(26)}" y="${Y(10)}" width="148" height="9" rx="2"/><path class="wleg" d="M${X(38)} ${Y(19)}V${Y(72)}M${X(162)} ${Y(19)}V${Y(72)}"/>`)}
       <g class="winf" data-n="inf"><path d="M${X(42)} ${Y(546)}H${X(72)}m-8 -6l8 6 -8 6M${X(158)} ${Y(546)}H${X(128)}m8 -6l-8 6 8 6"/></g><g class="winf out" data-n="los"><path d="M${X(74)} ${Y(486)}H${X(44)}m8 -6l-8 6 8 6M${X(126)} ${Y(486)}H${X(156)}m-8 -6l8 6 -8 6"/></g>`; });
@@ -59,6 +59,7 @@
     sc.querySelectorAll('[data-n="gas"]').forEach(n => { const y0 = +n.closest('[data-id="BOP"]').querySelector('.wdk').getAttribute('y') - 10, w = n.closest('[data-id="BOP"]'), v = u.vg || 0, hh = cl(12 + v * 9, 12, 260), end = u.shut ? 250 : TOP, bot = BIT - u.gp * (BIT - end - 12), top = Math.max(end, bot - hh), m = v < 0.02 ? 0 : Math.round(cl(6 + v * 7, 6, BUB.length)), t = S.t || 0;
       [...n.children].forEach((c, k) => { const on = k < m; if (c._o !== on) { c._o = on; c.style.display = on ? '' : 'none'; } if (on) set(c, 'cy', f1(y0 + bot - ((BUB[k][2] + t * 0.04) % 1) * (bot - top))); }); const z = w.querySelector('[data-n="gz"]'); set(z, 'y', f1(y0 + top)); set(z, 'height', m ? f1(bot - top) : 0);
       set(w.querySelector('[data-n="kil"]'), 'height', f1(540 * cl(g('XI-314') / 100, 0, 1))); });
+    sc.querySelectorAll('.wpip').forEach(n => { const h = S.u.utl.hur, p = !!(h && h.pk); if (n._p === p) return; n._p = p; n._d ??= n.getAttribute('d'); const m = /M([\d.]+) ([\d.]+)V/.exec(n._d), y = +m[2]; n.setAttribute('d', p ? `M${m[1]} ${y + 374}V${y + 544}h12V${y + 374}Z` : n._d); n.parentNode.querySelector('.wpak').style.display = p ? '' : 'none'; }); // hung off below the storm packer
     sc.querySelectorAll('[data-n="inf"]').forEach(n => n.classList.toggle('on', u.qinf > 2)); sc.querySelectorAll('[data-n="los"]').forEach(n => n.classList.toggle('on', u.qloss > 10));
     sc.querySelectorAll('[data-flm]').forEach(n => { const f = g('FI-310'); n.classList.toggle('on', f > 0.02); n.style.setProperty('--s', cl(0.6 + f / 5, 0.6, 1.5).toFixed(2)); });
     sc.querySelectorAll('.pdm').forEach(n => { const [x, y, w, h] = n.dataset.pd.split(',').map(Number), T = u.tvd, X = m => f1(x + 14 + (cl(m, W0, W1) - W0) / (W1 - W0) * (w - 28)), Y = d => f1(y + 28 + cl((d - D0) / (T * 1.02 - D0), 0, 1) * (h - 54)), fa = Math.max(0, u.ecd - u.mwWell) * GR * SHOE, sh = u.pc + GR * u.mwWell * SHOE + fa, at = d => (d < SHOE ? u.pc + (sh - u.pc) * d / SHOE : sh + (u.bhp - sh) * (d - SHOE) / Math.max(1, T - SHOE)) / GR / d, ms = at(SHOE), mb = u.bhp / GR / T;
@@ -185,6 +186,7 @@
     ['L', '80,540 80,356 170,356', 'w', 'P-703A'], ['L', '170,540 170,356', 'w', 'P-703B'], ['L', '260,540 260,356', 'w', 'P-703C'], ['pump', 80, 540, 'P-703A'], ['pump', 170, 540, 'P-703B'], ['pump', 260, 540, 'P-703C'], ['t', 24, 338, 'Seawater, taken 40 m below the surface', 13],
     ['L', '170,356 520,356', 'w', 'FI-703'], ['ar', 524, 356, 'r'], ['v', 352, 372, 'FI-703'], ['ld', 415, 372, 415, 358], ['t', 404, 346, 'Cooling, fire water', 13],
     ['v', 352, 454, 'XI-706', 'n'], ['v', 352, 502, 'WI-707', 'n'], ['t', 352, 562, 'Wave height and wind', 13], ['staff', 528, 456, 120],
+    ['eqb', 832, 508, 'HELI', 'Helideck and crew', 148], ['v', 832, 548, 'XI-710', 'n'],
   ];
 
   // ---- the export compressor on its gas turbine, the surge map, and where the gas goes
