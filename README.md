@@ -10,3 +10,5 @@ A browser-based 3D process operator training simulator. Pick a map from the home
 - **Instrument Shop** (`inst/`): hands-on instrumentation training. Lessons, 16 scored jobs and random call-outs on the real tags of all seven maps. `engine/instlink.js` opens it from any transmitter faceplate.
 
 The plants need no server: open `index.html`, or serve the folder with any static host. Selling passes needs the Cloudflare Worker in `server/`; read `server/README.md`.
+
+After a change to a plant, run `node test/check.js` (all plants, about 2 minutes) or `node test/check.js portline`. It plays every assignment's model solution, leaves each plant alone for an hour and checks that the level controllers settle.

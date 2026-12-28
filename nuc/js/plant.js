@@ -212,9 +212,9 @@
       P('P-403B', { desc: 'Cooling water pump B', rated: 520, run: nP > 1, permit: cwp('P-403B') });
       P('P-403C', { desc: 'Cooling water pump C', rated: 520, run: nP > 2, permit: cwp('P-403C') });
       P('P-408', { desc: 'Vacuum pump (start-up and standby)', rated: 90, run: false, permit: () => pwrFor(S, 'norm') });
-      C('LIC-402', { desc: 'Hotwell level', pv: 'LI-402', out: 'LV-402', sp: 50, kp: 1.5, ti: 80, op: 10 });
+      C('LIC-402', { desc: 'Hotwell level', pv: 'LI-402', out: 'LV-402', sp: 50, kp: 5, ti: 400, op: 10 });
       C('FIC-408', { desc: 'Air ejector steam', pv: 'FI-408', out: 'FV-408', sp: 40, hi: 400, kp: 0.3, ti: 30, op: v ? 60 : 0, mode: 'MAN' });
-      C('LIC-411', { desc: 'Tower basin level', pv: 'LI-411', out: 'LV-411', sp: 70, kp: 1.5, ti: 200, op: 45 * x });
+      C('LIC-411', { desc: 'Tower basin level', pv: 'LI-411', out: 'LV-411', sp: 70, kp: 10, ti: 2000, op: 45 * x });
       F('cnd-leak', { at: 'COND', label: 'Find the air leak with helium', dur: 420, act: S => { const u = S.u.cnd, was = u.airLeak; u.airLeak = 0; return was ? 'Helium test found the leak at the seal of a low-pressure turbine. It is sealed. The vacuum recovers in about ten minutes.' : 'Helium test: no leak found.'; } });
       F('cnd-tube', { at: 'COND', label: 'Isolate the leaking condenser half', dur: 480, act: S => { const u = S.u.cnd, was = u.tube; u.tube = 0; u.half = false; return was ? 'Leaking tube found and plugged. Both condenser halves are back in service and the conductivity is falling.' : 'No tube leak found. Both condenser halves are back in service.'; } });
       F('cnd-clean', { at: 'COND', label: 'Run the sponge balls through the tubes', dur: 600, act: S => { S.u.cnd.clean = 0.97; return 'Sponge balls went through all tubes. Cleanliness is back at 97 %.'; } });
@@ -414,7 +414,7 @@
       P('P-710B', { desc: 'Closed cooling water pump B', rated: 60, run: false, auto: true, permit: () => pwrFor(S, 'B') });
       P('P-711', { desc: 'Fuel pool cooling pump', rated: 30, run: true, permit: () => pwrFor(S, 'either') || (g('LI-712') < 5 ? 'The fuel pool level is below the suction line. Top up the pool first.' : null) });
       C('TIC-710', { desc: 'Closed cooling water temperature', pv: 'TI-710', out: 'TV-710', sp: 30, hi: 80, kp: 2, ti: 60, dir: -1, op: 50 });
-      C('TIC-711', { desc: 'Fuel pool temperature', pv: 'TI-711', out: 'TV-711', sp: 34, kp: 2, ti: 200, dir: -1, op: 50 });
+      C('TIC-711', { desc: 'Fuel pool temperature', pv: 'TI-711', out: 'TV-711', sp: 34, kp: 8, ti: 1200, dir: -1, op: 50 });
       F('pwr-dga', { at: 'DG-A', label: 'Repair diesel generator A', dur: 600, act: S => mend(S, 'A') });
       F('pwr-dgb', { at: 'DG-B', label: 'Repair diesel generator B', dur: 720, act: S => mend(S, 'B') });
       F('pwr-shed', { at: 'BAT', label: 'Switch off the loads the batteries do not need', dur: 300, act: S => { S.u.pwr.shed = true; return 'Loads that the batteries do not need are off. The batteries now last twice as long.'; } });
