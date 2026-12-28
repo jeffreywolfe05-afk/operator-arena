@@ -42,3 +42,5 @@
 .sch .mch.trip~.tpl~.tpl2,.sch .tpx .mch.trip~.tpl2,.sch .tpx .mch.trip~.tcy{opacity:.25}
 @media(prefers-reduced-motion:reduce){.sch .pad,.sch .shv.on,.sch .shv.on .cut,.sch .tpx.on .tpl2{animation:none}}
 .sch .wpak{fill:#f2c200;stroke:#3a2a10;stroke-width:1}
+/* the two buttons a whole shift hangs on are high enough for a thumb */
+.sch .eqb[data-id="HELI"] .frame,.sch .eqb[data-id="BOP"] .frame{height:44px}.sch .eqb[data-id="HELI"] text,.sch .eqb[data-id="BOP"] text{transform:translateY(8px);font-size:14px}
