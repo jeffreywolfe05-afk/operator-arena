@@ -81,7 +81,7 @@
     const frame = f => { const i = Math.max(1, Math.round(f * (N - 1))), t = f >= 1 ? c.trip : c.t0 + i * c.st; L.forEach((l, k) => { P[k].setAttribute('d', path(l.v, Y[k], i + 1)); O[k].textContent = `${num(l.v[i], l.d)} ${l.u}`; }); $('now').setAttribute('x1', X(i, N)); $('now').setAttribute('x2', X(i, N)); $('ck').textContent = f >= 1 ? 'Trip' : before(c.trip - t); E.forEach((e, k) => e.classList.toggle('on', c.chain[k][0] <= t)); };
     const play = () => { cancelAnimationFrame(raf); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return frame(1); let s = 0; const go = q => { if (!P[0].isConnected) return; s ||= q; const f = Math.min(1, (q - s) / 11000); frame(f); if (f < 1) raf = requestAnimationFrame(go); }; frame(0); raf = requestAnimationFrame(go); };
     $('again').onclick = play; play();
-    $('share').onclick = async () => { const s = `Incident Room: “${c.title}”. I found the cause with ${n} of ${tot} pieces of evidence and scored ${p}. Can you? https://operatorarena.com/incident/#${c.id}`; try { await navigator.clipboard.writeText(s); toast('Copied. Paste it anywhere.'); } catch { toast('Copying is blocked in this browser.'); } };
+    $('share').onclick = async () => { const s = `Incident Room: “${c.title}”. I found the cause with ${n} of ${tot} pieces of evidence and scored ${p}. Can you? https://operatorarena.com/${here ? `incident/#${c.id}` : ""}`; try { await navigator.clipboard.writeText(s); toast('Copied. Paste it anywhere.'); } catch { toast('Copying is blocked in this browser.'); } };
     scrollTo(0, 0); app.querySelector('h1').focus({ preventScroll: true });
   }
 
