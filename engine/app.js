@@ -37,6 +37,7 @@
   const dec = s => { try { return decodeURIComponent(s); } catch { return s; } }; // a link cut in the middle of a character still opens its page
   function route() {
     const [h, sub] = location.hash.slice(1).split('/'); const v = VIEWS.includes(h) ? h : 'home';
+    if (h === 'watch') { if (window.Watch) Watch.open(sub); else { const s = document.createElement('script'); s.src = '../engine/watch.js'; s.onload = () => Watch.open(sub); s.onerror = () => { location.hash = 'home'; }; document.head.append(s); } return; } if (window.Watch) Watch.leave(); // #watch/<case>: an accident as a short film in 3D
     if (route.last && route.last !== v) $('toast').classList.remove('on');
     if (route.last && route.last !== v && !(v === 'control' && UI.mk === 'brief')) { $('modal').classList.remove('on'); document.body.classList.remove('fpopen'); } route.last = v;
     if (v !== 'library' && !$('mv').hidden) { stopTour(); $('mv').hidden = true; document.body.style.overflow = ''; Models.close(); }
