@@ -85,7 +85,7 @@
       pa.load = n; pb.load = 0.8;
       if (pb.auto && !pb.run && !pb.trip && g('PI-307') < 1.3 && !pwrFor(S, 'any')) { pb.run = true; PL.log('sys', 'Bearing oil pressure low: standby oil pump P-307B started by itself.'); }
       // ---- vibration: critical speed near 1,100 rpm, worse on a cold rotor and when the roll-up lingers there
-      const near = Math.exp(-Math.pow((u.n - 1100) / 75, 2)), amp = (u.trip ? 5.5 : 15) * (1.25 - 0.25 * u.soak);
+      const near = Math.exp(-Math.pow((u.n - 1100) / 75, 2)), amp = u.trip ? 5.5 : 15 * Math.max(0.9, 2.63 - 3.3 * u.soak); // a cold rotor is slightly bent
       u.ling = !u.trip && u.n > 900 && u.n < 1500 ? (u.ling || 0) + dt : 0; // a rotor held between its swing speeds keeps building up
       u.res = lag(u.res, amp * (near + 0.3 * clamp((u.ling - 150) / 120, 0, 3)), near > 0.1 ? 45 : 12, dt);
       const vt = u.vib && u.n > 500 ? (u.vibFound && u.brk && u.mw < 760 ? 0 : 3 + 9 * clamp(u.brk ? u.mw / MW0 : 0.3, 0, 1)) : 0;
@@ -152,9 +152,9 @@
           if (g('XI-306') > 10) return `Not possible yet: vibration is ${g('XI-306').toFixed(1)} mm/s. Wait until it is below 10 mm/s.`;
           u.trip = false; u.vibT = 0; S.vlv['XV-302'].cmd = 100; PL.clearAlm('TG.TRIP'); PL.log('op', 'Turbine trip reset, stop valves open.');
           return u.n > 1700 ? 'Turbine latched. SIC-302 holds the speed: set it to 1,800 rpm and close the generator breaker.' : `Turbine latched at ${u.n.toFixed(0)} rpm. Raise the setpoint of SIC-302: first 800 rpm to warm the rotor, then 1,800 rpm. Do not stop near 1,100 rpm, where the shaft shakes.`; } },
-        { label: 'Roll-up rate: slow, 90 rpm a minute (cold rotor)', fn: S => { S.u.tg.rate = 90; return 'Roll-up rate set to 90 rpm a minute.'; } },
+        { label: 'Roll-up rate: slow, 90 rpm a minute (only below the swing speeds)', fn: S => { S.u.tg.rate = 90; return 'Roll-up rate set to 90 rpm a minute.'; } },
         { label: 'Roll-up rate: normal, 180 rpm a minute', fn: S => { S.u.tg.rate = 180; return 'Roll-up rate set to 180 rpm a minute.'; } },
-        { label: 'Roll-up rate: fast, 360 rpm a minute (hot rotor)', fn: S => { S.u.tg.rate = 360; return 'Roll-up rate set to 360 rpm a minute.'; } },
+        { label: 'Roll-up rate: fast, 360 rpm a minute (warm rotor)', fn: S => { S.u.tg.rate = 360; return 'Roll-up rate set to 360 rpm a minute.'; } },
       ],
       GEN: [
         { label: 'Close the generator breaker (synchronize)', fn: S => {
@@ -205,7 +205,7 @@
       T('FI-408', { desc: 'Off-gas flow (air drawn out of the condenser)', eu: 'm³/h', hi: 400, dec: 0, v: v ? 40 : 0, alm: { h: 120 } });
       T('RI-409', { desc: 'Off-gas radiation after the filters (100 = limit)', eu: '%', hi: 200, dec: 1, v: 2 * i.x, alm: { h: 30, hh: 100 } });
       T('LI-411', { desc: 'Cooling tower basin level', eu: '%', dec: 1, v: 70, alm: { l: 40, ll: 20 } });
-      V('LV-402', { desc: 'Condensate make-up valve', pos: 10, stroke: 15 });
+      V('LV-402', { desc: 'Condensate make-up valve', pos: 100 / 3, stroke: 15 });
       V('FV-408', { desc: 'Steam to the air ejectors', pos: v ? 60 : 0, stroke: 10 });
       V('LV-411', { desc: 'Tower make-up valve from the river', pos: 45 * x, stroke: 30 });
       const cwp = id => () => pwrFor(S, 'norm') || (g('LI-411') < 15 ? 'The tower basin is too low: below 15 % the pump would draw air.' : null);
@@ -213,9 +213,9 @@
       P('P-403B', { desc: 'Cooling water pump B', rated: 520, run: nP > 1, permit: cwp('P-403B') });
       P('P-403C', { desc: 'Cooling water pump C', rated: 520, run: nP > 2, permit: cwp('P-403C') });
       P('P-408', { desc: 'Vacuum pump (start-up and standby)', rated: 90, run: false, permit: () => pwrFor(S, 'norm') });
-      C('LIC-402', { desc: 'Hotwell level', pv: 'LI-402', out: 'LV-402', sp: 50, kp: 5, ti: 400, op: 10 });
+      C('LIC-402', { desc: 'Hotwell level', pv: 'LI-402', out: 'LV-402', sp: 50, kp: 12, ti: 900, op: 100 / 3 });
       C('FIC-408', { desc: 'Air ejector steam', pv: 'FI-408', out: 'FV-408', sp: 40, hi: 400, kp: 0.3, ti: 30, op: v ? 60 : 0, mode: 'MAN' });
-      C('LIC-411', { desc: 'Tower basin level', pv: 'LI-411', out: 'LV-411', sp: 70, kp: 10, ti: 2000, op: 45 * x });
+      C('LIC-411', { desc: 'Tower basin level', pv: 'LI-411', out: 'LV-411', sp: 70, kp: 20, ti: 4000, op: 45 * x });
       F('cnd-leak', { at: 'COND', label: 'Find the air leak with helium', dur: 420, act: S => { const u = S.u.cnd, was = u.airLeak; u.airLeak = 0; return was ? 'Helium test found the leak at the seal of a low-pressure turbine. It is sealed. The vacuum recovers in about ten minutes.' : 'Helium test: no leak found.'; } });
       F('cnd-tube', { at: 'COND', label: 'Isolate the leaking condenser half', dur: 480, act: S => { const u = S.u.cnd, was = u.tube; u.tube = 0; u.half = false; return was ? 'Leaking tube found and plugged. Both condenser halves are back in service and the conductivity is falling.' : 'No tube leak found. Both condenser halves are back in service.'; } });
       F('cnd-clean', { at: 'COND', label: 'Run the sponge balls through the tubes', dur: 600, act: S => { S.u.cnd.clean = 0.97; return 'Sponge balls went through all tubes. Cleanliness is back at 97 %.'; } });
@@ -255,9 +255,9 @@
       st('AI-407', lag(g('AI-407'), 0.07 + (u.tube && F > 3000 ? 1.35 * (half < 1 ? 0.25 : 1) : 0), 900, dt));
       // ---- off-gas radiation: fission gas from the fuel, held up for some minutes in the filters
       const fl = Math.max(0, +v.fuelLeak || 0), n0 = clamp(g('NI-101') / 100, 0, 1.2); u.rad = lag(u.rad ?? 2, 2 * n0 + 42 * Math.min(3, fl) * n0 * n0, 420, dt); st('RI-409', u.rad * (steamOk || vp ? 1 : 0.2));
-      // ---- hotwell: steam in, condensate out, make-up from the storage tank, 30 t/h of drains back to it
+      // ---- hotwell: steam in, condensate out, make-up from the storage tank, 100 t/h of drains back to it
       const tank = S.tags['LI-605'] ? g('LI-605') : 88, mk = tank > 2 && g('PI-401') < 1100 ? 300 * pos(S, 'LV-402') : 0, out = f.cond || 0, L = g('LI-402');
-      const dr = L > 2 && (norm || L > 75) ? 30 * clamp(L / 20, 0, 1) + clamp((L - 75) / 10, 0, 1) * 600 : 0, net = wt + wb + mk + (u.tube ? 2 : 0) - out - dr;
+      const dr = L > 2 && (norm || L > 75) ? 100 * clamp(L / 20, 0, 1) + clamp((L - 75) / 10, 0, 1) * 600 : 0, net = wt + wb + mk + (u.tube ? 2 : 0) - out - dr;
       st('LI-402', clamp(L + net / 3600 / 4 * dt, 0, 100)); u.mk = mk; u.dr = dr;
       if (S.tags['LI-605']) st('LI-605', clamp(g('LI-605') - (mk - dr) / 3600 / 25 * dt, 0, 100));
       // ---- tower basin: evaporation, blowdown and make-up from the river
@@ -344,7 +344,7 @@
       u.two = nt === 2; if (nt === 2 || g('NI-101') < 66 && S.alarms['FW.RB'] && S.t - S.alarms['FW.RB'].t > 120) PL.clearAlm('FW.RB');
       // ---- flow controller: held while no steam-driven pump runs, failure drives it open unless it is in manual
       if (!nt) { PL.hold('FIC-505', 'no steam-driven feed pump is running', true); fic.op = 20; u.wasOff = true; }
-      else if (fic.lock) { PL.hold('FIC-505', null); fic.mode = 'CAS'; fic.op = 20; }
+      else if (fic.lock) { PL.hold('FIC-505', null); fic.mode = v.hand ? 'AUTO' : 'CAS'; if (v.hand) fic.sp = v.hand; fic.op = 20; } // level control out for repair: back to its fixed flow
       if (u.over && fic.mode !== 'MAN') { fic.op = Math.min(100, fic.op + 0.8 * dt); fic.kp = 0; fic.ti = 1e9; u.failK = 1; } else if (u.failK) { fic.kp = fic.kp0; fic.ti = fic.ti0; fic.e1 = null; u.failK = 0; }
       PL.hold('LIC-512', M.run ? null : 'the start-up pump P-506 is not running', false, false, !M.trip);
       // ---- steam-driven pumps: speed follows SV-505, flow from the pump curve against reactor pressure
@@ -452,8 +452,17 @@
       if ((u.busA && u.tA > 15 || u.busB && u.tB > 15) && u.was711 && !P['P-711'].trip) { P['P-711'].run = true; u.was711 = false; }
       // load steps: service water after 5 s, closed cooling water after 10 s, on whichever bus has power
       for (const [id, d] of [['P-709', 5], ['P-710', 10]]) { const a = P[id + 'A'], b = P[id + 'B']; if (!a.run && !b.run) { if (u.busA && u.tA > d && u.tA < d + 20 && !a.trip) { a.run = true; } else if (u.busB && u.tB > d && u.tB < d + 60 && !b.trip && b.auto && (!u.busA || a.trip)) b.run = true; } }
+      // motors that start on a diesel within four seconds of each other: too much current, the voltage sags and they drop out again
+      for (const [s, L] of [['A', [['P-608A', 1.5], ['P-709A', 0.7], ['P-710A', 0.45], ['P-614', 0.3]]], ['B', [['P-608B', 1.5], ['P-709B', 0.7], ['P-710B', 0.45]]]]) {
+        const w = u['st' + s] ||= {}, was = w.on || {}; w.on = {}; w.new = (w.new || []).filter(x => S.t - x.t < 4);
+        for (const [i, mw] of L) { const m = P[i]; if (!m) continue; if (m.run && !was[i]) w.new.push({ i, mw, t: S.t }); w.on[i] = m.run; }
+        if (!u.norm && u['up' + s] && w.new.reduce((a, x) => a + x.mw, 0) > 2.21) {
+          w.new.forEach(x => { P[x.i].run = false; w.on[x.i] = false; }); PL.log('sys', `Too many motors started at once on diesel ${s}: the voltage sagged and ${w.new.map(x => x.i).join(', ')} dropped out. Start them one at a time.`); w.new = []; w.sag = S.t; u.sags = (u.sags || 0) + 1;
+        }
+      }
+      const sag = s => S.t - (u['st' + s].sag ?? -99) < 3 ? 35 : 0;
       const pa = !u.busA ? 0 : u.norm ? 100 : 100 - 7 * Math.exp(-(u.tA % 5) / 0.8) * (u.tA < 26 ? 1 : 0), pb = !u.busB ? 0 : u.norm ? 100 : 100 - 7 * Math.exp(-(u.tB % 5) / 0.8) * (u.tB < 26 ? 1 : 0);
-      st('XI-703', lag(g('XI-703'), pa, 0.6, dt)); st('XI-704', lag(g('XI-704'), pb, 0.6, dt));
+      st('XI-703', lag(g('XI-703'), Math.max(0, pa - sag('A')), 0.6, dt)); st('XI-704', lag(g('XI-704'), Math.max(0, pb - sag('B')), 0.6, dt));
       const on = i => (P[i] && P[i].run ? 1 : 0), lA = 0.9 + 0.7 * on('P-709A') + 0.45 * on('P-710A') + 0.12 * on('P-711') + 1.5 * on('P-608A') + 0.3 * on('P-614') + (u.tA > 20 ? 0.6 : 0), lB = 0.9 + 0.7 * on('P-709B') + 0.45 * on('P-710B') + 1.5 * on('P-608B') + (u.tB > 20 ? 0.6 : 0);
       const ja = u.upA && !u.norm ? lA : 0, jb = u.upB && !u.norm ? lB : 0; st('JI-705', lag(g('JI-705'), ja, 1, dt)); st('JI-706', lag(g('JI-706'), jb, 1, dt)); P['G-705A'].load = ja / 5; P['G-705B'].load = jb / 5;
       st('LI-707', Math.max(0, g('LI-707') - (on('G-705A') * (0.08 + ja / 16) + on('G-705B') * (0.08 + jb / 16)) * dt / 3600));
