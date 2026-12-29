@@ -39,7 +39,7 @@
       P('P-103A', { desc: 'Condensate pump A', rated: 55, run: true, partner: 'P-103B' });
       P('P-103B', { desc: 'Condensate pump B', rated: 55, partner: 'P-103A', auto: true });
       C('PIC-104', { desc: 'Plant inlet header pressure', pv: 'PI-104', out: 'PV-104', sp: 62, hi: 90, kp: 1.2, ti: 20, op: 55 });
-      C('LIC-102', { desc: 'Slug catcher level', pv: 'LI-102', out: 'LV-102', sp: 30, kp: 2, ti: 90, dir: -1, op: 17 });
+      C('LIC-102', { desc: 'Slug catcher level', pv: 'LI-102', out: 'LV-102', sp: 30, kp: 10, ti: 6000, dir: -1, op: 17 });
       C('PIC-105', { desc: 'Inlet header relief to flare', pv: 'PI-104', out: 'PV-105', sp: 70, hi: 90, kp: 3, ti: 10, dir: -1, op: 0 });
       F('inl-glass', { at: 'SC-102', label: 'Walk the slug catcher and read the level glass', dur: 90, act: S => `Slug catcher sight glass reads about ${g('LI-102').toFixed(0)} %. ${S.u.inl.slug > 0 ? 'You can hear liquid surging in the fingers: a slug is still arriving.' : 'Fingers quiet, no hammering.'}` });
       F('inl-hg', { at: 'V-107', label: 'Line up the spare mercury guard bed', dur: 300, act: S => { const was = S.u.inl.hg > 0.05; S.u.inl.hg = 0; S.u.inl.hgRate = 0; return was ? 'Spare guard bed lined up and the spent one isolated for a sulphur-impregnated carbon change-out. Mercury reading should fall back to background.' : 'Swapped guard beds. The old bed was not yet saturated.'; } });
@@ -169,7 +169,7 @@
       const tr = g('TI-211'); u.r = Math.min(1, u.r + dt * (tr >= 240 ? 1 : tr >= 200 ? 0.3 : 0) / 1500);
       if (u.seq && !u.hold && u.b >= 0.8 && u.r >= 1) AGR.switchBed(S, 'auto');
       if (u.seq && u.hold && u.b >= 0.8) PL.raise('D-209.SEQ', 'Dryer sequence on hold: switching valve did not move', 2, { unit: 'agr' });
-      st('XI-209', u.b * 100); st('XI-210', u.r * 100);
+      st('XI-209', Math.min(u.b * 100, 100)); st('XI-210', u.r * 100);
       st('AI-208', lag(g('AI-208'), 0.05 + Math.max(0, u.b - 0.9) * 10, 30, dt));
     },
     switchBed(S, who) {
@@ -185,7 +185,7 @@
     faults: [
       { id: 'agr-tv213', label: 'Lean amine runs too cold (bypass valve sticks shut)', apply: S => { S.vlv['TV-213'].stuck = true; S.vlv['TV-213'].pos = 0; } },
       { id: 'agr-foam', label: 'Amine foaming in the absorber', apply: S => { S.u.agr.foamOn = true; } },
-      { id: 'agr-p203', label: 'Lean amine pump A trips', apply: S => PL.tripPump('P-203A', 'motor protection relay') },
+      { id: 'agr-p203', label: 'Lean amine pump A trips', apply: S => { S.pmp['P-203A'].fault = true; PL.tripPump('P-203A', 'motor protection relay'); } },
       { id: 'agr-seq', label: 'Dryer switching valve sticks', apply: S => { S.u.agr.hold = true; S.u.agr.b = Math.max(S.u.agr.b, 0.76); } },
     ],
     g: [
@@ -241,7 +241,7 @@
       C('FIC-301', { desc: 'Train feed rate', pv: 'FI-301', out: 'FV-301', sp: 795, hi: 1100, kp: 0.4, ti: 10, op: 56.8, from: 'TIC-306', cas: () => S.ctl['TIC-306'].op * 11 });
       C('TIC-306', { desc: 'LNG temperature (sets the feed when FIC-301 is in CAS)', pv: 'TI-305', sp: -157, lo: -170, hi: -90, kp: 0.6, ti: 400, op: 72.3 });
       C('TIC-305', { drv: ['K-401'], desc: 'LNG temperature (MR JT valve)', pv: 'TI-305', out: 'FV-309', sp: -157, lo: -170, hi: -90, kp: 1.4, ti: 70, dir: -1, op: 69 });
-      C('LIC-303', { desc: 'Scrub column level', pv: 'LI-303', out: 'LV-303', sp: 50, kp: 5, ti: 300, dir: -1, op: 32 });
+      C('LIC-303', { desc: 'Scrub column level', pv: 'LI-303', out: 'LV-303', sp: 50, kp: 12, ti: 400, dir: -1, op: 32 });
       F('liq-cb', { at: 'E-305', label: 'Walk the cold box and look for cold spots', dur: 150, act: S => { const i = S.u.liq.ice; return i > 0.25 ? `Frost patches on the cold box shell around the middle bundle, and the dP gauge reads ${g('PDI-307').toFixed(2)} bar. Something is freezing inside: check CO₂, water and heavies upstream.` : i > 0.08 ? 'A faint frost line on one side of the shell. Worth watching.' : 'Cold box casing even, no cold spots, nitrogen purge flowing.'; } });
       F('liq-p303', { at: 'P-303', label: 'Check reflux pumps P-303A/B', dur: 75, act: S => S.pmp['P-303A'].fault ? 'P-303A has iced up at the seal and tripped. Isolated; B is your pump.' : 'Both reflux pumps fine, seal pots topped up.' });
       F('liq-sample', { at: 'D-306', label: 'Take an LNG rundown sample', dur: 200, act: S => `LNG sample: ${g('TI-305').toFixed(1)} °C, ${S.u.liq.heavy > 1.25 ? 'rich: high ethane and propane, density up' : S.u.liq.heavy < 0.85 ? 'lean: mostly methane, density down' : 'on spec'}. C5+ ${g('AI-304').toFixed(2)} ppm.` });
@@ -261,17 +261,19 @@
       st('TI-302', lag(g('TI-302'), clamp(22 - 55 * d, -40, 25), 120, dt));
       // scrub column
       const nr = nrun(S, 'P-303A', 'P-303B');
-      st('AI-304', lag(g('AI-304'), Fd > 30 ? 0.25 + (nr === 0 ? 2.6 : (u.heavy - 1) * 1.6 / nr) + (nr === 2 ? -0.1 : 0) + Math.max(0, g('TI-302') + 28) * 0.2 : g('AI-304'), 90, dt));
+      st('AI-304', lag(g('AI-304'), Fd > 30 ? Math.max(0.05, 0.25 + (nr === 0 ? 2.6 : (u.heavy - 1) * 1.6 / nr) + (nr === 2 ? -0.1 : 0)) + Math.max(0, g('TI-302') + 28) * 0.2 : g('AI-304'), 90, dt));
       st('LI-303', clamp(g('LI-303') + (Fd * 0.006 * u.heavy - 15 * pos(S, 'LV-303')) / 10 * 100 / 3600 * dt, 0, 100));
       S.pmp['P-303A'].load = S.pmp['P-303B'].load = Fd / 800;
       // cold box
       const R = g('FI-309') / Math.max(Fd, 50);
-      st('XI-310', Fd > 30 ? R : 0);
-      const Tss = Fd > 50 ? PL.COLD.lng(R, g('TI-302'), u.ice) : g('FI-309') > 300 ? -162 : -100;
+      // a feed step brings its heat at once, the bundle and the boiling refrigerant need minutes to follow: until then the box sees more load than FI-301 shows
+      u.Fcold = Fd > (u.Fcold ?? Fd) ? lag(u.Fcold ?? Fd, Fd, 180, dt) : Fd; const Rq = g('FI-309') / Math.max(Fd + 2.5 * (Fd - u.Fcold), 50);
+      st('XI-310', Fd > 30 ? Math.min(R, 4) : 0);
+      const Tss = Fd > 50 ? PL.COLD.lng(Rq, g('TI-302'), u.ice) : g('FI-309') > 300 ? -162 : -100;
       const T = lag(g('TI-305'), Tss, Fd > 50 ? 90 : 1200, dt);
       st('TI-305', T);
       u.rate = lag(u.rate, (T - u.T0) / dt * 60, 20, dt); u.T0 = T;
-      st('TI-308', Math.abs(u.rate));
+      st('TI-308', Math.min(Math.abs(u.rate), 15));
       if (!u.trip && Math.abs(u.rate) > 6) { u.stress += dt; if (u.stress > 60) PL.raise('E-305.STRESS', 'Cold box thermal stress: temperature changed too fast for too long', 1, { live: true, unit: 'liq', crit: true }); } else u.stress = Math.max(0, u.stress - dt * 0.5);
       st('FI-306', lag(g('FI-306'), Fd * 0.7 * clamp(1 - Math.max(0, T + 157) / 40, 0.4, 1.02), 10, dt));
       // freezing contaminants build ice in the exchanger
@@ -384,10 +386,10 @@
       st('SI-401', 100 * u.spd);
       u.mr = K.run ? 2600 * u.spd : 0;
       st('JI-403', lag(g('JI-403'), K.run ? Math.min(req, avail) : 0, 3, dt));
-      st('TI-402', lag(g('TI-402'), K.run ? 470 + 85 * Math.min(req / avail, 1.05) + 40 * u.gtf : 120, K.run ? 20 : 200, dt));
+      st('TI-402', lag(g('TI-402'), K.run ? 470 + 85 * Math.min(req / avail, 1.1) + 40 * u.gtf : 120, K.run ? 20 : 200, dt));
       if (K.run && g('TI-402') > 600) PL.tripPump('K-401', 'GT-401 exhaust temperature high-high');
       const sm = K.run ? (g('FI-404') - 1350) / 1500 * 100 : 0;
-      st('XI-405', sm); S.tags['XI-405'].mute = !K.run || u.spd < 0.85; // the margin means nothing on a stopped machine or during run-up
+      st('XI-405', clamp(sm, -20, 100)); S.tags['XI-405'].mute = !K.run || u.spd < 0.85; // the margin means nothing on a stopped machine or during run-up
       PL.needs('FIC-404', K.run, 'K-401 is stopped, the recycle valve is held open for the next start', 100, true); PL.needs('PIC-409', K2.run, 'K-402 is stopped, the bypass is held open for the next start', 100, true);
       u.kOn = K.run ? (u.kOn || 0) + dt : 0; // the first seconds of a start run on recycle, below the surge line
       if (K.run && u.kOn > 90 && sm < 0 && !(u.surge.length && S.t - u.surge[u.surge.length - 1] < 4)) {
@@ -405,7 +407,7 @@
       const need = K2.run ? clamp((12 - (28 + 45 * (fr - 1))) / 70, 0, 1) * 100 : 0, v408 = S.vlv['FV-408'];
       v408.force = !K2.run ? 100 : need > S.ctl['PIC-409'].op + 1 ? need : null; if (need > S.ctl['PIC-409'].op + 1) v408.stroke = 3;
       const sm2 = K2.run ? 28 + 45 * (fr - 1) + 70 * pos(S, 'FV-408') : 0;
-      st('XI-408', sm2); S.tags['XI-408'].mute = !K2.run;
+      st('XI-408', clamp(sm2, -20, 100)); S.tags['XI-408'].mute = !K2.run;
       if (K2.run && sm2 < 0 && !(u.surge2.length && S.t - u.surge2[u.surge2.length - 1] < 4)) {
         u.surge2.push(S.t); u.surge2 = u.surge2.filter(x => S.t - x < 120);
         PL.raise('K-402.SURGE', 'K-402 surge cycle detected', 1, { live: true, unit: 'mrc' });
@@ -478,7 +480,7 @@
       P('P-501B', { desc: 'In-tank loading pump B', rated: 180, run: !!o.loading, partner: 'P-501A' });
       P('K-503A', { desc: 'BOG compressor A', rated: 160, run: true, kind: 'comp', partner: 'K-503B' });
       P('K-503B', { desc: 'BOG compressor B', rated: 160, run: !!o.loading, kind: 'comp', partner: 'K-503A', auto: !o.loading });
-      C('PIC-503', { desc: 'Tank pressure (BOG compressor load)', pv: 'PI-503', out: 'FV-505', sp: 120, hi: 320, kp: 5, ti: 150, dir: -1, op: 55 });
+      C('PIC-503', { desc: 'Tank pressure (BOG compressor load)', pv: 'PI-503', out: 'FV-505', sp: 120, hi: 320, kp: 6, ti: 300, dir: -1, op: 55 });
       C('PIC-506', { desc: 'Tank pressure relief to flare', pv: 'PI-503', out: 'PV-506', sp: 230, hi: 320, kp: 3, ti: 10, dir: -1, op: 0 });
       F('tnk-ltd', { at: 'T-501', label: 'Run an LTD density profile on T-501', dur: 240, act: S => { const s = S.u.tnk.strat; return `LTD profile done: density difference top to bottom is ${s.toFixed(1)} kg/m³. ${s > 2.5 ? 'Clear layering: a heavy layer is sitting on the bottom. Change the filling mode to mix it.' : 'Tank is well mixed.'}`; } });
       F('tnk-k503', { at: 'K-503', label: 'Check BOG compressors K-503A/B', dur: 90, act: S => { const p = S.pmp['K-503A']; if (p.fault) { p.fault = false; return 'K-503A tripped on high discharge temperature: the cylinder cooling water valve was shut. Opened it; you can reset and restart it.'; } return 'Both BOG compressors look healthy, frost on the suction lines as normal.'; } });
@@ -583,7 +585,7 @@
       V('XV-604', { desc: 'Vapour return ESD valve', kind: 'xv', stroke: 20, pos: 100 });
       V('FV-603', { desc: 'Vapour return control valve', pos: o.loading ? 50 : 6 });
       C('FIC-601', { desc: 'LNG loading rate', pv: 'FI-601', out: 'FV-601', sp: o.loading ? 10000 : 2000, hi: 14000, kp: 0.3, ti: 10, op: o.loading ? 72 : 0, mode: o.loading ? 'AUTO' : 'MAN', track: false });
-      C('PIC-603', { desc: 'Carrier tank pressure (vapour return)', pv: 'PI-603', out: 'FV-603', sp: 110, hi: 300, kp: 1, ti: 20, dir: -1, op: o.loading ? 50 : 6 });
+      C('PIC-603', { desc: 'Carrier tank pressure (vapour return)', pv: 'PI-603', out: 'FV-603', sp: 110, hi: 300, kp: 1.5, ti: 60, dir: -1, op: o.loading ? 50 : 6 });
       F('jty-moor', { at: 'ARMS', label: 'Tighten mooring lines and check the hooks', dur: 300, act: S => { S.u.jty.moor = 0.55; return 'Mooring crew re-tensioned all lines with the ship\'s winches. Hook load monitors even. The ship will hold position much better now.'; } });
       F('jty-arm', { at: 'ARMS', label: 'Inspect loading arms and the ERS couplings', dur: 120, act: S => `Arms ${S.u.jty.ers ? 'are released: the ERS couplings parted. They need re-connecting by the arm crew.' : 'connected, swivels frosted evenly, no drips.'} Position monitor shows ${g('XI-606').toFixed(1)} m drift.` });
       F('jty-vr', { at: 'ARMS', label: 'Free the vapour return valve XV-604', dur: 180, act: S => { const v = S.vlv['XV-604']; if (v.stuck) { v.stuck = false; v.cmd = 100; return 'XV-604 actuator had lost its air supply after a hose split. Replaced the hose; the valve is open again.'; } return 'XV-604 strokes fine.'; } });
@@ -605,7 +607,8 @@
       st('FI-601', lag(g('FI-601'), F, 4, dt));
       const Fl = g('FI-601');
       st('TI-605', lag(g('TI-605'), Fl > 150 ? -160 : 15, Fl > 150 ? Math.max(30, 3e5 / Fl) : 7200, dt));
-      if (Fl > 2500 && g('TI-605') > -120) { PL.raise('JTY.COLD', 'Loading line not cooled down: flashing and thermal shock in the arms', 1, { live: true, unit: 'jty', crit: true }); u.flash = 3; } else u.flash = lag(u.flash, 0, 20, dt);
+      if (Fl > 2500 && g('TI-605') > -120) { PL.raise('JTY.COLD', 'Loading line not cooled down: flashing and thermal shock in the arms', 1, { live: true, unit: 'jty', crit: true }); u.flash = 3; u.shock = (u.shock || 0) + dt; } else { u.flash = lag(u.flash, 0, 20, dt); u.shock = 0; }
+      if (u.shock > 15 && !u.esd) { u.esd = true; u.shock = 0; S.vlv['XV-601'].cmd = 0; ['P-501A', 'P-501B'].forEach(p => S.pmp[p].run && PL.tripPump(p, 'ESD-1 from the jetty')); PL.raise('JTY.ESD1', 'ESD-1: gas detected at the loading arms, a swivel joint leaks after the cold shock', 1, { unit: 'jty', trip: true }); }
       const dx = (xv - (u.xv0 ?? xv)) / dt; u.xv0 = xv;
       u.surge = lag(u.surge, Math.max(0, -dx) * (Fl / 12000) * 160, 4, dt);
       st('PI-602', lag(g('PI-602'), 1 + 6 * (Fl / 12000) ** 2 + u.surge + u.flash, 2, dt));
@@ -700,7 +703,7 @@
       let dem = 18 + 14 * clamp(g('FI-301') / 800, 0, 1.3) + (u.neShed ? 0 : 12); for (const k in pw) if (S.pmp[k] && S.pmp[k].run) dem += pw[k];
       st('JI-701', lag(g('JI-701'), dem, 3, dt));
       st('JI-702', lag(g('JI-702'), Math.min(g('JI-701'), cap), 2, dt));
-      st('XI-709', cap - g('JI-701'));
+      st('XI-709', Math.max(0, cap - g('JI-701')));
       if (u.neShed && cap - g('JI-701') > 16) { u.neT = (u.neT || 0) + dt; if (u.neT > 60) { u.neShed = false; u.neT = 0; PL.log('sys', 'Non-essential loads restored: spinning reserve is healthy again.'); PL.clearAlm('UTL.SHED1'); } } else u.neT = 0;
       if (g('JI-701') > cap + 0.5 && !u.neShed) { u.neShed = true; PL.raise('UTL.SHED1', 'Under-frequency: non-essential loads shed (building HVAC, spare cooler fans)', 2, { unit: 'utl' }); PL.log('sys', 'Under-frequency stage 1: 12 MW of non-essential load shed.'); }
       else if (g('JI-701') > cap + 0.5) { u.shed += dt; if (u.shed > 3) { const k = ['P-501B', 'P-501A', 'K-503B', 'P-203B', 'P-303B', 'P-103B'].find(k => S.pmp[k].run); if (k) { PL.tripPump(k, 'under-frequency load shedding'); PL.log('sys', `Load shedding: ${k} tripped to protect the site grid.`); } else PL.raise('UTL.BLACK', 'Site power shortfall: essential loads at risk', 1, { unit: 'utl', crit: true }); u.shed = 0; } } else u.shed = 0;
@@ -710,7 +713,8 @@
       u.mk = 60 * pos(S, 'FV-704') * clamp(g('PI-104') / 62, 0, 1.3) / 0.8;
       const sup = g('FI-505') + u.mk * 0.8;
       const use = g('FI-412') + 0.22 * g('JI-702') + (u.heater === 'run' ? 2.5 * pos(S, 'FV-705') : 0);
-      st('PI-704', clamp(g('PI-704') + (sup - use) / 40 * dt, 0, 40));
+      u.spill = 6 * Math.max(0, g('PI-704') - 33); // too much gas in the header leaves through its relief valve to the flare
+      st('PI-704', clamp(g('PI-704') + (sup - use - u.spill) / 40 * dt, 0, 40));
       // hot oil
       const nh = nrun(S, 'P-706A', 'P-706B');
       st('FI-706', lag(g('FI-706'), nh ? 900 + (nh === 2 ? 80 : 0) : 0, 4, dt));
@@ -725,7 +729,7 @@
       const load = (g('FI-207') - 330) / 330 * 15;
       st('TI-705', lag(g('TI-705'), (g('FI-706') > 100 ? 120 : 60) + (u.heater === 'run' ? 200 * pos(S, 'FV-705') : 0) - load, 180, dt));
       // flare
-      const fl = (S.u.inl ? S.u.inl.flare * 0.8 : 0) + g('FI-506');
+      const fl = (S.u.inl ? S.u.inl.flare * 0.8 : 0) + g('FI-506') + u.spill;
       st('FI-FLR', lag(g('FI-FLR'), 0.4 + fl, 3, dt));
       const ko = S.pmp['P-708']; // level switches: start at 30 %, stop at 10 %
       if (ko.auto && !ko.run && !ko.trip && !ko.fault && g('LI-708') > 30) { PL.startPump('P-708'); u.koA = true; PL.log('sys', 'P-708 auto-started: flare KO drum level above 30 %.'); }
@@ -741,8 +745,8 @@
     },
     faults: [
       { id: 'utl-gtg', label: 'Generator GTG-701A trips', apply: S => { S.pmp['GTG-701A'].fault = true; PL.tripPump('GTG-701A', 'flame detector fault'); } },
-      { id: 'utl-p706', label: 'Hot oil pump A trips', apply: S => { S.pmp['P-706B'].auto = false; PL.tripPump('P-706A', 'motor protection relay'); } },
-      { id: 'utl-fv704', label: 'Fuel gas make-up valve sticks', apply: S => { S.vlv['FV-704'].stuck = true; } },
+      { id: 'utl-p706', label: 'Hot oil pump A trips', apply: S => { S.pmp['P-706B'].auto = false; S.pmp['P-706A'].fault = true; PL.tripPump('P-706A', 'motor protection relay'); } },
+      { id: 'utl-fv704', label: 'Fuel gas make-up valve sticks', apply: S => { const v = S.vlv['FV-704']; v.stuck = true; v.pos = Math.max(0, v.pos - 0.7); } },
     ],
     g: [
       ['t', 20, 30, 'Site power: three gas turbine generators', 13],
