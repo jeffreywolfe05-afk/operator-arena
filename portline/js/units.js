@@ -54,7 +54,7 @@
       sp.load = F / 2600;
       st('FI-101', lag(g('FI-101'), F, 3, dt));
       const way = xv * path, dx = (way - (u.way0 ?? way)) / dt; u.way0 = way; // any valve that shuts the way to the tanks gives the surge, also a tank valve
-      u.surge = lag(u.surge || 0, Math.max(0, -dx) * (g('FI-101') / 2600) * 150, 4, dt);
+      u.surge = lag(u.surge || 0, Math.max(0, -dx) * (g('FI-101') / 2600) * 700, 4, dt);
       st('PI-101', lag(g('PI-101'), 0.3 + u.spd * (1.5 + 9 * (1 - k) ** 2) + u.surge, 2, dt));
       if (pumping && g('PI-101') >= 12) { PL.tripPump('SP-1', 'high loading-arm pressure (blocked line)'); }
       const so = op[0] + op[1] + op[2];
