@@ -41,7 +41,7 @@
       const { T, V, P, C, F } = mk('gas'), i = start(o), w = i.off2 ? 54 * i.f : 108 * i.f;
       S.u.gas = { sup: 52, supT: 52, foul: 0.15, dirt: 0, liq: 0, bad: 0 };
       T('PI-101', { desc: 'Gas pressure from the pipeline', eu: 'bar', hi: 80, v: 50, alm: { l: 38, ll: 28 } });
-      T('PI-102', { desc: 'Gas pressure to the turbines', eu: 'bar', hi: 50, v: 30, alm: { ll: 23.5, l: 27, h: 34 } });
+      T('PI-102', { desc: 'Gas pressure to the turbines', eu: 'bar', hi: 50, v: 30, alm: { ll: 24, l: 27, h: 35.5 } });
       T('FI-103', { desc: 'Gas flow to the station', eu: 't/h', hi: 160, v: w });
       T('LI-104', { desc: 'Liquid in the gas filter', eu: '%', v: 20, alm: { h: 60, hh: 85 } });
       T('TI-105', { desc: 'Gas temperature to the turbines', eu: '°C', hi: 250, dec: 0, v: 185, alm: { l: 120, h: 215 } });
@@ -53,7 +53,7 @@
       V('TV-105', { desc: 'Hot water to the gas heater', pos: 45, stroke: 12 });
       P('F-103B', { desc: 'Second gas filter in service', rated: 1, kind: 'filter', run: false });
       C('PIC-102', { desc: 'Gas pressure to the turbines', pv: 'PI-102', out: 'PV-102', sp: 30, hi: 50, kp: 1.2, ti: 12, op: 45 });
-      C('LIC-104', { desc: 'Gas filter liquid level', pv: 'LI-104', out: 'LV-104', sp: 20, kp: 2, ti: 200, dir: -1, op: 10 });
+      C('LIC-104', { desc: 'Gas filter liquid level', pv: 'LI-104', out: 'LV-104', sp: 20, kp: 4, ti: 350, dir: -1, op: 10 });
       C('TIC-105', { desc: 'Gas temperature to the turbines', pv: 'TI-105', out: 'TV-105', sp: 185, hi: 250, kp: 1.2, ti: 60, op: 45 });
       F('gas-filter', { at: 'F-103', label: 'Fit new gas filter elements', dur: 420, act: S => { const u = S.u.gas, was = u.foul; u.foul = 0.1; u.dirt = 0; return was > 0.8 ? 'The filter elements were packed with black rust powder. New elements are in and the pressure drop is back to normal.' : 'New filter elements fitted. The old ones were still usable.'; } });
       F('gas-heater', { at: 'E-105', label: 'Free the water valve of the gas heater', dur: 300, act: S => { const v = S.vlv['TV-105'], was = v.stuck; v.stuck = false; return was ? 'TV-105 had lost its instrument air. The hose is replaced and the valve follows TIC-105 again.' : 'TV-105 moves freely.'; } });
@@ -78,7 +78,7 @@
     },
     eqActions: { 'F-103': [{ label: 'Bring the second gas filter into service', fn: S => { if (run(S, 'F-103B')) return 'Both filters are in service.'; S.pmp['F-103B'].run = true; PL.log('op', 'Second gas filter in service'); return 'Both filters share the flow now. The first one can be isolated and opened.'; } }] },
     faults: [
-      { id: 'gas-press', label: 'The pipeline pressure falls', apply: S => { S.u.gas.supT = 29.5; } },
+      { id: 'gas-press', label: 'The pipeline pressure falls', apply: S => { S.u.gas.supT = 28.6; } },
       { id: 'gas-heater', label: 'The gas heater loses its hot water', apply: S => { const v = S.vlv['TV-105']; v.pos = v.cmd = 4; v.stuck = true; } },
       { id: 'gas-dirt', label: 'Dust blocks the gas filter', apply: S => { S.u.gas.dirt = 1 / 260; } },
     ],
@@ -97,7 +97,7 @@
       T('TI-200', { desc: 'Outside air temperature', eu: '°C', lo: -20, hi: 50, v: i.amb });
       for (const n of GTN) {
         const on = !(n === 2 && i.off2), mw = on ? i.mw : 0, N = 'GT-' + n;
-        const m = S.u.gt.m[n] = { st: on ? 'on' : 'off', brk: on, n: on ? 1 : 0, foul: (o.foul && o.foul[n - 1]) ?? 0.05, dirty: 0, igv: on ? 0.97 : 0, tx: on ? 601 : 90, mg: on ? 655 : 0, mw, qf: 0, vib: 0, spread: 0, can: 0, droop: 0, wash: 0, t: 0, low: 0, vt: 0, tt: 0 };
+        const m = S.u.gt.m[n] = { st: on ? 'on' : 'off', brk: on, n: on ? 1 : 0, foul: (o.foul && o.foul[n - 1]) ?? 0.05, dirty: 0, igv: on ? 0.94 : 0, tx: on ? 609 : 90, mg: on ? 655 : 0, mw, qf: 0, vib: 0, spread: 0, can: 0, droop: 0, wash: 0, t: 0, low: 0, vt: 0, tt: 0 };
         T(`JI-${200 + n}`, { desc: `Gas turbine ${n} output`, eu: 'MW', hi: 320, v: mw });
         T(`TI-${202 + n}`, { desc: `Gas turbine ${n} exhaust temperature`, eu: '°C', hi: 750, dec: 0, v: m.tx, alm: { h: 645, hh: 665 } });
         T(`SI-${204 + n}`, { desc: `Gas turbine ${n} speed`, eu: 'rpm', hi: 3600, dec: 0, v: 3000 * m.n, alm: { h: 3120, hh: 3270 } });
@@ -107,12 +107,12 @@
         T(`XI-${212 + n}`, { desc: `Gas turbine ${n} compressor efficiency`, eu: '%', lo: 70, hi: 95, v: 88, alm: { l: 85 } });
         T(`FI-${214 + n}`, { desc: `Gas turbine ${n} fuel`, eu: 't/h', hi: 70, v: on ? 54 : 0 });
         V(`FV-${200 + n}`, { desc: `Gas turbine ${n} fuel demand`, pos: on ? 88 : 0, stroke: 1100 }); // slow on purpose: about 22 MW a minute, the normal loading rate
-        V(`ZV-${202 + n}`, { desc: `Gas turbine ${n} inlet guide vanes`, pos: on ? 97 : 0, stroke: 60 });
+        V(`ZV-${202 + n}`, { desc: `Gas turbine ${n} inlet guide vanes`, pos: on ? 94 : 0, stroke: 60 });
         V(`XV-${204 + n}`, { desc: `Gas turbine ${n} fuel stop valve`, kind: 'xv', pos: on ? 100 : 0, stroke: 0.5 });
         P(N, { desc: `Gas turbine ${n}`, rated: 100, kind: 'gen', run: on, permit: () => gtPermit(S, n) });
         const c = C(`JIC-${200 + n}`, { desc: `Gas turbine ${n} load`, pv: `JI-${200 + n}`, out: `FV-${200 + n}`, sp: on ? i.mw : 0, hi: 320, kp: 0.5, ti: 12, op: on ? 88 : 0, track: false });
         c.ff = dt => { const d = m.droop, k = c.kp / 3.2 * (d - (m.d0 || 0) + dt / c.ti * d); m.d0 = d; return k; }; // the load loop does not undo what the speed governor adds
-        C(`TIC-${202 + n}`, { desc: `Gas turbine ${n} exhaust temperature, by the inlet vanes`, pv: `TI-${202 + n}`, out: `ZV-${202 + n}`, sp: 605, hi: 750, kp: 1, ti: 25, dir: -1, op: on ? 97 : 0, track: false });
+        C(`TIC-${202 + n}`, { desc: `Gas turbine ${n} exhaust temperature, by the inlet vanes`, pv: `TI-${202 + n}`, out: `ZV-${202 + n}`, sp: 610, hi: 750, kp: 1, ti: 25, dir: -1, op: on ? 94 : 0, track: false });
         F(`gt-look${n}`, { at: N, label: `Walk round gas turbine ${n}`, dur: 150, act: S => { const v = g(`VI-${206 + n}`), s = g(`TI-${208 + n}`); return `Gas turbine ${n}: vibration ${v.toFixed(1)} mm/s, exhaust spread ${s.toFixed(0)} °C. ${m.vib ? 'Bearing 2 is warm and rough. It gets better with less load.' : m.can ? 'One burner runs colder than the others.' : m.foul > 0.5 ? 'The first compressor blades are grey with dirt.' : 'Nothing unusual.'}`; } });
       }
       F('gt-scan', { at: 'GT-2', label: 'Clean the flame detectors of gas turbine 2', dur: 300, act: S => { const p = S.pmp['GT-2'], was = p.fault; p.fault = false; return was ? 'The flame detector lens was fogged. It is clean and tested. The turbine trip can be reset.' : 'Flame detectors are clean.'; } });
@@ -151,7 +151,7 @@
         // ---- fuel: demand, speed governor (4 % droop), exhaust temperature limit, gas pressure
         const df = fr - 50, d = m.st === 'on' ? clamp(-(Math.abs(df) > 0.03 ? df - Math.sign(df) * 0.03 : 0) / 2 * RATED, -110, 60) : 0;
         const wantQ = grid ? fv.pos / 100 * QMAX : m.st === 'fire' ? 40 + 85 * m.n * m.n : q0;
-        const mgx = air + 15, qLim = ((TLIM - u.amb) * mgx * CPX / 1000 + 5 - ETA * eff * q0) / (1 - ETA * eff), ask = wantQ + d / ETA, av = QMAX * 1.05 * clamp((pg - 12) / 14, 0, 1);
+        const mgx = air + 15, qLim = ((TLIM - u.amb) * mgx * CPX / 1000 + 5 - ETA * eff * q0) / (1 - ETA * eff), ask = wantQ + d / ETA, av = QMAX * 1.05 * clamp((pg - 9) / 14, 0, 1);
         m.lim = grid && ask > Math.min(qLim, av) + 0.5; m.hot = grid && ask > qLim;
         const q = flame ? Math.min(ask, qLim, av) : 0; m.qf = lag(m.qf, Math.max(0, q), 0.8, dt); if (!flame) m.qf = 0;
         m.droop = grid ? Math.min(d, (m.qf - wantQ) * ETA + 0.01 * d) * (d > 0 ? 1 : 0) + (d < 0 ? d : 0) : 0; if (d > 0) m.droop = clamp(m.droop, 0, d);
@@ -169,7 +169,7 @@
         st(`XI-${212 + n}`, 88.4 - 6 * m.foul); S.tags[`XI-${212 + n}`].mute = !grid;
         // ---- trips
         if (flame) {
-          m.low = pg < 21 ? m.low + dt : 0; m.vt = g(`VI-${206 + n}`) > 14 ? m.vt + dt : 0; m.tt = m.tx > 665 || g(`TI-${208 + n}`) > 65 ? m.tt + dt : 0; m.ft = fr < 47.5 || fr > 52 ? (m.ft || 0) + dt : 0;
+          m.low = pg < 23 ? m.low + dt : 0; m.vt = g(`VI-${206 + n}`) > 14 ? m.vt + dt : 0; m.tt = m.tx > 665 || g(`TI-${208 + n}`) > 65 ? m.tt + dt : 0; m.ft = fr < 47.5 || fr > 52 ? (m.ft || 0) + dt : 0;
           const why = m.low > 2 ? 'flame-out, gas pressure too low' : m.vt > 3 ? 'high bearing vibration' : m.tt > 5 ? 'exhaust too hot or uneven' : m.ft > 2 ? 'grid frequency outside 47.5 to 52 Hz' : lvl < -250 && m.st !== 'fire' ? 'boiler drum level too low' : lvl > 300 ? 'boiler drum overfilled' : '';
           if (why) CCGT.gtTrip(n, why);
         }
@@ -217,25 +217,25 @@
       const { T, V, P, C, F } = mk('hrsg'), i = start(o); S.u.hr = { lp: 5, wlp: 0, m: {} };
       for (const n of GTN) {
         const on = !(n === 2 && i.off2), p = on ? 124 : (o.warm ?? 62), w = on ? W0 * 3.6 * Math.pow(i.f, 0.7) : 0;
-        S.u.hr.m[n] = { M: 0, p, sw: on ? 70 : 0, q: on ? 1 : 0, tg: on ? 601 : TS(p) - 5, mg: on ? 655 : 0, wg: w / 3.6, wo: w / 3.6, wf: w / 3.6, lp: 0, leak: 0, vent: 0, ts0: TS(p), rate: 0, rs: 0, relief: 0 };
+        S.u.hr.m[n] = { M: 0, p, sw: on ? 70 : 0, q: on ? 1 : 0, tg: on ? 609 : TS(p) - 5, mg: on ? 655 : 0, wg: w / 3.6, wo: w / 3.6, wf: w / 3.6, lp: 0, leak: 0, vent: 0, ts0: TS(p), rate: 0, rs: 0, relief: 0 };
         T(`LI-${300 + n}`, { desc: `Boiler ${n} high-pressure drum level`, eu: 'mm', lo: -400, hi: 400, dec: 0, v: 0, alm: { ll: -250, l: -150, h: 150, hh: 230 } });
         T(`PI-${302 + n}`, { desc: `Boiler ${n} high-pressure drum pressure`, eu: 'bar', hi: 160, v: p, alm: { h: 133, hh: 137 } });
         T(`FI-${304 + n + (n - 1)}`, { desc: `Boiler ${n} steam flow`, eu: 't/h', hi: 400, dec: 0, v: w }); // 305, 307
         T(`FI-${305 + n + (n - 1)}`, { desc: `Boiler ${n} feedwater flow`, eu: 't/h', hi: 400, dec: 0, v: w }); // 306, 308
         T(`TI-${308 + n}`, { desc: `Boiler ${n} steam temperature`, eu: '°C', hi: 650, dec: 0, v: on ? 565 : 400, alm: { h: 580, hh: 595 } });
         T(`LI-${310 + n}`, { desc: `Boiler ${n} low-pressure drum level`, eu: 'mm', lo: -400, hi: 400, dec: 0, v: 0, alm: { ll: -300, l: -200, h: 200, hh: 300 } });
-        T(`TI-${312 + n}`, { desc: `Boiler ${n} stack temperature`, eu: '°C', hi: 250, dec: 0, v: on ? 98 : 70, alm: { l: on ? 80 : 40 } });
+        T(`TI-${312 + n}`, { desc: `Boiler ${n} stack temperature`, eu: '°C', hi: 250, dec: 0, v: on ? 98 : 70, alm: { l: 60 } });
         T(`XI-${314 + n}`, { desc: `Boiler ${n} drum warming rate`, eu: '°C/min', lo: -20, hi: 20, v: 0, alm: { l: -9, h: 9 } });
-        V(`LV-${300 + n}`, { desc: `Boiler ${n} feedwater valve`, pos: on ? 60 : 0, stroke: 10 });
-        V(`TV-${308 + n}`, { desc: `Boiler ${n} steam cooling spray`, pos: on ? 18 : 0, stroke: 8 });
-        V(`LV-${310 + n}`, { desc: `Boiler ${n} low-pressure feed valve`, pos: on ? 50 : 0, stroke: 10 });
+        V(`LV-${300 + n}`, { desc: `Boiler ${n} feedwater valve`, pos: on ? 44 : 0, stroke: 10 });
+        V(`TV-${308 + n}`, { desc: `Boiler ${n} steam cooling spray`, pos: on ? 34 : 0, stroke: 8 });
+        V(`LV-${310 + n}`, { desc: `Boiler ${n} low-pressure feed valve`, pos: on ? 56 : 0, stroke: 10 });
         V(`XV-${316 + n}`, { desc: `Boiler ${n} steam stop valve`, kind: 'xv', pos: on ? 100 : 0, stroke: 40 });
-        C(`LIC-${300 + n}`, { desc: `Boiler ${n} drum level (sets the feedwater)`, pv: `LI-${300 + n}`, sp: 0, lo: -400, hi: 400, kp: 1.1, ti: 160, op: 50, track: false });
+        C(`LIC-${300 + n}`, { desc: `Boiler ${n} drum level (sets the feedwater)`, pv: `LI-${300 + n}`, sp: 0, lo: -400, hi: 400, kp: 1.4, ti: 260, op: 50, track: false });
         const a = `FI-${304 + n + (n - 1)}`, b = `FI-${305 + n + (n - 1)}`, m = S.u.hr.m[n];
-        const f = C(`FIC-${305 + n + (n - 1)}`, { desc: `Boiler ${n} feedwater flow`, pv: b, out: `LV-${300 + n}`, sp: w, hi: 400, kp: 0.7, ti: 8, op: on ? 60 : 0, mode: 'CAS', from: `LIC-${300 + n}` });
+        const f = C(`FIC-${305 + n + (n - 1)}`, { desc: `Boiler ${n} feedwater flow`, pv: b, out: `LV-${300 + n}`, sp: w, hi: 400, kp: 0.7, ti: 8, op: on ? 44 : 0, mode: 'CAS', from: `LIC-${300 + n}` });
         f.cas = () => clamp((m.ff ?? w) + (S.ctl[`LIC-${300 + n}`].op - 50) * 4, 0, 400); // three signals: steam flow, feedwater flow, level
-        C(`TIC-${308 + n}`, { desc: `Boiler ${n} steam temperature, by water spray`, pv: `TI-${308 + n}`, out: `TV-${308 + n}`, sp: 565, hi: 650, kp: 1.2, ti: 45, dir: -1, op: on ? 18 : 0, track: false });
-        C(`LIC-${310 + n}`, { desc: `Boiler ${n} low-pressure drum level`, pv: `LI-${310 + n}`, out: `LV-${310 + n}`, sp: 0, lo: -400, hi: 400, kp: 2, ti: 300, op: on ? 50 : 0 });
+        C(`TIC-${308 + n}`, { desc: `Boiler ${n} steam temperature, by water spray`, pv: `TI-${308 + n}`, out: `TV-${308 + n}`, sp: 565, hi: 650, kp: 1.2, ti: 45, dir: -1, op: on ? 34 : 0, track: false });
+        C(`LIC-${310 + n}`, { desc: `Boiler ${n} low-pressure drum level`, pv: `LI-${310 + n}`, out: `LV-${310 + n}`, sp: 0, lo: -400, hi: 400, kp: 2, ti: 300, op: on ? 56 : 0 });
         F(`hr-glass${n}`, { at: 'HRSG-' + n, label: `Read the gauge glass of boiler ${n}`, dur: 120, act: S => { const x = S.u.hr.m[n]; return `Gauge glass of boiler ${n}: ${x.L.toFixed(0)} mm. ${Math.abs(x.L - g(`LI-${300 + n}`)) > 25 ? `The transmitter reads ${g(`LI-${300 + n}`).toFixed(0)} mm, so it is wrong.` : 'The transmitter agrees.'}${x.leak > 0.05 ? ' We hear hissing in the casing and see water at the drain below the evaporator. A tube is leaking.' : ''}`; } });
       }
       T('PI-319', { desc: 'Low-pressure steam pressure', eu: 'bar', hi: 12, dec: 2, v: 5, alm: { h: 8 } });
@@ -260,6 +260,7 @@
         // ---- feedwater
         const w = 1.62 * 2.35 * pos(S, `LV-${300 + n}`) * 10 * Math.sqrt(Math.max(0, pd - m.p)); m.wf = lag(m.wf, w, 1, dt); slow(ff, m.wf * 3.6, 1, dt);
         // ---- drum: water in, steam out, and the bubbles that lift the level when the pressure drops
+        if (m.leakT) m.leak = Math.min(m.leakT, m.leak + dt / 1500);
         const flash = Math.max(0, -dp * 450), lk = m.leak * 9 * Math.sqrt(Math.max(0, m.p) / 124); m.lk = lk; m.M += (m.wf - wg - flash * 0 - lk) * dt; // drum water in kg around normal level
         const vs = clamp(62 * (wg + 1.6 * flash - 0.35 * Math.max(0, dp * 450)) / W0 * Math.pow(124 / Math.max(20, m.p), 0.6) - 0.5 * (m.wf - out), -120, 260); m.sw = lag(m.sw, vs, 9, dt);
         if (m.sw0 == null) { m.sw0 = t.mg > 100 ? vs : 0; m.sw = m.sw0; m.M = t.mg > 100 ? 0 : (o0(S) - 0) * 20; }
@@ -283,7 +284,7 @@
       PL.bal('hrsg', 'out', 'High-pressure steam and reheat', (u.m[1].wg + u.m[2].wg) * 3600, qS); PL.bal('hrsg', 'out', 'Low-pressure steam', wlp * 3600, qL); PL.bal('hrsg', 'out', 'Water heated for the drums', 0, qC); PL.bal('hrsg', 'out', 'Up the stacks', 0, stack); PL.balAcc('hrsg', (wf - ws) * 3600, 0);
     },
     eqActions: Object.fromEntries(GTN.map(n => ['HRSG-' + n, [
-      { label: 'Open the steam stop valve to the common line', fn: S => { const m = S.u.hr.m[n], v = S.vlv[`XV-${316 + n}`], d = m.p - S.u.st.ph, T = g(`TI-${308 + n}`); if (v.cmd > 50) return 'It is open.'; if (Math.abs(d) > 6) return `Not yet: the drum is at ${m.p.toFixed(0)} bar and the steam line at ${S.u.st.ph.toFixed(0)}. They must be within 6 bar.`; if (T < 480) return `Not yet: the steam is at ${T.toFixed(0)} °C. Below 480 °C it would chill the steam turbine.`; if (g(`LI-${300 + n}`) > 150) return 'Not yet: the drum level is too high. Water could go over with the steam.'; v.cmd = 100; PL.log('op', `XV-${316 + n} open command, boiler ${n} feeds the steam line`); return `Boiler ${n} joins the common steam line. The valve takes 40 seconds.`; } },
+      { label: 'Open the steam stop valve to the common line', fn: S => { const m = S.u.hr.m[n], v = S.vlv[`XV-${316 + n}`], d = m.p - S.u.st.ph, T = g(`TI-${308 + n}`); if (v.cmd > 50) return 'It is open.'; if (Math.abs(d) > 6) return `Not yet: the drum is at ${m.p.toFixed(0)} bar and the steam line at ${S.u.st.ph.toFixed(0)}. They must be within 6 bar.`; if (T < 460) return `Not yet: the steam is at ${T.toFixed(0)} °C. Below 460 °C it would chill the steam turbine.`; if (g(`LI-${300 + n}`) > 150) return 'Not yet: the drum level is too high. Water could go over with the steam.'; v.cmd = 100; PL.log('op', `XV-${316 + n} open command, boiler ${n} feeds the steam line`); return `Boiler ${n} joins the common steam line. The valve takes 40 seconds.`; } },
       { label: 'Close the steam stop valve', fn: S => { S.vlv[`XV-${316 + n}`].cmd = 0; PL.log('op', `XV-${316 + n} close command`); return `Boiler ${n} is being taken off the steam line. Its steam goes through the warm-up line to the condenser, which can take about half load.`; } },
     ]])),
     faults: [
@@ -316,7 +317,7 @@
       V('PV-404', { desc: 'Bypass valve to the condenser', pos: 0, stroke: 3 });
       P('P-408A', { desc: 'Turbine oil pump A', rated: 60, run: true, partner: 'P-408B' });
       P('P-408B', { desc: 'Turbine oil pump B', rated: 60, run: false, auto: true });
-      const pc = C('PIC-402', { desc: 'Steam pressure, by the turbine valves', pv: 'PI-402', sp: 120, hi: 160, kp: 6, ti: 90, dir: -1, op: 80 * k, olo: 0 });
+      const pc = C('PIC-402', { desc: 'Steam pressure, by the turbine valves', pv: 'PI-402', sp: 120, hi: 160, kp: 9, ti: 160, dir: -1, op: 80 * k, olo: 0 });
       pc.outFn = op => { const u = S.u.st; if (u.brk && !u.trip) S.vlv['SV-401'].cmd = op; };
       C('PIC-404', { desc: 'Bypass (opens above its setpoint)', pv: 'PI-402', out: 'PV-404', sp: 126, hi: 160, kp: 8, ti: 60, dir: -1, op: 0, track: false });
       C('SIC-405', { desc: 'Turbine speed before the generator is on the grid', pv: 'SI-405', sp: 3000, hi: 3600, kp: 1.2, ti: 30, op: 0, mode: 'MAN', ohi: 3, track: false });
@@ -399,9 +400,9 @@
       const low = () => g('LI-507') < 15 ? 'The tower basin is too low, the pump would draw air.' : null;
       P('P-503A', { desc: 'Cooling water pump A', rated: 300, run: true, permit: low }); P('P-503B', { desc: 'Cooling water pump B', rated: 300, run: true, permit: low });
       P('P-509A', { desc: 'Vacuum pump A', rated: 90, run: true, partner: 'P-509B' }); P('P-509B', { desc: 'Vacuum pump B', rated: 90, run: false, auto: false });
-      C('LIC-502', { desc: 'Condensate level, by make-up water', pv: 'LI-502', out: 'LV-502', sp: 50, kp: 4, ti: 500, op: 12 });
+      C('LIC-502', { desc: 'Condensate level, by make-up water', pv: 'LI-502', out: 'LV-502', sp: 50, kp: 6, ti: 900, op: 9 });
       C('TIC-504', { desc: 'Cooling water temperature, by the tower fans', pv: 'TI-504', out: 'SV-504', sp: 20, hi: 60, kp: 3, ti: 200, dir: -1, op: 70, olo: 10 });
-      C('LIC-507', { desc: 'Tower basin level', pv: 'LI-507', out: 'LV-507', sp: 70, kp: 5, ti: 900, op: 45 });
+      C('LIC-507', { desc: 'Tower basin level', pv: 'LI-507', out: 'LV-507', sp: 70, kp: 8, ti: 1500, op: 43 });
       F('cnd-leak', { at: 'COND', label: 'Find the air leak with helium', dur: 480, act: S => { const u = S.u.cnd, was = u.leak; u.leak = 0; return was ? 'Leak found at a valve stem on the drain line and sealed. The vacuum recovers now.' : 'Helium test: no leak found.'; } });
       F('cnd-tube', { at: 'COND', label: 'Plug the leaking condenser tube', dur: 600, act: S => { const u = S.u.cnd, was = u.tube; u.tube = 0; return was ? 'The leaking tube is plugged. The conductivity will fall over the next minutes.' : 'No leaking tube found.'; } });
       F('cnd-pump', { at: 'CWP', label: 'Repair cooling water pump A', dur: 600, act: S => { const p = S.pmp['P-503A'], was = p.fault; p.fault = false; PL.resetPump('P-503A'); return was ? 'New bearing sensor fitted at P-503A. The pump is ready to start.' : 'P-503A is in order.'; } });
@@ -418,7 +419,7 @@
       u.tout += (s.Ex - s.wx * 139 - Qcw) / 1.25e6 * dt; u.tout = clamp(u.tout, 3, 95); st('TI-505', clamp(u.tout, 0, 80));
       const UA = 9e4 * u.clean * Math.sqrt(Math.max(F, 1500) / 38000) / (1 + 0.012 * Math.max(0, u.air - 3)), ex = Math.exp(-Math.min(15, UA / Math.max(C, 1500))); u.ts = clamp(u.tout + (u.tout - u.tin) * ex / (1 - ex), 8, 95);
       // ---- air that leaks in against the vacuum pumps
-      u.leakN = lag(u.leakN, u.leak * 520, 420, dt); const nv = run(S, 'P-509A') + run(S, 'P-509B'), inn = 25 + u.leakN, out = nv * 8.4 * u.air; u.air = clamp(u.air + (inn * clamp((1013 - u.p) / 900, 0, 1) - out) / 3600 * 14 * dt, 0, 1000); slow('FI-509', Math.min(400, out), 5, dt);
+      u.leakN = lag(u.leakN, u.leak * 330, 420, dt); const nv = run(S, 'P-509A') + run(S, 'P-509B'), inn = 25 + u.leakN, out = nv * Math.min(8.4 * u.air, 230); u.air = clamp(u.air + (inn * clamp((1013 - u.p) / 900, 0, 1) - out) / 3600 * 3 * dt, 0, 1000); slow('FI-509', Math.min(400, out), 5, dt);
       u.p = lag(u.p, clamp(X.psat(u.ts) * 1000 + u.air, 15, 1013), 4, dt); st('PI-501', Math.min(400, u.p)); u.ok = u.ok ? u.p < 300 : u.p < 220; for (const k of ['A', 'B']) S.pmp['P-509' + k].load = 0.8;
       // ---- condensate: all steam comes back except blowdown and vents, make-up replaces it
       const mk = 80 * pos(S, 'LV-502') * (g('LI-606') > 2 ? 1 : 0), dump = clamp((g('LI-502') - 82) / 8, 0, 1) * 200, L = g('LI-502'); u.mk = mk; slow('FI-506', mk, 2, dt);
@@ -454,18 +455,18 @@
       T('AI-604', { desc: 'Feedwater pH', eu: '', lo: 7, hi: 11, dec: 2, v: 9.5, alm: { ll: 8.8, l: 9.2, h: 9.8 } });
       T('FI-605', { desc: 'Condensate flow to the tank', eu: 't/h', hi: 1000, dec: 0, v: 760 * k });
       T('LI-606', { desc: 'Clean water storage tank', eu: '%', v: 82, alm: { l: 30, ll: 10 } });
-      T('SI-607', { desc: 'Feed pump speed', eu: '%', hi: 110, v: 93 });
+      T('SI-607', { desc: 'Feed pump speed', eu: '%', hi: 110, v: 90 });
       T('AI-608', { desc: 'Boiler water silica', eu: 'ppb', hi: 1000, dec: 0, v: 160, alm: { h: 400 } });
       V('LV-601', { desc: 'Condensate valve to the feedwater tank', pos: 60 * k, stroke: 12 });
-      V('SV-603', { desc: 'Feed pump speed demand', pos: 85, stroke: 20 });
+      V('SV-603', { desc: 'Feed pump speed demand', pos: 73, stroke: 20 });
       V('AV-604', { desc: 'Ammonia dosing', pos: 50, stroke: 10 });
       V('HV-608', { desc: 'Drum blowdown', pos: 30, stroke: 20 });
       const ok = () => g('LI-601') < 20 ? 'The feedwater tank is too low. Below 20 % the pump would run dry.' : null, fp = (x, o) => P('P-601' + x, Object.assign({ desc: 'Feed pump ' + x, rated: 380, permit: () => S.pmp['P-601' + x].fault ? 'This pump has a fault. It needs a repair first.' : ok() }, o));
       fp('A', { run: true, partner: 'P-601C' }); fp('B', { run: !i.off2, partner: 'P-601C' }); fp('C', { run: false, auto: !i.off2 });
       P('P-605A', { desc: 'Condensate pump A', rated: 160, run: true, partner: 'P-605B' }); P('P-605B', { desc: 'Condensate pump B', rated: 160, run: false, auto: true });
       C('LIC-601', { desc: 'Feedwater tank level', pv: 'LI-601', out: 'LV-601', sp: 65, kp: 3, ti: 300, op: 60 * k });
-      C('PIC-603', { desc: 'Feed pump pressure, by the pump speed', pv: 'PI-603', out: 'SV-603', sp: 148, hi: 250, kp: 0.5, ti: 12, op: 85 });
-      C('AIC-604', { desc: 'Feedwater pH, by ammonia', pv: 'AI-604', out: 'AV-604', sp: 9.5, lo: 7, hi: 11, kp: 2, ti: 300, op: 50 });
+      C('PIC-603', { desc: 'Feed pump pressure, by the pump speed', pv: 'PI-603', out: 'SV-603', sp: 148, hi: 250, kp: 0.5, ti: 12, op: 73 });
+      C('AIC-604', { desc: 'Feedwater pH, by ammonia', pv: 'AI-604', out: 'AV-604', sp: 9.5, lo: 7, hi: 11, kp: 4, ti: 300, op: 50 });
       F('fw-pump', { at: 'FWP', label: 'Repair the tripped feed pump', dur: 600, act: S => { const l = ['A', 'B', 'C'].filter(x => S.pmp['P-601' + x].fault); l.forEach(x => { S.pmp['P-601' + x].fault = false; PL.resetPump('P-601' + x); }); return l.length ? `Feed pump ${l.join(' and ')}: seal water filter changed, ready to start.` : 'Feed pumps are in order.'; } });
       F('fw-sample', { at: 'CHEM', label: 'Take a water sample', dur: 180, act: S => `Sample: pH ${g('AI-604').toFixed(2)}, silica ${g('AI-608').toFixed(0)} ppb, condensate ${g('AI-508').toFixed(2)} µS/cm. ${g('AI-508') > 0.4 ? 'There is salt in the condensate: a condenser tube leaks.' : g('AI-604') < 9.2 ? 'Too little ammonia.' : 'All as it should be.'}` });
       F('fw-dose', { at: 'CHEM', label: 'Repair the ammonia dosing pump', dur: 300, act: S => { const v = S.vlv['AV-604'], was = v.stuck; v.stuck = false; return was ? 'The dosing pump had lost its prime. It is vented and pumps again.' : 'Dosing pump runs well.'; } });
@@ -475,7 +476,7 @@
       const u = S.u.fw, h = S.u.hr, L = g('LI-601'), ids = ['P-601A', 'P-601B', 'P-601C'], n = ids.reduce((a, i) => a + run(S, i), 0), sp = 0.5 + 0.55 * pos(S, 'SV-603');
       ids.forEach(i => { if (S.pmp[i].run && L < 10) PL.tripPump(i, 'low level in the feedwater tank'); });
       const q = h.m[1].wf + h.m[2].wf + h.m[1].wL + h.m[2].wL + h.m[1].spray + h.m[2].spray || 0; u.sp = lag(u.sp ?? sp, n ? sp : 0, 4, dt); u.out = q;
-      slow('PI-603', n ? Math.max(5, 215 * u.sp * u.sp - 55 * Math.pow(q * 3.6 / n / 440, 2)) : 5, 1.6, dt); slow('SI-607', n ? u.sp * 100 : 0, 1, dt); slow('FI-603', q * 3.6, 1.5, dt); ids.forEach(i => { S.pmp[i].load = n ? clamp(q * 3.6 / n / 440, 0.2, 1.3) : 0; });
+      slow('PI-603', n ? Math.max(5, 235 * u.sp * u.sp - 55 * Math.pow(q * 3.6 / n / 440, 2)) : 5, 1.6, dt); slow('SI-607', n ? u.sp * 100 : 0, 1, dt); slow('FI-603', q * 3.6, 1.5, dt); ids.forEach(i => { S.pmp[i].load = n ? clamp(q * 3.6 / n / 440, 0.2, 1.3) : 0; });
       // ---- condensate
       const nc = run(S, 'P-605A') + run(S, 'P-605B'), wc = nc && g('LI-502') > 3 ? 345 * pos(S, 'LV-601') * (nc > 1 ? 1.12 : 1) : 0; u.wc = lag(u.wc, wc, 2, dt); slow('FI-605', u.wc * 3.6, 1.5, dt); S.pmp['P-605A'].load = S.pmp['P-605B'].load = clamp(u.wc / 230 / Math.max(1, nc), 0.2, 1.2);
       const bd = 6.5 * pos(S, 'HV-608') * (n ? 1 : 0); u.bd = bd; // blowdown and vents, kg/s
@@ -522,7 +523,7 @@
     },
     step(S, dt) {
       const u = S.u.grd, m = S.u.gt.m, s = S.u.st, gross = m[1].mw + m[2].mw + s.mw, nfp = ['A', 'B', 'C'].reduce((a, x) => a + run(S, 'P-601' + x), 0);
-      const aux = 4.6 + 0.0065 * Math.max(0, m[1].mw + m[2].mw) + nfp * 3.1 * Math.pow(clamp(g('SI-607') / 93, 0, 1.1), 3) + 1.9 * (run(S, 'P-503A') + run(S, 'P-503B')) + 1.6 * Math.pow(pos(S, 'SV-504'), 3) * (1 - S.u.cnd.fanOut) + 0.7 * (run(S, 'P-605A') + run(S, 'P-605B')) + 0.4; slow('JI-704', aux, 2, dt);
+      const aux = 4.6 + 0.0065 * Math.max(0, m[1].mw + m[2].mw) + nfp * 3.1 * Math.pow(clamp(g('SI-607') / 90, 0, 1.1), 3) + 1.9 * (run(S, 'P-503A') + run(S, 'P-503B')) + 1.6 * Math.pow(pos(S, 'SV-504'), 3) * (1 - S.u.cnd.fanOut) + 0.7 * (run(S, 'P-605A') + run(S, 'P-605B')) + 0.4; slow('JI-704', aux, 2, dt);
       const net = gross - aux; u.net = net; slow('JI-701', Math.max(0, net), 1, dt); st('JI-703', u.dem);
       // ---- frequency: a large station elsewhere is lost or a line opens; every megawatt you add helps a little
       if (u.ev) { u.evT += dt; if (u.n0 == null) u.n0 = net; const t = u.evT, k = u.ev > 0 ? 1 : -1; const dip = Math.abs(u.ev) * (1 - Math.exp(-t / 9)) * (t < 40 ? 1 : 0.42 + 0.58 * Math.exp(-(t - 40) / 260)) * (t > 1500 ? Math.exp(-(t - 1500) / 200) : 1); u.fT = 50 - k * dip + clamp((net - u.n0) * 0.0045, -0.4, 0.4); if (t > 2500) { u.ev = 0; u.evT = 0; u.n0 = null; } } else u.fT = 50;
