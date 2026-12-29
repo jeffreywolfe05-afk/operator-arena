@@ -34,11 +34,13 @@
 <ul><li><b>Playing:</b> your scores and settings stay in your browser on your device. We do not collect them, and there are no ads or tracking cookies.</li>
 <li><b>Paying:</b> Stripe takes the payment and stores your name, email address and card. We never see your full card number. We can see your name, email address and what you bought. <a href="https://stripe.com/privacy">Stripe's privacy policy</a></li>
 <li><b>Your pass:</b> we keep your access key, what you bought, when it ends, Stripe's reference numbers, and a random number for each device that uses the key. One cookie holds the key so that the plants open. A second one, for up to seven days, remembers a purchase in progress.</li>
-<li><b>Running the site:</b> Cloudflare hosts it and sees technical details such as your IP address. Pages with 3D load a drawing library from cdnjs, which Cloudflare also runs.</li>
+<li><b>Running the site:</b> Cloudflare hosts it and sees technical details such as your IP address.</li>
+<li data-visits hidden><b>Counting visits:</b> Cloudflare Web Analytics tells us which pages are opened, how fast they load, which sites people come from, and the kind of browser and country. It sets no cookie, and we cannot tell who you are.</li>
 <li><b>Sharing:</b> we do not sell your information. We share it only with Stripe and Cloudflare, to run the site, or when the law requires it.</li>
 <li><b>Deleting it:</b> write to us and we delete what we hold, except payment records that tax law makes us keep.</li>
 <li><b>Students:</b> a student who uses a class key gives us no name and no email address. Score codes go straight from the student to the instructor and never reach us.</li>
 <li><b>Children:</b> passes are sold to adults. We do not knowingly collect information from children under 13.</li></ul>
 </div></div></main>
 <script>fetch('../api/config').then(r => r.ok ? r.json() : null).then(c => { if (!c) return; if (c.seller) document.querySelector('[data-seller]').textContent = c.seller; if (c.email) { const a = document.querySelector('[data-mail]'); a.href = 'mailto:' + c.email; a.textContent = c.email; } }).catch(() => { });</script>
+<script defer src="../assets/visits.js"></script>
 </body></html>

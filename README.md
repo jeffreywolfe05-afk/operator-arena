@@ -13,3 +13,7 @@ A browser-based 3D process operator training simulator. Pick a map from the home
 The plants need no server: open `index.html`, or serve the folder with any static host. Selling passes needs the Cloudflare Worker in `server/`; read `server/README.md`.
 
 After a change to a plant, run `node test/check.js` (all plants, about 2 minutes) or `node test/check.js portline`. It plays every assignment's model solution, leaves each plant alone for an hour and checks that the level controllers settle.
+
+The 3D library is served from the site itself: `assets/three-r128.min.js` is three.js r128, unchanged from the npm package `three@0.128.0` (MIT license).
+
+The visit counter, `assets/visits.js`, is Cloudflare Web Analytics and is off until its token is filled in; the file says how. If the domain is ever proxied through Cloudflare with automatic Web Analytics, use only one of the two.

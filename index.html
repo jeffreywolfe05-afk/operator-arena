@@ -392,12 +392,13 @@ footer{padding:32px 0 28px}footer .wrap{grid-template-columns:minmax(0,1fr);gap:
     f.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y, n = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true') + (dx < 0 ? 1 : -1); if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(dy) && tabs[n]) show(tabs[n], true); }, { passive: true }); }
 })();
 </script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script defer src="assets/three-r128.min.js"></script>
 <script defer src="home/kit.js"></script>
 <script defer src="home/scenes1.js"></script>
 <script defer src="home/scenes2.js"></script>
 <script defer src="home/scenes3.js"></script>
 <script defer src="home/scenes4.js"></script>
 <script defer src="home/stage.js"></script>
+<script defer src="assets/visits.js"></script>
 </body>
 </html>
