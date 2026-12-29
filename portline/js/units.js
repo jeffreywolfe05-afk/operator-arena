@@ -53,7 +53,7 @@
       const F = 2600 * k * u.spd;
       sp.load = F / 2600;
       st('FI-101', lag(g('FI-101'), F, 3, dt));
-      const dx = (xv - (u.xv0 ?? xv)) / dt; u.xv0 = xv;
+      const way = xv * path, dx = (way - (u.way0 ?? way)) / dt; u.way0 = way; // any valve that shuts the way to the tanks gives the surge, also a tank valve
       u.surge = lag(u.surge || 0, Math.max(0, -dx) * (g('FI-101') / 2600) * 150, 4, dt);
       st('PI-101', lag(g('PI-101'), 0.3 + u.spd * (1.5 + 9 * (1 - k) ** 2) + u.surge, 2, dt));
       if (pumping && g('PI-101') >= 12) { PL.tripPump('SP-1', 'high loading-arm pressure (blocked line)'); }
@@ -298,7 +298,7 @@
       C('FIC-303', { desc: 'Reboiler steam', pv: 'FI-303', out: 'FV-303', sp: 2.4, hi: 5, kp: 0.5, ti: 8, op: 48 });
       C('PIC-306', { desc: 'Acid gas pressure', pv: 'PI-306', out: 'PV-306', sp: 0.9, hi: 3, kp: 2, ti: 20, dir: -1, op: 22 });
       C('LIC-307', { desc: 'Stripper bottoms level', pv: 'LI-307', out: 'FV-307', sp: 50, kp: 5, ti: 400, dir: -1, op: 50 });
-      F('sws-trap', { at: 'C-301', label: 'Check the reboiler steam trap', dur: 120, act: S => { if (S.u.sws.trap < 1) { S.u.sws.trap = 1; return 'Reboiler steam trap was stuck shut, condensate backing up into the bundle. Opened the bypass, trap cracked free. Reboiler should pick up.'; } return 'Steam trap cycling normally, condensate hot and clear.'; } });
+      F('sws-trap', { at: 'C-301', label: 'Check the reboiler steam trap', dur: 120, act: S => { if (S.u.sws.trap < 1) { S.u.sws.trap = 1; return 'The reboiler steam trap was stuck open, live steam was blowing straight through into the condensate line. Swapped to the spare trap. The reboiler should pick up.'; } return 'Steam trap cycling normally, condensate hot and clear.'; } });
       F('sws-sample', { at: 'C-301', label: 'Take a stripped water sample', dur: 240, act: S => `Lab result on stripped water: H₂S ${g('AI-305').toFixed(1)} ppm, NH₃ ${(g('AI-305') * 3.2 + 12).toFixed(0)} ppm.` });
       reg(S, SWS);
     },
@@ -319,7 +319,7 @@
       st('LI-307', clamp(g('LI-307') + (g('FI-302') - g('FI-307')) / 20 * 100 / 3600 * dt, 0, 100));
     },
     faults: [
-      { id: 'sws-trap', label: 'Reboiler steam trap sticks', apply: S => { S.u.sws.trap = 0.62; } },
+      { id: 'sws-trap', label: 'Reboiler steam trap sticks open', apply: S => { S.u.sws.trap = 0.62; } },
       { id: 'sws-p301', label: 'Feed pump P-301A trips', apply: S => PL.tripPump('P-301A', 'thermal overload') },
     ],
     g: [
@@ -731,11 +731,11 @@
       st('TI-703', lag(g('TI-703'), g('FI-702') > 0.5 ? Math.min(450, 40 + 360 * fire * Math.sqrt(8 / Fe)) : g('TI-703') * (fire ? 1.0005 : 0.998), 120, dt));
       st('TI-705', lag(g('TI-705'), g('TI-703') - 15, 200, dt));
       const steam = Math.sqrt(clamp(g('PI-502') / 40, 0, 1.2));
-      st('PI-704', lag(g('PI-704'), clamp(200 - 230 * pos(S, 'XV-704') * (1 - pos(S, 'FV-704')) * steam + u.leak * 140, 5, 1013), 30, dt));
+      u.P = lag(u.P ?? 20, clamp(200 - 230 * pos(S, 'XV-704') * (1 - pos(S, 'FV-704')) * steam + u.leak * 140, 5, 1013), 30, dt); st('PI-704', Math.min(200, u.P)); // the gauge stops at 200
       st('FI-707', lag(g('FI-707'), 200 * pos(S, 'FV-707'), 3, dt));
       st('PDI-708', Math.min(4, g('PDI-708') + 0.0001 * u.frate * (g('FI-707') / 80) * (g('FI-702') / 8) * dt));
       const hot = clamp((g('TI-703') - 200) / 100, 0, 1);
-      const raw = 1.6 + Math.max(0, g('PI-704') - 20) * 0.04 + Math.max(0, 320 - g('TI-703')) * 0.03;
+      const raw = 1.6 + Math.max(0, u.P - 20) * 0.04 + Math.max(0, 320 - g('TI-703')) * 0.03;
       st('AI-706', lag(g('AI-706'), clamp(raw * (0.4 + 0.6 * Math.exp(-g('FI-707') / (Fe * 10))), 0.5, 8), 300, dt));
       st('FI-709', lag(g('FI-709'), g('FI-702') * 0.75 * hot, 10, dt));
       st('FI-710', lag(g('FI-710'), g('FI-702') * 0.15 * hot, 10, dt));
