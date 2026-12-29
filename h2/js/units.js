@@ -142,7 +142,7 @@
       st('QI-114', qn);
       // capacitor banks follow the STATCOM: when it nears its limit for half a minute, a bank is switched to give it room
       { const c = S.ctl['QIC-114'], up = c.op > 92 && u.caps < 4, dn = c.op < 8 && u.caps > 0; u.capT = c.mode !== 'MAN' && u.statcom && (up || dn) ? u.capT + dt : 0; if (u.capT > 30) { u.capT = 0; u.caps += up ? 1 : -1; PL.log('sys', `Capacitor bank switched ${up ? 'in' : 'out'} automatically, ${u.caps} of 4 connected.`); } }
-      st('XI-110', load > 2 ? load / Math.hypot(load, qn) : 1);
+      st('XI-110', load > 2 ? Math.max(0.6, load / Math.hypot(load, qn)) : 1);
       if (g('XI-110') < 0.95 && load > 20) { u.pfT += dt; if (u.pfT > 600 && !S.alarms['GRID.PF']) PL.raise('GRID.PF', 'Power factor below 0.95 for 10 minutes: grid code breach reported', 2, { unit: 'pwr' }); } else { u.pfT = 0; PL.clearAlm('GRID.PF'); }
       // ---- rectifier transformers: copper losses ~ load², oil/winding time constant, fan cooling
       const Lt = elec / 207;
@@ -238,7 +238,7 @@
       C('JIC-201', { desc: 'PEM DC power (rectifier current)', pv: 'JI-203', out: 'IV-201', sp: 108, hi: 145, kp: 0.6, ti: 3, op: 80, mode: o.pemMode ?? 'CAS', from: 'JIC-101', cas: () => S.u.split ? S.u.split.pem : g('JI-203') });
       C('TIC-205', { desc: 'Stack outlet temperature (cooling water)', pv: 'TI-205', out: 'TV-205', sp: o.pemT ?? 60, hi: 100, kp: 3, ti: 150, dir: -1, op: 45 });
       C('PIC-209', { desc: 'Cathode hydrogen pressure', pv: 'PI-209', out: 'PV-209', sp: 30, hi: 40, kp: 2, ti: 15, dir: -1, op: 45 });
-      C('LIC-210', { drv: ['P-702A', 'P-702B'], desc: 'Oxygen separator level (make-up)', pv: 'LI-210', out: 'LV-210', sp: 55, kp: 8, ti: 900, op: 60 });
+      C('LIC-210', { drv: ['P-702A', 'P-702B'], desc: 'Oxygen separator level (make-up)', pv: 'LI-210', out: 'LV-210', sp: 55, kp: 16, ti: 1200, op: 60 });
       F('pem-cvm', { at: 'S-PEM', label: 'Read the cell voltage monitors on every stack', dur: 150, act: S => { const u = S.u.pem; return u.pin > 0.05 && !u.iso ? `CVM printout: stack S-207 has a group of cells reading ${Math.round(40 + 4 * u.pin)} mV low and its end plate is warmer than its neighbours. That is a membrane pinhole: hydrogen burning through to the anode. Isolate S-207.` : `CVM printout: all ${u.nS} stacks within ±${g('XI-213').toFixed(0)} mV, no hot cells.`; } });
       F('pem-polish', { at: 'D-210', label: 'Change the anode-loop polisher resin', dur: 420, act: S => { const u = S.u.pem; const was = u.polish < 0.8; u.polish = 1; return was ? 'Polisher resin was exhausted: brown and swollen. New mixed-bed resin loaded. Loop conductivity will fall over the next few minutes.' : 'Changed the polisher resin. The old bed still had some capacity.'; } });
       F('pem-p208', { at: 'P-208', label: 'Check circulation pumps P-208A/B', dur: 90, act: S => S.pmp['P-208A'].fault ? (S.pmp['P-208A'].fault = false, 'P-208A tripped on motor winding temperature. Cleaned the clogged cooling fins and meggered the motor: OK to reset and restart.') : 'Both circulation pumps sound normal, seals dry.' });
@@ -271,7 +271,7 @@
       st('FI-204', lag(g('FI-204'), h2, 2, dt)); st('II-201', i);
       st('XI-215', i > 0.02 ? 100 * Math.max(0, 1 - nx / nH2i) : 0);
       const dcW = area * i * V; st('JI-203', dcW / 1e6);
-      st('XI-214', h2 > 20 ? dcW / 1000 / h2 : g('XI-214'));
+      st('XI-214', h2 > 20 ? clamp(dcW / 1000 / h2, 40, 80) : g('XI-214'));
       st('AI-206', lag(g('AI-206'), i > 0.04 ? 100 * nx / (nx + i / (4 * FD)) : 0.3, 15, dt));
       // ---- heat: everything above the thermoneutral voltage (1.481 V) becomes heat in the stack
       const Qg = area * i * (V - 1.481) / 1000; u.Q = Qg; // kW
@@ -284,7 +284,7 @@
       u.qcool = Qc;
       const loss = 25 * (T - 18);
       st('TI-205', T + (Qg - Qc - loss) / 180000 * dt);
-      st('TI-217', Ch > 50 ? g('TI-205') - Qg / Ch : g('TI-205'));
+      st('TI-217', Ch > 50 ? Math.max(Math.min(Tcw, T), g('TI-205') - Qg / Ch) : g('TI-205')); // the cooler cannot go below its own water
       // ---- cathode pressure: hydrogen leaves through the back-pressure valve to purification (header + 1 bar)
       const Ph = (S.u.cmp ? g('PI-501') : 27) + 1.0;
       u.out = gasFlow(477, vf('PV-209'), g('PI-209'), Ph);
@@ -332,7 +332,7 @@
     },
     eqActions: {
       'S-PEM': [
-        { label: 'Reset PEM trip', fn: S => { const u = S.u.pem, pw = S.u.pwr; if (!u.trip) return 'The PEM block is not tripped.'; if (!pw.brk || pw.xtrip) return 'No rectifier supply: restore the grid breaker and transformer first.'; if (g('TI-205') > 70) return 'Stacks still above 70 °C: let them cool.'; if (g('PI-209') > 32) return 'Cathode pressure still high.'; if (u.flowT > 0) return 'Start an anode water circulation pump first.'; if (g('LI-210') < 25) return 'Raise the oxygen separator level above 25 % first.'; if (g('AI-212') > 2) return 'Anode water conductivity above 2 µS/cm: change the polisher resin first.'; if (S.ctl['JIC-201'].op > 1) return 'Put JIC-201 in MAN at 0 % before the reset.'; u.trip = ''; PL.clearAlm('PEM.TRIP'); PL.ack('PEM.TRIP'); return 'PEM trip reset. Raise JIC-201 to at least 20 % quickly: hydrogen-in-oxygen is high at very low current. Then put it back in CAS.'; } },
+        { label: 'Reset PEM trip', fn: S => { const u = S.u.pem, pw = S.u.pwr; if (!u.trip) return 'The PEM block is not tripped.'; if (!pw.brk || pw.xtrip) return 'No rectifier supply: restore the grid breaker and transformer first.'; if (g('TI-205') > 70) return 'Stacks still above 70 °C: let them cool.'; if (g('PI-209') > 32) return 'Cathode pressure still high.'; if (u.flowT > 0) return 'Start an anode water circulation pump first.'; if (g('LI-210') < 25) return 'Raise the oxygen separator level above 25 % first.'; if (g('AI-212') > 2) return 'Anode water conductivity above 2 µS/cm: change the polisher resin first.'; if (S.ctl['JIC-201'].op > 1) return 'Put JIC-201 in MAN at 0 % before the reset.'; u.trip = ''; u.rstT = S.t; PL.clearAlm('PEM.TRIP'); PL.ack('PEM.TRIP'); return 'PEM trip reset. Raise JIC-201 to at least 20 % quickly: hydrogen-in-oxygen is high at very low current. Then put it back in CAS.'; } },
         { label: 'Take 6 stacks to hot standby', fn: S => { const u = S.u.pem; if (u.nS <= 6) return 'Only 6 stacks are left in service: that is the minimum.'; u.nS -= 6; PL.log('op', `PEM: 6 stacks to hot standby, ${u.nS} in service.`); return `${u.nS} stacks now carry the PEM load. Each one runs at a higher current density, which keeps hydrogen-in-oxygen down at low power.`; } },
         { label: 'Bring 6 stacks back on line', fn: S => { const u = S.u.pem, mx = u.iso ? 23 : 24; if (u.nS >= mx) return 'All available stacks are in service.'; u.nS = Math.min(mx, u.nS + 6); PL.log('op', `PEM: stacks returned, ${u.nS} in service.`); return `${u.nS} stacks in service. Current density per stack drops: lower cell voltage, better efficiency at high load.`; } },
         { label: 'Isolate stack S-207', fn: S => { const u = S.u.pem; if (u.iso) return 'S-207 is already isolated.'; u.iso = true; u.nS = Math.min(u.nS, 23); u.pinRate = 0; PL.log('op', 'PEM: stack S-207 isolated (DC isolators open, water and gas valves closed).'); return u.pin > 0.05 ? 'S-207 isolated: its rectifier isolator is open and its gas and water valves closed. Hydrogen-in-oxygen should fall within a minute.' : 'S-207 isolated, although its cell voltages looked normal. 23 stacks in service.'; } },
@@ -410,7 +410,7 @@
       C('PIC-313', { desc: 'Hydrogen separator pressure', pv: 'PI-313', out: 'PV-313', sp: 30, hi: 40, kp: 2, ti: 15, dir: -1, op: 45 });
       C('LDIC-312', { desc: 'Separator level balance (sets O₂ − H₂ pressure)', pv: 'LDI-312', sp: 0, lo: -50, hi: 50, kp: 1.2, ti: 120, dir: 1, op: 50 });
       C('PDIC-314', { desc: 'O₂ − H₂ separator pressure difference', pv: 'PDI-314', out: 'PV-314', sp: 0, lo: -300, hi: 300, kp: 0.8, ti: 12, dir: -1, op: 50, mode: 'CAS', from: 'LDIC-312', cas: () => (S.ctl['LDIC-312'].op - 50) * 3 });
-      C('LIC-319', { desc: 'Separator average level (make-up)', pv: 'LI-319', out: 'LV-316', sp: 50, kp: 8, ti: 900, op: 55 });
+      C('LIC-319', { desc: 'Separator average level (make-up)', pv: 'LI-319', out: 'LV-316', sp: 50, kp: 16, ti: 1200, op: 55 });
       F('awe-lt', { at: 'D-310', label: 'Compare separator levels with the local gauges', dur: 240, act: S => { const u = S.u.awe; if ((u.lt || 0) > 2) { const off = u.lt; u.lt = 0; u.ltRate = 0; return `Local magnetic gauge on D-310 reads ${u.L1.toFixed(0)} %, the transmitter said ${(u.L1 + off).toFixed(0)} %: LI-310 had drifted ${off.toFixed(0)} % high (crystallised KOH on the diaphragm seal). Flushed and re-zeroed it. Expect the level controllers to move.`; } return `Local gauges agree with the transmitters: D-310 ${u.L1.toFixed(0)} %, D-311 ${u.L2.toFixed(0)} %.`; } });
       F('awe-koh', { at: 'D-311', label: 'Dose KOH from the lye make-up tank', dur: 360, act: S => { const u = S.u.awe, w0 = g('XI-315'); if (w0 > 29.5) return `Lye is already at ${w0.toFixed(1)} wt% KOH: no dosing needed.`; const tgt = 30.2, water = 42000 + (g('LI-319') - 50) * 250; const add = tgt / 100 * water / (1 - tgt / 100) - u.koh; u.koh += Math.max(0, add); return `Dosed ${Math.max(0, add / 1000).toFixed(1)} t of KOH (as 50 % solution) into the lye return. Concentration back near 30 wt%.`; } });
       F('awe-lab', { at: 'D-310', label: 'Take a lye and gas sample to the lab', dur: 240, act: S => `Lab: lye ${g('XI-315').toFixed(1)} wt% KOH, carbonate low. H₂ in O₂ ${g('AI-307').toFixed(2)} %, O₂ in H₂ ${g('AI-308').toFixed(3)} %.${S.u.awe.kohLoss ? ' KOH is lower than last week: lye is being lost somewhere, check the gas coolers for carry-over.' : ''}` });
@@ -422,7 +422,7 @@
       const run = !u.trip && !u.stby && pw.brk && !pw.xtrip;
       if (u.stby && S.ctl['JIC-301'].mode === 'CAS') S.vlv['IV-301'].cmd = 0;
       const icmd = run ? pos(S, 'IV-301') * AWE_IMAX * pw.lim : 0;
-      u.i = lag(u.i, icmd, 1, dt);
+      u.i = u.stby && !u.trip && pw.brk && !pw.xtrip ? ramp(u.i, 0, AWE_IMAX / 60, dt) : lag(u.i, icmd, 1, dt); // to standby in a minute: a sudden stop would pull the separator levels apart
       const i = u.i, Tout = g('TI-305'), Tin = g('TI-306'), Tav = (Tout + Tin) / 2;
       const area = AWE_AREA * u.nS / 8, Ph = g('PI-313') + 1.013;
       u.koh = Math.max(4000, u.koh - u.kohLoss / 3600 * dt);
@@ -433,7 +433,7 @@
       u.h2 = h2; u.o2 = h2 * 7.937;
       const dcW = area * iA * V; st('JI-303', dcW / 1e6);
       st('FI-304', lag(g('FI-304'), h2, 2, dt));
-      st('XI-317', h2 > 20 ? dcW / 1000 / h2 : g('XI-317'));
+      st('XI-317', h2 > 20 ? clamp(dcW / 1000 / h2, 40, 80) : g('XI-317'));
       // ---- gas purity: dissolved gas in the mixed lye return plus diffusion through the diaphragm, both ~ pressure
       const np = nrun(S, 'P-309A', 'P-309B');
       const Fl = g('FI-309'), nO2 = iA * eF / (4 * FD), nH2 = 2 * nO2;
@@ -453,7 +453,7 @@
       const Qc = X.hxDuty(Cl, 2400 * vf('TV-306') * cw, Tout, Tcw, 1100 * u.foul); u.qcool = Qc;
       const loss = 30 * (Tav - 18);
       st('TI-305', Tout + (Qg - Qc - loss) / 300000 * dt);
-      st('TI-306', lag(g('TI-306'), g('TI-305') - Qg / Cl, 8, dt));
+      st('TI-306', lag(g('TI-306'), Math.max(Math.min(Tcw, Tout), g('TI-305') - Qg / Cl), 8, dt)); // the cooler cannot go below its own water
       // ---- separators: H2 pressure by PV-313, O2 pressure by PV-314; the pressure difference pushes lye between them
       const Pdn = (S.u.cmp ? g('PI-501') : 27) + 1.0;
       u.out = gasFlow(297, vf('PV-313'), g('PI-313'), Pdn);
@@ -463,8 +463,8 @@
       u.Po = u.Po ?? g('PI-313');
       u.o2out = gasFlow(758, vf('PV-314'), u.Po, 1.0);
       u.Po = Math.max(0, u.Po + (u.o2 - u.o2out) / 3600 / 4.4 * dt);
-      st('PDI-314', (u.Po - g('PI-313')) * 1000);
-      u.ldi = clamp(lag(u.ldi ?? 0, g('PDI-314') / 2.5, 45, dt), -60, 60); const ldi = u.ldi; // hydrostatic: 1 % of level = 2.5 mbar of lye head
+      const pdi = (u.Po - g('PI-313')) * 1000; st('PDI-314', clamp(pdi, -300, 300)); // the transmitter stops at its range, the lye does not
+      u.ldi = clamp(lag(u.ldi ?? 0, pdi / 2.5, 45, dt), -60, 60); const ldi = u.ldi; // hydrostatic: 1 % of level = 2.5 mbar of lye head
       const yH = Math.min(0.5, 0.6 * X.psat(Tout) / Ph); u.h2w = u.out * yH / (1 - yH) * 18.015 / 2.016;
       const o2w = u.o2 * 0.012;
       const dm = S.u.utl ? S.u.utl.dmOK : 1;
@@ -498,7 +498,7 @@
     },
     eqActions: {
       'S-AWE': [
-        { label: 'Reset alkaline trip', fn: S => { const u = S.u.awe, pw = S.u.pwr; if (!u.trip) return 'The alkaline block is not tripped.'; if (!pw.brk || pw.xtrip) return 'No rectifier supply.'; if (Math.abs(g('LDI-312')) > 10) return 'Separator levels still more than 10 % apart: balance them first.'; if (g('LI-310') < 20 || g('LI-311') < 20) return 'Separator levels below 20 %.'; if (g('TI-305') > 90) return 'Lye still above 90 °C.'; if (u.flowT > 0) return 'Start a lye circulation pump first.'; if (S.ctl['JIC-301'].op > 1) return 'Put JIC-301 in MAN at 0 % before the reset.'; u.trip = ''; PL.clearAlm('AWE.TRIP'); PL.ack('AWE.TRIP'); return 'Alkaline trip reset. Ramp up gently to at least 25 % and return JIC-301 to CAS.'; } },
+        { label: 'Reset alkaline trip', fn: S => { const u = S.u.awe, pw = S.u.pwr; if (!u.trip) return 'The alkaline block is not tripped.'; if (!pw.brk || pw.xtrip) return 'No rectifier supply.'; if (Math.abs(g('LDI-312')) > 10) return 'Separator levels still more than 10 % apart: balance them first.'; if (g('LI-310') < 20 || g('LI-311') < 20) return 'Separator levels below 20 %.'; if (g('TI-305') > 90) return 'Lye still above 90 °C.'; if (u.flowT > 0) return 'Start a lye circulation pump first.'; if (S.ctl['JIC-301'].op > 1) return 'Put JIC-301 in MAN at 0 % before the reset.'; u.trip = ''; u.rstT = S.t; PL.clearAlm('AWE.TRIP'); PL.ack('AWE.TRIP'); return 'Alkaline trip reset. Ramp up gently to at least 25 % and return JIC-301 to CAS.'; } },
         { label: 'Hot standby / return to service', fn: S => { const u = S.u.awe; u.stby = !u.stby; if (u.stby) { PL.log('op', 'Alkaline block to hot standby: current off, lye circulating and kept warm.'); return 'Alkaline block in hot standby: no current, lye still circulating. The PEM block takes all the load.'; } PL.log('op', 'Alkaline block returned to service.'); return 'Alkaline block back in service: it will take its share at 8 MW per minute.'; } },
       ],
     },
@@ -562,7 +562,7 @@
       V('XV-409', { desc: 'Off-spec vent valve', kind: 'xv', stroke: 3, pos: 0 });
       C('TIC-403', { desc: 'Deoxo inlet temperature (preheater)', pv: 'TI-403', out: 'EV-403', sp: o.deoxoT ?? 70, hi: 200, kp: 1.5, ti: 40, op: 55 });
       C('TIC-410', { desc: 'Regeneration gas temperature (heater)', pv: 'TI-410', out: 'EV-410', sp: 250, hi: 320, kp: 1.2, ti: 60, op: 0, track: false });
-      C('LIC-406', { desc: 'Knock-out drum level (drain)', pv: 'LI-406', out: 'LV-406', sp: 40, kp: 5, ti: 300, dir: -1, op: 35 });
+      C('LIC-406', { desc: 'Knock-out drum level (drain)', pv: 'LI-406', out: 'LV-406', sp: 40, kp: 10, ti: 600, dir: -1, op: 35 });
       F('gtu-heater', { at: 'D-408', label: 'Repair the regeneration heater', dur: 360, act: S => { const u = S.u.gtu; if (!u.heat) { u.heat = true; PL.clearAlm('H-410.FAIL'); return 'Regeneration heater thyristor fuse had blown. Replaced the fuse and tested the elements: insulation OK, heater back in service.'; } return 'Regeneration heater healthy, all three element groups drawing current.'; } });
       F('gtu-ko', { at: 'D-406', label: 'Open the knock-out drum drain bypass', dur: 150, act: S => { const u = S.u.gtu; if (u.koStuck) { u.koStuck = false; S.vlv['LV-406'].stuck = false; return 'LV-406 was seized shut by scale. Drained the drum through the bypass, then freed and stroked the valve. Level control is back.'; } return 'KO drum drain working, sight glass at normal level.'; } });
       F('gtu-cat', { at: 'R-403', label: 'Sample before and after the deoxo', dur: 240, act: S => { const u = S.u.gtu; return `Lab: O₂ ${g('AI-402').toFixed(0)} ppm in, ${g('AI-405').toFixed(1)} ppm out; bed rise ${(g('TI-404') - g('TI-403')).toFixed(0)} °C. ${u.cat < 0.7 ? 'The catalyst is losing activity (likely poisoned by KOH aerosol from the alkaline block). Raising the inlet temperature buys activity until a catalyst change.' : 'Catalyst activity normal.'}`; } });
@@ -578,10 +578,10 @@
       st('FI-401', raw); st('AI-402', lag(g('AI-402'), ppm, 5, dt));
       const wIn = (pem ? pem.h2w : 0) + (awe ? awe.h2w : 0);
       // ---- deoxo: 2 H2 + O2 -> 2 H2O over palladium. Activity rises with temperature (Arrhenius), falls if poisoned
-      if (u.catRate) u.cat = Math.max(0.12, u.cat - u.catRate * dt);
+      if (u.catRate) u.cat = Math.max(u.catMin ?? 0.12, u.cat - u.catRate * dt);
       const Tin = g('TI-403'), Da = 14 * u.cat * Math.exp(-4000 * (1 / (Tin + 273.15) - 1 / 343.15)) * clamp(3500 / Math.max(500, raw), 0.5, 4);
       const conv = 1 - Math.exp(-Da), o2out = ppm * (1 - conv);
-      st('AI-405', lag(g('AI-405'), raw > 50 ? o2out : g('AI-405'), 20, dt));
+      if (raw > 50) u.o2x = lag(u.o2x ?? g('AI-405'), o2out, 20, dt); st('AI-405', Math.min(50, u.o2x ?? g('AI-405')));
       st('TI-404', lag(g('TI-404'), Tin + (raw > 50 ? 0.0167 * ppm * conv : 0) - 2, 50, dt));
       const preT = 25 + pos(S, 'EV-403') * 160 * clamp(3500 / Math.max(800, raw), 0.6, 2.5);
       st('TI-403', raw > 50 ? lag(Tin, preT, 30, dt) : lag(Tin, 25, 900, dt));
@@ -622,7 +622,7 @@
       const prod = (pos(S, 'XV-410') + pos(S, 'XV-409') > 0.01) ? net - toVent : 0;
       u.prod = prod; u.vent = toVent;
       st('FI-411', prod); st('FI-413', toVent);
-      st('AI-412', 100 - (g('AI-405') + g('AI-407')) / 1e4 - (S.u.utl ? S.u.utl.n2ppm || 0 : 0) / 1e4);
+      st('AI-412', 100 - ((u.o2x ?? 0) + g('AI-407')) / 1e4 - (S.u.utl ? S.u.utl.n2ppm || 0 : 0) / 1e4);
       u.bop = (raw / 3600 * 14.3 * Math.max(0, g('TI-403') - Tc) + (u.heat && heatOn ? pos(S, 'EV-410') * 320 : 0)) / 1000 + 0.05;
       // ---- balance (closes by stoichiometry: H2 burnt + O2 burnt = water formed)
       PL.bal('gtu', 'in', 'Raw H₂ from PEM and alkaline', raw, raw * HHV); PL.bal('gtu', 'in', 'Oxygen in raw H₂', nO * 32, 0); PL.bal('gtu', 'in', 'Water vapour in raw H₂', wIn, 0);
@@ -855,7 +855,7 @@
       if (!u.tOn) { S.vlv['XV-605'].cmd = 0; }
       const pre = S.pmp['K-609'].run; S.pmp['K-609'].load = pre ? 0.8 : 0;
       const Ptr = u.tOn ? zP(u.tm, TRV, u.tT) : 0;
-      const tin = pre ? -20 : 15 + 0.03 * Math.max(0, Pst - Ptr);
+      const t0 = 15 + 0.03 * Math.max(0, Pst - Ptr), tin = pre ? Math.max(-20, t0 - 160 / (14.3 * Math.max(1, g('FI-605')) / 3600)) : t0; // 200 kW of cooling: beyond about 1200 kg/h the gas leaves warmer
       st('TI-608', lag(g('TI-608'), tin, pre ? 120 : 20, dt));
       let fill = u.tOn ? gasFlow(16, vf('FV-605'), Pst, Ptr) * pos(S, 'XV-605') : 0;
       if (Ptr >= 300 && fill > 0) { fill = 0; S.vlv['XV-605'].cmd = 0; if (!u.full) { u.full = true; PL.log('sys', `Trailer reached 300 barg: filling stopped at ${(u.tm / TRCAP * 100).toFixed(0)} % of its 15 °C capacity.`); } }
@@ -962,7 +962,7 @@
       S.pmp['K-720'].permit = () => g('AI-719') > 0.4 ? 'Start permissive: hydrogen in oxygen must be below 0.4 %.' : null;
       S.pmp['P-701A'].permit = S.pmp['P-701B'].permit = () => g('LI-705') > 90 ? 'Start permissive: demin tank must be below 90 %.' : null;
       S.pmp['P-702A'].permit = S.pmp['P-702B'].permit = () => g('LI-705') < 10 ? 'Start permissive: demin tank must be above 10 %.' : null;
-      C('LIC-705', { desc: 'Demin tank level (RO/EDI production)', pv: 'LI-705', out: 'FV-701', sp: 62, kp: 10, ti: 2000, op: 55 });
+      C('LIC-705', { desc: 'Demin tank level (RO/EDI production)', pv: 'LI-705', out: 'FV-701', sp: 62, kp: 30, ti: 1800, op: 55 });
       C('TIC-708', { desc: 'Cooling water supply temperature (tower fans)', pv: 'TI-708', out: 'SV-708', sp: 24, hi: 50, kp: 4, ti: 120, dir: -1, op: 70 });
       C('FIC-717', { desc: 'Nitrogen purge flow', pv: 'FI-717', out: 'FV-717', sp: 0, hi: 500, kp: 0.3, ti: 5, op: 0, mode: 'MAN' });
       C('FIC-720', { drv: ['K-720'], desc: 'Oxygen sales flow', pv: 'FI-720', out: 'FV-720', sp: o.o2Sp ?? 15000, hi: 30000, kp: 0.3, ti: 8, op: 55 });
@@ -1028,10 +1028,10 @@
       const h2p = S.u.gtu ? S.u.gtu.prod : 0;
       st('FI-H2', lag(g('FI-H2'), h2p, 5, dt));
       const sec = h2p > 100 ? g('JI-108') * 1000 / h2p : 0;
-      st('XI-SEC', h2p > 100 ? lag(g('XI-SEC'), sec, 10, dt) : 0);
+      st('XI-SEC', h2p > 100 ? clamp(g('XI-SEC') > 1 ? lag(g('XI-SEC'), sec, 10, dt) : sec, 40, 90) : 0);
       st('XI-EFF', g('XI-SEC') > 1 ? LHV / g('XI-SEC') * 100 : 0);
       const hs = g('FI-204') + g('FI-304'); st('XI-STK', hs > 50 ? (g('JI-203') + g('JI-303')) * 1000 / hs : 0);
-      st('XI-722', h2p > 100 ? lag(g('XI-722'), (toTank / 0.75 + g('FI-713')) * 1000 / h2p, 30, dt) : 0);
+      st('XI-722', h2p > 100 ? Math.min(80, lag(g('XI-722'), (toTank / 0.75 + g('FI-713')) * 1000 / h2p, 30, dt)) : 0);
       u.bop = (roRun ? 0.2 * pos(S, 'FV-701') + 0.08 : 0) + 0.04 * nrun(S, 'P-702A', 'P-702B') + 0.55 * np + 0.75 * fan ** 3 + pwO2 / 1000 + 0.12 + 0.9;
       // ---- balance: water + oxygen (kg/h)
       const raw = toTank / 0.75 * 1000 + (u.div ? g('FI-701') / 0.75 * 1000 : 0);
