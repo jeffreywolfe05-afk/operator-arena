@@ -40,3 +40,4 @@
  .f1pic{height:150px;margin:-18px -16px 12px}
 }
 @media(min-width:701px) and (min-height:521px){.f1pic{margin:-24px -24px 16px;border-radius:16px 16px 0 0}}
+#f1c.st{position:sticky;z-index:18}
