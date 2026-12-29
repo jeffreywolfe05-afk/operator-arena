@@ -3,7 +3,7 @@
    The same bar follows a running shift onto the other pages of the plant, with the time left and the way back. */
 (() => {
   if (window.Mirror && Mirror.on) return; // the first window looks after the shift
-  const KEY = (window.MAPKEY || 'arena-lng') + '.run', SKIP = new Set(['listeners', 'def', 'src', 'c', 'h', 'sph', 'oph']), N = 225, EVERY = 8, $ = i => document.getElementById(i);
+  const KEY = (window.MAPKEY || 'arena-lng') + '.run', SKIP = new Set(['listeners', 'def', 'src', 'h', 'sph', 'oph']), N = 225, EVERY = 8, $ = i => document.getElementById(i);
   const plain = o => Array.isArray(o) || Object.getPrototypeOf(o) === Object.prototype || Object.getPrototypeOf(o) === null;
   // ---------- plant and marking to plain data: shared objects are kept as a path to the first place they were met ----------
   function enc(v, path, seen) {
@@ -15,7 +15,7 @@
     if (ArrayBuffer.isView(v)) return { $a: Array.from(v) };
     if (!plain(v)) return undefined;
     if (Array.isArray(v)) return v.map((x, i) => { const e = enc(x, path.concat(i), seen); return e === undefined ? null : e; });
-    const o = {}; for (const k in v) { if (SKIP.has(k)) continue; const e = enc(v[k], path.concat(k), seen); if (e !== undefined) o[k] = e; } return o;
+    const o = {}; for (const k in v) { if (SKIP.has(k) || k === 'c' && v[k] && v[k].q) continue; const e = enc(v[k], path.concat(k), seen); if (e !== undefined) o[k] = e; } return o;
   }
   // ---------- and back, into the objects a fresh start of the same assignment has just made ----------
   function dec(live, s, root) {
@@ -24,7 +24,7 @@
     if (s.$m) return new Map(s.$m.map(([k, x]) => [k, dec(null, x)]));
     if (Array.isArray(s)) { const a = s.map((x, i) => dec(Array.isArray(live) ? live[i] : null, x)); if (Array.isArray(live)) { live.length = 0; live.push(...a); return live; } return a; }
     const o = live && typeof live === 'object' && !Array.isArray(live) && plain(live) ? live : {};
-    for (const k in o) if (!(k in s) && !SKIP.has(k) && typeof o[k] !== 'function') delete o[k];
+    for (const k in o) if (!(k in s) && !SKIP.has(k) && !(k === 'c' && o[k] && o[k].q) && typeof o[k] !== 'function') delete o[k];
     for (const k in s) o[k] = dec(o[k], s[k]); return o;
   }
   class Ref { constructor(p) { this.p = p; } }
@@ -52,15 +52,15 @@
   function save() {
     const r = window.APP && APP.run, S = PL.S; if (!r || r.done || !r.src || r.src.custom && !r.src.spec || S.t < 1 || S.settling) return;
     try { const h = {}; for (const t of Object.values(S.tags)) h['t' + t.id] = pack(t.h, S.hi); for (const c of Object.values(S.ctl)) { h['s' + c.id] = pack(c.sph, S.hi); h['o' + c.id] = pack(c.oph, S.hi); }
-      const seen = new Map(), root = enc({ S, r }, [], seen); localStorage.setItem(KEY, JSON.stringify({ v: 1, id: r.src.id, spec: r.src.custom ? r.src.spec : undefined, title: r.src.title, unit: r.src.unit, t: S.t, left: r.src.limit - S.t, at: Date.now(), early: r.early || 0, root, h }));
+      const seen = new Map(), root = enc({ S, r }, [], seen); localStorage.setItem(KEY, JSON.stringify({ v: 1, id: r.src.id, spec: r.src.custom ? r.src.spec : undefined, title: r.src.title, unit: r.src.unit, t: S.t, left: r.src.limit - S.t, at: Date.now(), early: r.early || 0, ask: r.calls.map(c => c.at == null ? 0 : { q: c.c.q, o: c.c.o, why: c.c.why }), root, h }));
     } catch (e) { drop(); }
   }
   function resume(k) {
     const def = CONTENT.SCN.find(s => s.id === k.id) || k.spec && window.ArenaX && ArenaX.compile && ArenaX.compile(k.spec); if (!def) { drop(); return false; }
     try {
-      APP.startScn(def, k.early, true); APP.closeModal(); const root = { S: PL.S, r: APP.run }; dec(root, k.root); link(root, root);
+      APP.startScn(def, k.early, true); APP.closeModal(); const root = { S: PL.S, r: APP.run }; dec(root, k.root); link(root, root); (k.ask || []).forEach((a, i) => { const c = APP.run.calls[i]; if (a && c) c.c = Object.assign({}, c.c, a); }); // a question asked before the reload keeps the readings it was asked with
       const S = PL.S; for (const t of Object.values(S.tags)) if (k.h['t' + t.id]) unpack(k.h['t' + t.id], t.h, S.hi); for (const c of Object.values(S.ctl)) if (k.h['s' + c.id]) { unpack(k.h['s' + c.id], c.sph, S.hi); unpack(k.h['o' + c.id], c.oph, S.hi); }
-      S.paused = true; S.speed = 1; APP.refresh(); location.hash = 'control'; APP.toast('Your shift is back, paused where you left it. Press play to go on.'); return true;
+      S.paused = true; S.speed = 1; APP.refresh(); location.hash = 'control'; APP.toast('Your shift is back, paused where you left it. Press play to go on.'); if (window.Rewind) Rewind.back(); return true;
     } catch (e) { console.error('resume', e); drop(); PL.reset({}); APP.endRun(); APP.refresh(); APP.toast('Your last shift could not be brought back. Start it again from the list.'); return false; }
   }
   // the shift that would be lost if another one began: the one that is running, or the one that waits on this device

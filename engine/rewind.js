@@ -73,18 +73,22 @@ window.Rewind = (() => {
 
   // ---------- where the points went, and the moment behind each loss ----------
   const cmdsOf = q => String(q[1] || '').split(';').map(c => c.trim().split(/\s+/)).filter(c => c[1]);
+  const nameOf = id => { const S = PL.S, o = S.ctl[id] || S.pmp[id] || S.vlv[id] || S.eq[id] || S.field[id] || {}; return String(o.desc || o.label || o.name || '').replace(/ \([^)]*\)$/, ''); };
   function cause(r, T) { // the move that was missing, or went the wrong way, before something broke at T
     const d = r.def, e = Math.max(0, ...r.evT.filter(t => t <= T)), M = (d.run || []).map(q => ({ t: q[0] - r.early, c: cmdsOf(q) })).filter(q => q.c.length && q.t <= T), mine = r.moves.filter(m => m.t <= T);
-    const val = m => { const q = m.text.match(/(?:setpoint|output) (-?[\d.]+)/); return q ? +q[1] : null; }, on = id => mine.filter(m => m.text.startsWith(id + ' ') || m.text.includes(id));
-    const last = {}; let best = null; const take = x => { if (!best || x.t < best.t) best = x; };
-    for (const q of M) for (const [w, id, x] of q.c) {
-      const c = PL.S.ctl[id], v0 = id in last ? last[id] : w === 'sp' ? (r.pv0 || {})[id] : null; if (w === 'sp' || w === 'op') last[id] = +x; if (q.t < e - 30) continue;
-      const L = on(id); if (!L.length || L.every(m => m.t > q.t + 150)) { take({ t: q.t - 20, kind: 'miss', id, desc: (c || PL.S.pmp[id] || PL.S.vlv[id] || PL.S.eq[id] || PL.S.field[id] || {}).desc || (PL.S.field[id] || PL.S.eq[id] || {}).label || '' }); continue; }
-      if (w === 'sp' && v0 != null && +x !== v0) { const bad = L.find(m => { const v = val(m); return / setpoint /.test(m.text) && v != null && (v - v0) * (+x - v0) < 0; }); if (bad) take({ t: bad.t - 5, kind: 'move', text: bad.text }); }
-    }
-    if (best) return best;
+    const val = m => { const q = m && m.text.match(/(?:setpoint|output) (-?[\d.]+)/); return q ? +q[1] : null; }, on = id => mine.filter(m => m.text.startsWith(id + ' ') || m.text.includes(id));
+    const look = (from, only) => {
+      const last = {}; let best = null; const take = x => { if (!best || x.t < best.t) best = x; };
+      for (const q of M) for (const [w, id, x] of q.c) {
+        const set = w === 'sp' || w === 'op', v0 = id in last ? last[id] : w === 'sp' ? (r.pv0 || {})[id] : null; if (set) last[id] = +x; if (q.t < from || only && id !== only) continue;
+        const L = on(id), l = L.filter(m => m.t <= q.t + 150), miss = () => take({ t: q.t - 20, kind: 'miss', w, id, desc: nameOf(id) }); if (!l.length) { miss(); continue; }
+        const k = l.length - 1, v = val(l[k]), go = v0 == null ? 0 : +x - v0, p = k && val(l[k - 1]) != null ? val(l[k - 1]) : v0; if (!set || v == null || !go || w === 'op' && !/ output /.test(l[k].text)) continue;
+        if ((v - v0) * go <= 0) (v - p) * go < 0 ? take({ t: l[k].t - 5, kind: 'move', id, text: l[k].text }) : miss(); else if (Math.abs(v - v0) > 1.6 * Math.abs(go) && Math.abs(v - +x) > 0.03 * ((PL.S.ctl[id] || {}).hi - (PL.S.ctl[id] || {}).lo || 1e9)) take({ t: l[k].t - 5, kind: 'move', id, text: l[k].text });
+      } return best;
+    };
+    let best = r.evT.filter(t => t <= T).length > 1 ? look(e - 30) : look(0); if (best && best.id) best = look(0, best.id) || best; best = best || look(0); if (best) return best; // after the last trouble, unless the same control was already wrong before it
     const ids = new Set(M.flatMap(q => q.c.map(c => c[1]))), odd = mine.filter(m => m.t >= Math.max(e, T - 600) && ![...ids].some(id => m.text.includes(id))).pop(); if (odd) return { t: odd.t - 5, kind: 'move', text: odd.text };
-    const near = M.filter(q => q.t >= e - 30 && q.t > T - 900).pop(); if (near) return { t: near.t - 20, kind: 'late', id: near.c[0][1], desc: (PL.S.ctl[near.c[0][1]] || {}).desc || '' };
+    const near = M.filter(q => q.t >= e - 30 && q.t > T - 900).pop(); if (near) return { t: near.t - 20, kind: 'late', id: near.c[0][1], desc: nameOf(near.c[0][1]) };
     return e ? { t: e - 5, kind: 'event' } : { t: T - 180, kind: 'before' };
   }
   function moments(r, G) { // 1 to 3 of them, the most expensive first
@@ -105,16 +109,103 @@ window.Rewind = (() => {
     }
     const out = []; L.sort((a, b) => b.p - a.p);
     for (const { p, x } of L) { const c = at(Math.max(0, x.t)); if (!c) continue; const m = out.find(m => Math.abs(m.t - c.t) < 45); if (m) { m.p += p; if (c.t < m.t) { m.t = c.t; } if (!m.what.includes(x.what)) m.what.push(x.what); } else out.push({ t: c.t, p, x, what: [x.what] }); }
-    out.sort((a, b) => b.p - a.p); return out.filter((m, i) => i === 0 || m.p >= 4).slice(0, 3).map(m => ({ t: m.t, p: Math.round(m.p), text: say(m.x), what: m.what[0], more: m.what.length - 1 }));
+    out.sort((a, b) => b.p - a.p); return out.filter((m, i) => i === 0 || m.p >= 4).slice(0, 3).map(m => ({ t: m.t, p: Math.round(m.p), text: say(m.x), what: m.what[0].replace(/ \((?:broken|left|aim)[^)]*\)$/, '') }));
   }
-  const say = x => { const who = x.desc ? `${x.desc.replace(/ \([^)]*\)$/, '')} (${x.id})` : x.id; return x.kind === 'miss' ? `before ${who} had to move` : x.kind === 'late' ? `before the move on ${who}` : x.kind === 'move' ? `before your move: ${x.text}` : x.kind === 'big' ? `before the big step on ${x.id}` : x.kind === 'call' ? 'before the decision' : x.kind === 'event' ? 'just before the trouble' : 'three minutes before it broke'; };
+  const say = x => {
+    const d = x.desc && x.desc !== x.id ? /^[A-Z][a-z]/.test(x.desc) ? x.desc[0].toLowerCase() + x.desc.slice(1) : x.desc : '', nm = !d || !x.id ? x.id : d.includes(x.id) ? d : `${x.id} (${d})`, need = { start: 'had to start', stop: 'had to stop', open: 'had to open', close: 'had to close', reset: 'had to be reset', act: 'needed you' }[x.w] || 'had to move';
+    return x.kind === 'miss' ? x.w === 'call' ? `before the outside crew was needed: ${d || x.id}` : `before ${nm} ${need}` : x.kind === 'late' ? `before the move on ${nm}` : x.kind === 'move' ? `before your move: ${x.text}` : x.kind === 'big' ? `before the big step on ${x.id}` : x.kind === 'call' ? 'before a decision' : x.kind === 'event' ? 'just before the trouble' : 'three minutes before it went wrong';
+  };
   // what came next in the first run
-  const story = r => { const L = r.log.map(x => ({ t: x.t, k: x.k, text: x.text })).concat(PL.S.trips.map(q => ({ t: q.t, k: 'trip', text: 'Trip: ' + q.desc }))).filter(x => x.t >= 0).sort((a, b) => a.t - b.t); return { T: PL.S.t, L }; };
+  const story = r => { const T = PL.S.t, L = r.log.map(x => ({ t: x.t, k: x.k, text: x.text })).concat(PL.S.trips.map(q => ({ t: q.t, k: 'trip', text: 'Trip: ' + q.desc })), r.def.obj.map((o, i) => o.k !== 'keep' && r.st[i] === 'bad' && { t: T, k: 'miss', text: o.t }).filter(Boolean)).filter(x => x.t >= 0).sort((a, b) => a.t - b.t); return { T, L }; };
   function next(st, t) {
-    const L = st.L.filter(x => x.t > t + 1 && (x.k === 'event' || x.k === 'alarm' || x.k === 'trip' || x.k === 'bad' && /^Limit/.test(x.text))), a = L[0]; if (!a) return 'Nothing broke after this point the first time.';
-    const nm = x => x.k === 'event' ? x.text : x.k === 'alarm' ? `alarm “${x.text}”` : x.text.replace(/^Limit broken: /, 'limit broken, “') + (x.k === 'bad' ? '”' : ''), b = a.k === 'event' && L.find(x => x.k !== 'event'), last = b || a, moved = st.L.some(x => x.k === 'move' && x.t > t + 1 && x.t < last.t);
-    return `${moved ? 'If you play it the same way' : 'If nothing changes'}: ${nm(a)} in ${mmss(a.t - t)}${b ? `, then ${nm(b)} in ${mmss(b.t - t)}` : ''}.`;
+    const L = st.L.filter(x => x.t > t + 1 && (/^(event|alarm|trip|miss)$/.test(x.k) || x.k === 'bad' && /^Limit/.test(x.text))), a = L[0]; if (!a) return 'Nothing broke after this point the first time.';
+    const nm = x => x.k === 'event' ? x.text : x.k === 'alarm' ? `the alarm “${x.text}”` : x.k === 'trip' ? x.text.replace(/^Trip: /, 'a trip, “') + '”' : x.k === 'miss' ? `the shift ends without “${x.text}”` : x.text.replace(/^Limit broken: /, 'the limit “') + '” is broken';
+    const b = a.k === 'event' && L.find(x => x.k !== 'event' && x.t > a.t + 5), end = b || a, moved = st.L.some(x => x.k === 'move' && x.t > t + 1 && x.t < end.t), put = x => `${nm(x)} in ${mmss(x.t - t)}`;
+    return `${moved ? 'If you play it the same way' : 'If nothing changes'}: ${put(a)}${b ? `, then ${put(b)}` : ''}.`;
   }
   const api = { snap, put, go, at, moments, next, story, mmss, onSec, get on() { const r = run(); return !!(r && r.practice); }, get list() { return cps; }, get shift() { return cur; }, ghost() {}, back() {} };
   return api;
+})();
+
+// ---------- what the player sees: a block in the debrief, the way back, and the practice result ----------
+(() => {
+  if (!window.APP || !Rewind.go || !document.body || !document.head) return;
+  const $ = i => document.getElementById(i), esc = APP.esc, { mmss } = Rewind, clamp = PL.clamp;
+  { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '../engine/rewind.css'; document.head.append(l); }
+  let F = null; // the first run: what happened, its marks, its trends and the moments worth going back to
+  let sel = 0;  // the point chosen on the time line
+  const held = on => { try { Profile.hold(on); } catch (e) { console.error(e); } }; // the record of the player stands still during practice
+
+  // ---------- the block ----------
+  const tags = t => esc(t).replace(/\b[A-Z]{1,5}-\d{3}[A-Z]?\b/g, '<span class="rw-tg">$&</span>'); // a tag stays on one line
+  const col = p => p >= 75 ? '#3ecf6e' : p >= 65 ? '#f2c200' : '#ff9a5c';
+  function block() {
+    const T = F.st.T, X = t => (clamp(t / T, 0, 1) * 100).toFixed(2) + '%', tick = (re, cl) => F.st.L.filter(x => re(x)).map(x => `<i class="${cl(x)}" style="left:${X(x.t)}"></i>`).join('');
+    const lost = tick(x => x.k === 'trip' || x.k === 'miss' || x.k === 'bad' && !/^Big/.test(x.text), x => x.k === 'trip' ? 'trip' : 'bad'), alm = tick(x => x.k === 'alarm' || x.k === 'event', x => x.k), mv = tick(x => x.k === 'move', () => 'move');
+    const n = F.mom.length, has = c => [lost, alm].some(q => q.includes(`class="${c}"`));
+    return `<section class="rw" id="rw"><h3>Rewind</h3><p>${n ? `Go back to ${n === 1 ? 'the moment' : 'a moment'} that cost you points and play on from there. The plant is exactly as it was.` : 'Go back to any point and play on from there. The plant is exactly as it was.'}</p>
+      ${n ? `<div class="rw-m">${F.mom.map((m, i) => `<button type="button" data-rw="pick" data-t="${m.t}" aria-pressed="false"><time>${mmss(m.t)}</time><span><b>${tags(m.text)}</b><small>${tags(m.what)}</small></span><em>−${m.p}</em></button>`).join('')}</div>` : ''}
+      <div class="rw-t" id="rwT" role="slider" tabindex="0" aria-label="Moment to go back to" aria-valuemin="0" aria-valuemax="${Math.round(T)}"><div class="rw-l"><small>Lost</small><div>${lost}</div></div><div class="rw-l"><small>Alarms</small><div>${alm}</div></div><div class="rw-l"><small>Moves</small><div>${mv}</div></div><div class="rw-c"><u></u><b></b></div></div>
+      <div class="rw-x"><span>0:00</span><span>${mmss(T / 2)}</span><span>${mmss(T)}</span></div>
+      <p class="rw-k">${has('bad') ? '<span class="bad">goal or decision lost</span>' : ''}${has('trip') ? '<span class="trip">trip</span>' : ''}${has('event') ? '<span class="event">trouble</span>' : ''}${has('alarm') ? '<span class="alarm">alarm</span>' : ''}${mv ? '<span class="move">your move</span>' : ''}</p>
+      <p class="rw-n" id="rwN" aria-live="polite"></p><button type="button" class="pri rw-go" data-rw="go"></button><p class="note rw-f">Practice only: it does not change your best score, rank or profile.</p></section>`;
+  }
+  function pick(t, exact) {
+    const c = Rewind.at(t), e = $('rwT'); if (!c || !e) return; sel = c.t; const p = clamp((exact ? c.t : t) / F.st.T, 0, 1) * 100, q = e.querySelector('.rw-c');
+    q.style.setProperty('--p', p + '%'); q.querySelector('b').textContent = mmss(c.t); q.classList.toggle('lt', p < 8); q.classList.toggle('rt', p > 92); e.setAttribute('aria-valuenow', Math.round(c.t)); e.setAttribute('aria-valuetext', mmss(c.t));
+    document.querySelectorAll('.rw-m button').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.t - c.t) < 0.5)); $('rwN').innerHTML = tags(Rewind.next(F.st, c.t)); document.querySelector('.rw-go').textContent = `Rewind to ${mmss(c.t)}`;
+  }
+  function show(where) { // into the debrief that is open
+    const mb = $('modalBody'); if (!mb || !F || !Rewind.list.length) return; const d = document.createElement('div'); d.innerHTML = block(); const n = d.firstElementChild; where(mb, n); pick(F.mom.length ? F.mom[0].t : F.st.T / 2, true);
+  }
+  document.addEventListener('arena:result', ev => {
+    const r = APP.run, d = ev.detail; if (!r || r.practice || !d || !Array.isArray(d.cats) || r !== Rewind.shift || !Rewind.list.length) return;
+    if (!d.repeat || !F || F.r !== r) try { const G = { score: d.score, cats: d.cats, pen: penOf(d), flat: d.pen }; F = { r, G, st: Rewind.story(r), mom: Rewind.moments(r, G), ser: series(r), marks: r.st.slice() }; } catch (e) { console.error('rewind', e); F = null; }
+    show((mb, n) => { const a = mb.querySelector('.bd-l') || mb.querySelector('.mbtns'); a ? a.after(n) : mb.append(n); });
+  });
+  const penOf = d => { const c = new Set(d.cats.flatMap(k => k.why.map(w => w[1] + w[0]))); return d.pen.filter(p => !c.has(p[0] + p[1])); }; // the ceilings, without what the five parts already list
+  function series(r) { const S = PL.S, o = {}, n = Math.min(PL.HN - 2, Math.ceil(S.t)), u = r.def.unit; for (const t of Object.values(S.tags)) if (t.unit === u || r.tags.includes(t.id)) o[t.id] = Float32Array.from(PL.series(t.h, n)); return { t0: S.t - n, n, v: o }; }
+
+  // ---------- going back ----------
+  function back(t) {
+    if (!F || PL.S !== F.r_S && F.r_S) { APP.toast('This shift is no longer in memory. Start it again to use Rewind.'); return; }
+    F.r_S = PL.S; held(true); const tag = { at: 0, first: { score: F.G.score, cats: F.G.cats, flat: F.G.flat, st: F.marks, T: F.st.T } }, c = Rewind.go(t, tag);
+    if (!c) { APP.toast('This moment is no longer in memory.'); return; } tag.at = c.t; mark(); APP.closeModal(); if (location.hash !== '#control') location.hash = 'control'; APP.refresh(); const S = PL.S, r = APP.run, lost = r.def.obj.filter((o, i) => r.st[i] === 'bad'), al = Object.values(S.alarms).filter(a => a.active).length;
+    APP.modal(`<p class="rw-p">Practice · does not count</p><h2 class="rw-h">Back at ${mmss(c.t)}</h2><p class="rw-n">${tags(Rewind.next(F.st, c.t))}</p><p>The plant is paused, exactly as it was: ${al === 1 ? 'one alarm' : al ? al + ' alarms' : 'no alarms'}, ${mmss(r.def.limit - S.t)} left on the clock.${lost.length ? ` ${lost.length === 1 ? 'One goal was' : lost.length + ' goals were'} already lost by then.` : ''} A thin white line on the trend shows your first run.</p><div class="mbtns"><button class="pri" data-m="bd-go">Press play</button><button data-m="bd-back">Look at the board first</button></div>`, 'call');
+  }
+  const mark = () => { document.body.classList.toggle('practice', Rewind.on); if (!APP.run) held(false); }; // left without a new shift: the record goes on
+
+  // ---------- the result of a practice run ----------
+  Rewind.finish = r => { // called by finishScn in place of the graded debrief: nothing is stored and no result is announced
+    document.dispatchEvent(new CustomEvent('arena:end')); const G = Board.grade(r), A = r.practice.first, d = r.def, up = G.score - A.score, mine = !!(F && F.r === r && Rewind.list.length);
+    const base = t => String(t).replace(/ \((broken|left)[^)]*\)$|: score capped.*$/, '').replace(/[\d:]+/g, '#'), was = A.flat.map(x => [base(x[0]), x[1], x[0]]), now = G.flat.map(x => [base(x[0]), x[1], x[0]]);
+    const diff = (P, Q) => { const out = []; for (const [k, p, t] of P) { const o = out.find(x => x.k === k); if (o) o.p += p; else out.push({ k, p, t }); } for (const o of out) o.p -= Q.filter(x => x[0] === k(o)).reduce((a, x) => a + x[1], 0); return out.filter(o => o.p > 0).sort((a, b) => b.p - a.p).slice(0, 5); }, k = o => o.k;
+    const won = diff(was, now), lost = diff(now, was), full = Board.debriefHtml(r, G, null, ''), rest = full.slice(full.indexOf('<h3>Goals</h3>')).replace(/<details class="bd-d" open>/, '<details class="bd-d">').replace(/<button class="mlink" data-m="list">.*$/, '');
+    const list = (h, L, s, c) => L.length ? `<h3>${h}</h3><ul class="bd-p ${c}">${L.map(o => `<li><span>${esc(o.t.replace(/: score capped at.*/, ''))}</span><b>${s}${o.p}</b></li>`).join('')}</ul>` : '';
+    APP.modal(`<p class="rw-p">Practice · does not count</p><p class="note">${esc(d.title)} · from ${mmss(r.practice.at)} to ${mmss(PL.S.t)}</p>
+      <div class="rw-v"><div><small>First run</small><b style="color:${col(A.score)}">${A.score}</b></div><i aria-hidden="true">→</i><div><small>This time</small><b style="color:${col(G.score)}">${G.score}</b></div><em class="${up > 0 ? 'up' : ''}">${up > 0 ? '+' + up : up < 0 ? '−' + -up : 'Same score'}</em></div>
+      <p>${up > 0 ? `Going back to ${mmss(r.practice.at)} saved ${up} point${up === 1 ? '' : 's'}.${G.score >= 65 && A.score < 65 ? ' That would have been a pass.' : ''} Now do it in a full shift, where it counts.` : up < 0 ? 'This one went worse than the first. Go back and try another way.' : G.score >= 90 ? 'Both runs were clean.' : 'What you changed did not move the score. Try an earlier moment.'}</p>
+      <div class="mbtns">${mine && up <= 0 ? `<button class="pri" data-rw="again">Rewind to ${mmss(r.practice.at)} again</button><button data-m="retry">Full shift for a real score</button>` : `<button class="pri" data-m="retry">Full shift for a real score</button>${mine ? `<button data-rw="again">Rewind to ${mmss(r.practice.at)} again</button>` : ''}`}</div>
+      ${chart(r)}${list('What the change saved', won, '+', 'won')}${list('What it cost this time', lost, '−', '')}<span id="rwAt"></span>${rest}<button class="mlink" data-m="list">All assignments</button>`, 'done');
+    if (mine) show((mb, n) => $('rwAt').replaceWith(n)); mark();
+  };
+  function chart(r) { // the reading the main goal is about, both runs on one time line
+    if (!F || F.r !== r) return ''; const S = PL.S, id = r.tags.find(q => F.ser.v[q]), t = id && S.tags[id]; if (!t) return ''; const T = Math.max(S.t, F.st.T), W = 600, H = 120, n2 = Math.min(PL.HN - 2, Math.ceil(S.t)), a = F.ser.v[id], b = PL.series(t.h, n2), at = r.practice.at;
+    const P = [...a].map((v, i) => [F.ser.t0 + i, v]), Q = b.map((v, i) => [S.t - n2 + i, v]).filter(q => q[0] >= at - 1), all = P.concat(Q).map(q => q[1]).filter(v => v === v); if (all.length < 4) return ''; let lo = Math.min(...all), hi = Math.max(...all); const m = (t.hi - t.lo) * 0.04; if (hi - lo < m) { const c = (hi + lo) / 2; lo = c - m / 2; hi = c + m / 2; } const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    const line = L => { const s = Math.max(1, Math.ceil(L.length / 300)); return L.filter((q, i) => (i % s === 0 || i === L.length - 1) && q[1] === q[1]).map(q => `${(q[0] / T * W).toFixed(1)},${(H - (q[1] - lo) / (hi - lo) * H).toFixed(1)}`).join(' '); };
+    return `<h3>Both runs</h3><div class="rw-g"><p><b>${esc(id)}</b> ${esc(t.desc.replace(/ \([^)]*\)$/, ''))}, ${esc(t.eu)}</p><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(id)} in the first run and this time"><polyline class="a" points="${line(P)}"/><polyline class="b" points="${line(Q)}"/><line x1="${at / T * W}" x2="${at / T * W}" y1="0" y2="${H}"/></svg><div class="rw-x"><span>0:00</span><span>${mmss(T / 2)}</span><span>${mmss(T)}</span></div><p class="rw-k"><span class="ga">first run</span><span class="gb">this time</span><span class="gc">where you went back</span></p></div>`;
+  }
+  // the first run behind the pens of the trend, called by drawTrend for each pen
+  Rewind.ghost = (x, id, n, sc, L, w) => {
+    if (!F || !Rewind.on || F.r !== APP.run) return; const v = F.ser.v[id]; if (!v) return; const end = PL.S.t, off = Math.round(end - n + 1 - F.ser.t0), top = sc(1e12), low = sc(-1e12); x.save(); x.strokeStyle = 'rgba(232,238,251,.55)'; x.lineWidth = 1.2; x.beginPath(); let m = false;
+    for (let k = Math.max(0, Math.round(APP.run.practice.at - end + n - 1)); k < n; k++) { const q = v[k + off]; if (q == null || q !== q || sc(q) === top || sc(q) === low) { m = false; continue; } const px = L + w * k / (n - 1), py = sc(q); m ? x.lineTo(px, py) : x.moveTo(px, py); m = true; } x.stroke(); x.restore();
+  };
+
+  // ---------- presses ----------
+  document.addEventListener('click', e => { const b = e.target.closest('[data-rw]'); if (!b) return; const w = b.dataset.rw; if (w === 'pick') pick(+b.dataset.t, true); else if (w === 'go') back(sel); else if (w === 'again') back(APP.run.practice.at); });
+  let drag = false; const to = e => { const b = $('rwT').querySelector('.rw-l div').getBoundingClientRect(); pick(clamp((e.clientX - b.left) / b.width, 0, 1) * F.st.T); };
+  document.addEventListener('pointerdown', e => { if (F && e.target.closest('#rwT')) { drag = true; to(e); } }); document.addEventListener('pointermove', e => { if (drag && $('rwT')) to(e); }); for (const v of ['pointerup', 'pointercancel']) document.addEventListener(v, () => { if (drag && $('rwT')) pick(sel, true); drag = false; });
+  document.addEventListener('keydown', e => { if (e.target.id !== 'rwT' || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); const L = Rewind.list, i = L.indexOf(Rewind.at(sel)); pick(L[clamp(i + (e.key === 'ArrowLeft' ? -1 : 1), 0, L.length - 1)].t, true); });
+  Rewind.back = () => { if (Rewind.on) held(true); mark(); }; // a practice run that came back after a reload is still practice
+  PL.on('reset', () => { F = null; held(false); setTimeout(mark, 0); }); setInterval(mark, 700); Rewind.back();
 })();
