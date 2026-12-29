@@ -257,10 +257,10 @@
       C('PIC-205', { desc: 'Steam drum pressure (coolant temperature)', pv: 'PI-205', out: 'PV-205', sp: D.Pd, hi: 45, kp: 3, ti: 200, dir: -1, op: 65, from: 'TIC-201', cas: () => 15 + S.ctl['TIC-201'].op * 0.3 });
       C('TIC-201', { desc: 'Catalyst temperature (master of PIC-205 in CAS)', pv: 'TI-201', out: '', sp: D.T, lo: 150, hi: 350, kp: 1.2, ti: 300, op: 50, mode: 'MAN' });
       C('LIC-206', { drv: ['P-207A', 'P-207B'], desc: 'Steam drum level', pv: 'LI-206', out: 'LV-206', sp: 50, kp: 5, ti: 250, op: 58 });
-      C('AIC-215', { desc: 'Ethyl chloride moderator', pv: 'AI-215', out: 'FV-215', sp: o.ecl ?? 2.0, hi: 6, kp: 0.8, ti: 150, op: 50 * (o.ecl ?? 2.0) / 2 });
+      C('AIC-215', { drv: ['P-215'], desc: 'Ethyl chloride moderator', pv: 'AI-215', out: 'FV-215', sp: o.ecl ?? 2.0, hi: 6, kp: 0.8, ti: 150, op: 50 * (o.ecl ?? 2.0) / 2 });
       S.vlv['FV-215'].pos = S.vlv['FV-215'].cmd = S.ctl['AIC-215'].op;
       F('rx-bfw', { at: 'P-207', label: 'Check boiler feed water pumps P-207A/B', dur: 90, act: S => { const p = S.pmp['P-207A']; if (p.fault) { p.fault = false; return 'P-207A tripped on motor overload: the thrust bearing is hot. Electricians found a failed contactor and replaced it; the pump can be reset and restarted. Leave B running for now.'; } return 'Both BFW pumps sound normal, balance line pressure OK.'; } });
-      F('rx-mod', { at: 'R-201', label: 'Repair the ethyl chloride dosing pump P-215', dur: 420, act: S => { const p = S.pmp['P-215']; if (p.fault) { p.fault = false; p.trip = false; p.run = true; PL.clearAlm('P-215.TRIP'); return 'P-215 diaphragm had ruptured. Fitted the spare head and primed it: dosing again. AIC-215 will bring the ppm back; the catalyst takes half an hour to re-chloride.'; } return 'Dosing pump stroking normally, ethyl chloride cylinder 60 % full.'; } });
+      F('rx-mod', { at: 'R-201', label: 'Repair the ethyl chloride dosing pump P-215', dur: 420, act: S => { const p = S.pmp['P-215']; if (p.fault) { p.fault = false; return 'P-215 diaphragm had ruptured. Fitted the spare head and primed it: you can reset and start it. AIC-215 will bring the ppm back; the catalyst takes half an hour to re-chloride.'; } return 'Dosing pump stroking normally, ethyl chloride cylinder 60 % full.'; } });
       F('rx-pv', { at: 'D-206', label: 'Free steam valve PV-205 (positioner)', dur: 300, act: S => { const v = S.vlv['PV-205']; if (v.stuck || v.force != null) { v.stuck = false; v.force = null; return 'PV-205 positioner had lost its feedback arm: the valve drove almost shut. Refitted the arm and stroked it: control is back with PIC-205.'; } return 'PV-205 strokes cleanly; positioner and air supply fine.'; } });
       reg(S, RX);
     },
@@ -894,7 +894,7 @@
       V('PV-703', { desc: 'MP header vent valve', pos: 0, stroke: 5 });
       V('FV-721', { desc: 'EO send-out valve', pos: 50 });
       V('TV-722', { desc: 'EO chiller duty (brine) valve', pos: 69 });
-      V('FV-726', { desc: 'Nitrogen make-up valve', pos: 3 });
+      V('FV-726', { desc: 'Nitrogen make-up valve', pos: 6 });
       V('PV-727', { desc: 'EO tank vent valve to the scrubber', pos: 0 });
       P('P-710A', { desc: 'Cooling water pump A', rated: 400, run: true, partner: 'P-710C' });
       P('P-710B', { desc: 'Cooling water pump B', rated: 400, run: true, partner: 'P-710C' });
@@ -905,7 +905,7 @@
       C('PIC-703', { desc: 'MP header vent', pv: 'PI-701', out: 'PV-703', sp: 13.8, hi: 16, kp: 5, ti: 10, dir: -1, op: 0 });
       C('TIC-722', { desc: 'EO storage temperature (chiller duty)', drv: ['K-723A', 'K-723B'], pv: 'TI-722', out: 'TV-722', sp: 6, lo: -10, hi: 60, kp: 4, ti: 1200, dir: -1, op: 69 });
       C('LIC-720', { desc: 'EO tank level (send-out)', pv: 'LI-720', out: 'FV-721', sp: o.eoL ?? 50, kp: 12, ti: 1500, dir: -1, op: 50 });
-      C('PIC-726', { desc: 'EO tank nitrogen blanket', pv: 'PI-724', out: 'FV-726', sp: 2.8, hi: 6, kp: 2, ti: 60, op: 3 });
+      C('PIC-726', { desc: 'EO tank nitrogen blanket', pv: 'PI-724', out: 'FV-726', sp: 2.8, hi: 6, kp: 2, ti: 60, op: 6 });
       C('PIC-727', { desc: 'EO tank vent to scrubber', pv: 'PI-724', out: 'PV-727', sp: 3.5, hi: 6, kp: 3, ti: 30, dir: -1, op: 0 });
       F('utl-boil', { at: 'B-701', label: 'Inspect package boiler B-701', dur: 180, act: S => { const u = S.u.utl; if (u.bFault) { u.bFault = false; return 'B-701 tripped on flame failure: the UV scanner lens was sooted. Cleaned and tested it. The boiler can be purged and relit from the DCS.'; } return `B-701 firing steadily, ${g('FI-702').toFixed(0)} t/h, drum level and feedwater normal.`; } });
       F('utl-cw', { at: 'P-710', label: 'Check cooling water pumps P-710A/B/C', dur: 120, act: S => { const p = S.pmp['P-710A']; if (p.fault) { p.fault = false; return 'P-710A motor tripped on earth fault: water got into the terminal box. Dried and megger-tested it; it can be reset and started.'; } return 'CW pumps normal, basin level good.'; } });
@@ -955,7 +955,7 @@
       st('TI-722', u.Tt); st('XI-726', Qpoly); st('JI-727', Qref);
       const vp = evp(u.Tt);
       const n2ok = g('PI-712') > 4;
-      u.pN2 = Math.max(0.05, u.pN2 + (0.02 * vf('FV-726') * (n2ok ? 1 : 0) - 0.0002 * u.pN2 - 0.06 * vf('PV-727') * u.pN2 / (u.pN2 + vp) - (hp - g('FI-721') - dump) / 0.8 / 3600 * 0.004 * (u.pN2)) * dt);
+      u.pN2 = Math.max(0.05, u.pN2 + (0.01 * vf('FV-726') * (n2ok ? 1 : 0) - 0.0002 * u.pN2 - 0.06 * vf('PV-727') * u.pN2 / (u.pN2 + vp) - (hp - g('FI-721') - dump) / 0.8 / 3600 * 0.004 * (u.pN2)) * dt);
       const Pt = u.pN2 + vp; st('PI-724', Pt - 1.013);
       st('FI-728', 4 * vf('PV-727'));
       st('XI-725', 100 * vp / Pt);
