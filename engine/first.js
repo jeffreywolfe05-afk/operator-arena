@@ -51,15 +51,17 @@
         { trend: 'AI-408', until: () => g('AI-408') > 8.2, x: 15, say: 'Speed up the clock and watch the **AI-408** line. Foam lets H₂S slip through.' },
         { do: 'sp FIC-201 270', say: 'Gas blows the foam up. Less crude makes less gas, so slow the furnace feed a little.' },
         { do: 'sp FIC-120 270', say: 'Send less crude from the tanks too, so the two flows match.' },
-        { do: 'sp FIC-201 240', say: 'One more step down. Small steps keep the furnace calm.' },
+        { until: (S, r) => S.t > r.moves[r.moves.length - 1].t + 65, x: 5, say: 'Small steps keep the furnace calm. Give this one a minute to settle.' },
+        { do: 'sp FIC-201 240', say: 'Now one more step down.' },
         { do: 'sp FIC-120 240', say: 'And the same from the tanks.' },
         { trend: 'AI-408', say: () => up('AI-408') ? 'Give it a minute. **AI-408** answers your move with a delay.' : 'There it goes: **AI-408** comes down. That is your move working.', skip: (S, r) => r.crew.every(c => c.done) },
         { until: (S, r) => r.crew.every(c => c.done) && g('PDI-409') < 0.35, x: 30, say: S => S.done['agt-foam'] ? 'The antifoam is in. Wait for the pressure drop **PDI-409** to fall.' : 'The outside crew is bringing antifoam. Until then you hold the plant with what you have set.' },
         { do: 'sp FIC-120 270', say: 'The foam is gone, so the plant can take its crude back. Up in steps: the tanks first.' },
         { do: 'sp FIC-201 270', say: 'Now the furnace feed.' },
+        { until: (S, r) => S.t > r.moves[r.moves.length - 1].t + 65, x: 5, say: 'Give this step a minute too.' },
         { do: 'sp FIC-120 300', say: 'Last step: full flow from the tanks.' },
         { do: 'sp FIC-201 300', say: 'And full feed to the furnace.' },
-        { until: () => 0, x: 30, say: 'Back to normal. Hold it steady and the shift ends by itself.' },
+        { until: () => 0, x: 60, say: 'Back to normal. Hold it steady and the shift ends by itself.' },
       ],
     },
     // guided shifts: the coach reads the steps the assignment already has
@@ -129,10 +131,10 @@
   function drawn(id) { // the way to a thing on the drawing: the pane, the unit, then the thing itself
     if (location.hash !== '#control') return { el: seen(document.querySelector('.resbar [data-r=go]')), say: 'Go back to the board.' };
     if (!/^(board|all)$/.test(pane()) || APP.view === '3d') return { el: cb('board') || document.querySelector('#vmode [data-v="sch"]'), say: `${Tap} **${wide() ? 'Schematic' : 'Board'}** to go back to the drawing.` };
+    if (document.body.classList.contains('fpopen') && PH()) return shut(); // the open controller covers the tabs and the drawing
     const u = unitOf(id); if (u && PL.U[u] && u !== APP.unit) return { el: document.querySelector(`#tabs [data-u="${u}"]`), say: `${Tap} **${PH() ? PL.U[u].short : PL.U[u].name}** at the top to open that unit.` };
     const sc = $('screen'), L = [...sc.querySelectorAll(`.ulist [data-id="${id}"],svg.sch [data-id="${id}"],svg.sch [data-c="${id}"]`)].map(e => [e, e.getBoundingClientRect()]).filter(x => x[1].width > 3).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height); if (!L.length) return { el: null };
-    const [el, b] = L[0], w = sc.getBoundingClientRect(), sheet = $('fpPanel').getBoundingClientRect(), up = document.body.classList.contains('fpopen') && PH();
-    if (up) return shut();
+    const [el, b] = L[0], w = sc.getBoundingClientRect();
     if (b.left < w.left - 4 || b.right > w.right + 4 || b.top < w.top - 4 || b.bottom > w.bottom - 40) { const k = id + APP.unit + innerWidth; if (C.pan !== k && window.APP.focusTag) { C.pan = k; APP.focusTag(id, true, true); } }
     return { el };
   }
