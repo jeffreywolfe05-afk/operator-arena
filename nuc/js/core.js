@@ -100,7 +100,7 @@
       P('P-105A', { desc: 'Recirculation pump A', rated: 6000, run: true });
       P('P-105B', { desc: 'Recirculation pump B', rated: 6000, run: true });
       C('ZIC-104', { desc: 'Control rod bank position', pv: 'ZI-104', out: 'ZV-104', sp: 82, op: 82, kp: 1, ti: 40 });
-      C('JIC-101', { desc: 'Reactor power, by recirculation flow', pv: 'NI-101', out: 'SV-105', sp: 100, hi: 125, kp: 0.4, ti: 40, op: 90, from: 'JIC-301', cas: () => S.ctl['JIC-301'] ? S.ctl['JIC-301'].sp / 11 : 100 });
+      C('JIC-101', { desc: 'Reactor power, by recirculation flow', pv: 'NI-101', out: 'SV-105', sp: 100, hi: 125, kp: 0.9, ti: 30, op: 90, from: 'JIC-301', cas: () => S.ctl['JIC-301'] ? S.ctl['JIC-301'].sp / 11 : 100 });
       { const u = S.u.rx, z = S.ctl['ZIC-104'], j = S.ctl['JIC-101'], s = u.s0;
         S.vlv['ZV-104'].pos = S.vlv['ZV-104'].cmd = z.op = z.sp = s.z; st('ZI-104', s.z);
         S.vlv['SV-105'].pos = S.vlv['SV-105'].cmd = j.op = s.sp; j.olo = 30; j.sp = s.n * 100; if (s.n < 0.3) j.mode = 'MAN'; else j.mode = 'AUTO';
@@ -146,7 +146,7 @@
       u.io += LI * (u.n - u.io) * dt; u.xe += ((LX + SX) * (0.962 * u.io + 0.038 * u.n) - (LX + SX * u.n) * u.xe) * dt; st('XI-114', u.xe * 100);
       st('AI-116', u.boron / v.M * 1e6);
       // ---- point kinetics with delayed neutrons, prompt-jump form
-      const r = rho(z, u.tf, tw, u.a, u.xe, g('AI-116')); u.rho = r; st('XI-115', r);
+      const r = rho(z, u.tf, tw, u.a, u.xe, g('AI-116')); u.rho = r; st('XI-115', clamp(r, -600, 300));
       let src = SRC * 100; for (let i = 0; i < 3; i++) src += BET[i] * u.c[i];
       u.n = clamp(src / Math.max(70, BETA - r), 1e-9, 12); for (let i = 0; i < 3; i++) u.c[i] += LAM[i] * (u.n - u.c[i]) * dt;
       const lg = Math.log10(u.n * 100); u.sur = lag(u.sur, clamp((lg - u.lg) / dt * 60, -30, 30), 4, dt); u.lg = lg;
@@ -160,11 +160,11 @@
       // ---- hottest rod: boiling margin, cladding, hydrogen from hot cladding
       const cpr = clamp(1.45 * Math.sqrt(u.w / 100) / Math.max(0.02, u.qc / FULL) * (1 - 0.12 * u.dz), 0.8, 3); st('XI-112', cpr);
       if (u.cov < 0.97) { const h2o = Math.max(0, u.tcl - 1000) / 100; u.tcl += (1.35 * u.pth / (CF * 1.25) * (1 - u.cov * 0.3) + 0.04 * h2o * h2o - (u.tcl - tw) * (0.0002 + 0.0012 * u.cov)) * dt; u.tcl = Math.min(u.tcl, 2200); } else u.tcl = lag(u.tcl, tw + 19 * u.qc / FULL + (cpr < 1 ? (1 - cpr) * 1800 : 0), u.tcl > tw + 60 ? 15 : 3, dt);
-      st('TI-111', u.tcl); st('TI-110', u.tcl + 1345 * u.qr);
+      st('TI-111', Math.min(1400, u.tcl)); st('TI-110', Math.min(3000, u.tcl + 1345 * u.qr));
       if (u.tcl > 1100) { u.h2 += 0.012 * Math.exp(Math.min(3, (u.tcl - 1100) / 150)) * dt; u.dmg = Math.min(1, u.dmg + dt / 900); }
       if (u.tcl > 1100 && !u.lost) { u.lost = true; PL.raise('RX.FUEL', 'Fuel cladding above 1,100 °C: the fuel is being damaged and makes hydrogen', 1, { unit: 'rx', trip: true, crit: true }); }
       // ---- rod block: power too high for the core flow, or the start-up rate too fast
-      const lim = 0.66 * u.w + 42, wasB = u.block; u.block = u.n * 100 > lim ? 'power is too high for the core flow' : u.sur > 1 && u.n < 0.2 || wasB === 'the start-up rate is above 1 decade a minute' && u.sur > 0.8 ? 'the start-up rate is above 1 decade a minute' : '';
+      const lim = 0.66 * u.w + 42, wasB = u.block; u.block = u.n * 100 > lim ? 'power is too high for the core flow' : u.sur > 1.5 && u.n < 0.2 || wasB === 'the start-up rate is above 1.5 decades a minute' && u.sur > 0.8 ? 'the start-up rate is above 1.5 decades a minute' : '';
       if (!u.scram) PL.hold('ZIC-104', u.block ? `rod block: ${u.block}. Rods can go in, but not out` : null);
       if (u.block && (zc.mode === 'AUTO' ? zc.sp : zc.op) > u.z + 0.2 && !u.scram) PL.raise('RX.BLOCK', `Rod block: ${u.block}`, 2, { unit: 'rx', live: true });
       // ---- balance: water through the core, heat from the fuel
@@ -228,6 +228,7 @@
       // ---- isolation valves
       if (v.iso) { q['XV-211'].cmd = q['XV-212'].cmd = 0; if (q['XV-211'].pos < 5 && !tg.trip && (tg.n || 0) > 900) NUC.turbineTrip('no steam, the steam lines are isolated'); }
       q['XV-211'].why = q['XV-212'].why = v.iso ? `isolated: ${v.isoWhy}. Reopen them at the main steam lines` : null;
+      if (v.noAir > 0 && (v.noAir -= dt) <= 0) PL.log('radio', 'The control air to the steam line isolation valves is back.', 'Outside crew');
       const isoP = Math.min(q['XV-211'].pos, q['XV-212'].pos) / 100;
       // ---- steam flows, kg/s: turbine, bypass, relief valves
       const lineF = a => (isoP <= 0.001 ? 0 : a / Math.hypot(1, a / (8 * isoP))), full = REF.w / 71.013;
@@ -294,7 +295,7 @@
     },
     faults: [
       { id: 'vsl-srv', label: 'A relief valve sticks open', apply: S => { S.u.vsl.srvStuck = 1; } },
-      { id: 'vsl-msiv', label: 'Steam line isolation valves close', apply: S => { NUC.isolate('loss of control air'); } },
+      { id: 'vsl-msiv', label: 'Steam line isolation valves close', apply: S => { NUC.isolate('loss of control air'); S.u.vsl.noAir = 3000; } },
       { id: 'vsl-lt', label: 'Level transmitter drifts high', apply: S => { S.u.vsl.ltDrift = 1; } },
       { id: 'vsl-fuel', label: 'A fuel rod starts to leak', apply: S => { S.u.vsl.fuelLeak = 1; } },
     ],
@@ -407,6 +408,7 @@
     const v = S.u.vsl, u = S.u.rx, hot = v.p > 40 || u.n > 0.05, pw = alive(S), t = S.u.tg;
     if (g('NI-101') >= 118) return 'reactor power above 118 %';
     if (v.p >= 75) return 'reactor pressure above 75 bar';
+    if (u.sur >= 2 && u.n < 0.1 && !u.scram) return 'start-up rate above 2 decades a minute';
     if (v.L <= -60) return 'reactor water level below −60 cm';
     if (g('PI-603') >= 120) return 'containment pressure above 120 mbar';
     if (g('RI-209') >= 6) return 'radiation at the steam lines too high';
@@ -456,7 +458,7 @@
     isolate(why) { const S = PL.S, v = S.u.vsl; if (v.iso) return; v.iso = true; v.isoWhy = why; ['XV-211', 'XV-212'].forEach(i => { S.vlv[i].cmd = 0; }); PL.raise('VSL.ISO', `Steam line isolation: ${why}`, 1, { unit: 'vsl' }); PL.log('sys', `Steam line isolation valves closing: ${why}`); },
     unisolate() {
       const S = PL.S, v = S.u.vsl; if (!v.iso && S.vlv['XV-211'].cmd > 50) return 'The isolation valves are already open.';
-      const no = !alive(S).norm ? 'the normal power supply is missing' : v.L < -130 ? 'the reactor level is below −130 cm' : g('RI-209') >= 3 ? 'radiation at the steam lines is high' : ''; if (no) return `The isolation valves cannot be opened: ${no}.`;
+      const no = v.noAir > 0 ? 'there is no control air to hold them open yet' : !alive(S).norm ? 'the normal power supply is missing' : v.L < -130 ? 'the reactor level is below −130 cm' : g('RI-209') >= 3 ? 'radiation at the steam lines is high' : ''; if (no) return `The isolation valves cannot be opened: ${no}.`;
       v.iso = false; ['XV-211', 'XV-212'].forEach(i => { S.vlv[i].cmd = 100; }); PL.clearAlm('VSL.ISO'); PL.log('op', 'Steam line isolation valves opened'); return 'Isolation valves opening.';
     },
     runback(pct, why) { const S = PL.S, r = S.u.rx, j = S.ctl['JIC-101']; if (r.scram || r.rb) return; r.rb = pct; j.mode = 'AUTO'; j.sp = pct; const l = S.ctl['JIC-301']; if (l) l.sp = Math.round(11 * pct); },
