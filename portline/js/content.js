@@ -122,7 +122,7 @@ window.CONTENT = (() => {
       id: 'foaming', unit: 'agt', level: 2, limit: 50 * 60, title: 'Amine foaming',
       brief: 'Hydrocarbon from the crude unit is getting into the amine. Watch the absorber.',
       events: [[60, () => fault('agt', 'agt-foam')]],
-      hint: 'Rising pressure drop across the absorber with worse H₂S removal means foam. Antifoam breaks it; more amine flow helps meanwhile.',
+      hint: 'Rising pressure drop across the absorber with worse H₂S removal means foam. Antifoam breaks it; less gas calms it meanwhile.',
       obj: [
         { k: 'keep', t: 'Sweet gas never above 50 ppm H₂S', f: () => g('AI-408') < 50, why: 'Fuel gas with H₂S burns to SO₂ in every furnace on site.' },
         { k: 'reach', t: 'Antifoam injected', f: () => !!PL.S.done['agt-foam'], why: 'Antifoam treats the symptom; find the hydrocarbon source next.' },
