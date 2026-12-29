@@ -59,9 +59,9 @@
 
   // ---------- the map ----------
   function geo(w) {
-    const nar = w < 620, k = nar ? 'p' : 'w', low = innerHeight < 520, pad = nar ? 10 : 16, cols = nar ? 3 : D.cols, gx = nar ? 17 : Math.max(24, w * .038), bw = nar ? (w - pad * 2 - gx * 2) / 3 : Math.min(190, (w - pad * 2 - gx * (cols - 1)) / cols), bh = nar ? 100 : low ? 88 : Math.min(150, bw * .92), gy = nar ? 25 : low ? 26 : 52, off = nar ? pad : (w - cols * bw - (cols - 1) * gx) / 2;
-    const rows = 1 + Math.max(...D.units.map(u => u[k][1])), top = nar ? 12 : low ? 12 : 26, at = id => { const [c, r] = unit(id)[k]; return { x: off + bw / 2 + c * (bw + gx), y: top + bh / 2 + r * (bh + gy), r }; };
-    return { nar, bw, bh, gx, gy, at, h: top * 2 + rows * bh + (rows - 1) * gy + (D.links.some(l => l[nar ? 6 : 5] === 'u') ? 8 : 0) };
+    const nar = w < 620, k = nar ? 'p' : 'w', low = innerHeight < 520, pad = nar ? 10 : 16, cols = nar ? 3 : D.cols, gx = nar ? 17 : Math.max(24, w * .038), bw = nar ? (w - pad * 2 - gx * 2) / 3 : Math.min(190, (w - pad * 2 - gx * (cols - 1)) / cols), bh = nar ? 100 : low ? 88 : Math.min(170, bw * 1.16), gy = nar ? 25 : low ? 26 : innerWidth >= 1000 ? 88 : 56, off = nar ? pad : (w - cols * bw - (cols - 1) * gx) / 2;
+    const rows = 1 + Math.max(...D.units.map(u => u[k][1])), top = nar ? 12 : low ? 12 : 24, at = id => { const [c, r] = unit(id)[k]; return { x: off + bw / 2 + c * (bw + gx), y: top + bh / 2 + r * (bh + gy), r }; };
+    return { nar, bw, bh, gx, gy, at, h: top * 2 + rows * bh + (rows - 1) * gy + (D.links.some(l => l[nar ? 5 : 4] === 'u') ? 8 : 0) };
   }
   function path(g, a, b, route) { // the same routes as the Site overview (engine/siteflow.js), in screen pixels
     const o = /\+$/.test(route) ? 1 : /-$/.test(route) ? -1 : 0, k = route.replace(/[+-]$/, ''), hx = g.bw / 2, hy = g.bh / 2, sx = Math.sign(b.x - a.x) || 1, sy = Math.sign(b.y - a.y) || 1, my = Math.max(a.y, b.y) + (k === 'u' ? hy + 10 : -(g.bh + g.gy) / 2);
@@ -74,16 +74,17 @@
   }
   function draw() {
     const box = $('map'), w = box.clientWidth, g = geo(w); W0 = innerWidth; box.style.height = g.h + 'px';
-    const L = D.links.map(([a, b, f, , , rw, rn]) => { const r = g.nar ? rn : rw; if (!r) return ''; const p = path(g, g.at(a), g.at(b), r), e = p[p.length - 1], q = p[p.length - 2], an = Math.atan2(e[1] - q[1], e[0] - q[0]) * 180 / Math.PI, s = p.map(z => z.map(v => v.toFixed(1)).join()).join(' '); return `<g class="lk" data-a="${a}" data-b="${b}" style="--f:${FL[f] || '#8f9bb0'}"><polyline class="ln" points="${s}"/><polyline class="lf" points="${s}"/><path class="ah" d="M0 0L-9 -5.5L-9 5.5Z" transform="translate(${e[0].toFixed(1)} ${e[1].toFixed(1)}) rotate(${an})"/></g>`; }).join('');
+    const L = D.links.map(([a, b, f, , rw, rn]) => { const r = g.nar ? rn : rw; if (!r) return ''; const p = path(g, g.at(a), g.at(b), r), e = p[p.length - 1], q = p[p.length - 2], an = Math.atan2(e[1] - q[1], e[0] - q[0]) * 180 / Math.PI, s = p.map(z => z.map(v => v.toFixed(1)).join()).join(' '); return `<g class="lk" data-a="${a}" data-b="${b}" style="--f:${FL[f] || '#8f9bb0'}"><polyline class="ln" points="${s}"/><polyline class="lf" points="${s}"/><path class="ah" d="M0 0L-9 -5.5L-9 5.5Z" transform="translate(${e[0].toFixed(1)} ${e[1].toFixed(1)}) rotate(${an})"/></g>`; }).join('');
     box.innerHTML = `<svg aria-hidden="true">${L}</svg>${D.units.map(u => { const c = g.at(u.id); return `<button type="button" class="nd${u.id === F.u ? ' src' : ''}" data-u="${u.id}" style="--h:${u.h};left:${(c.x - g.bw / 2).toFixed(1)}px;top:${(c.y - g.bh / 2).toFixed(1)}px;width:${g.bw.toFixed(1)}px;height:${g.bh.toFixed(1)}px"><span class="im"><img src="../assets/units/${D.id}-${u.id}.jpg" alt=""></span><b>${esc(u.l)}</b><output></output><em></em></button>`; }).join('')}`;
-    P.chars = Math.floor((g.bw - 19) / 8.5); P.last = {}; paint();
+    P.chars = Math.floor((g.bw - 19) / 8.5); P.ids = g.bw >= 122; P.last = {}; paint();
   }
 
+  const LIM = { HH: 'very high', H: 'high', L: 'low', LL: 'very low' }, words = a => a[2].replace(/ (HH|H|L|LL) (−?[\d.,]+)\s*(.*)$/, (m, k, v, u) => `: ${LIM[k]} alarm at ${v}${u ? '\u00a0' + u : ''}`); // the alarm list writes H 50 ppmv; here it is a sentence
   // ---------- what happened, in order ----------
   function story(f) {
     const E = [], s = sum(f), u0 = unit(f.u); E.push({ t: 0, k: 9, u: f.u, x: f.n + '.' });
     const al = new Set();
-    for (const [t, key, words, prio, u, trip] of f.al) { if (al.has(key)) continue; al.add(key); if (s.own && key === s.own[1]) { E[0].x = words + '.'; E[0].k = 1; continue; } E.push({ t, k: trip || prio === 1 ? 1 : 2, trip, u, x: words + '.' }); }
+    for (const a of f.al) { const [t, key, , prio, u, trip] = a, x = words(a) + '.'; if (al.has(key)) continue; al.add(key); if (s.own && key === s.own[1]) { E[0].x = x; E[0].k = 1; continue; } E.push({ t, k: trip || prio === 1 ? 1 : 2, trip, u, x }); }
     for (const [u, m] of Object.entries(f.mv)) {
       const t = m.iv[0][0], g = D.tags[m.a], i = Math.min(D.ts.length - 1, D.ts.findIndex(x => x >= t + 4)), d = i > 0 ? ser(f, m.a)[i] - base(m.a)[i] : 0;
       if (!f.al.some(a => a[4] === u && a[7] === m.a && a[0] <= t + 4)) E.push({ t, k: 0, u, x: `${g[0]} goes ${d < 0 ? 'below' : 'above'} normal.` });
@@ -101,11 +102,11 @@
     P = { t: 0, T, E, at, pt, pp, on: false, done: false, know, ask: 1, g1: undefined, g2: undefined, last: {}, shown: -1, quiet };
     document.title = `${f.n} · Ripple Map`; back('#' + D.id, D.name);
     const tk = quiet ? '' : D.units.flatMap(x => { let v = 0; const o = []; for (const t of at) { const n = Q.state(f, x.id, t); if (n > v) { o.push([t, n]); v = n; } } return o; }).sort((a, b) => a[1] - b[1]).map(([t, k]) => `<i class="k${k}" style="left:${(t / T * 100).toFixed(2)}%"></i>`).join('');
-    app.innerHTML = `<div class="w"><div class="ti" style="--h:${u.h}"><h1 tabindex="-1">${esc(f.n)}</h1><p><b>${esc(u.l)}</b>, ${esc(D.name)}. Nobody acts for ${MIN(D.len)} minutes.</p></div><div class="pl"><div class="hero"><div class="map ask" id="map"></div><p class="leg"><span><i class="d"></i>The fault is here</span><span><i></i>Calm</span><span><i style="background:var(--s1)"></i>A reading moved</span><span><i style="background:var(--s2)"></i>Alarm</span><span><i style="background:var(--s3)"></i>Tripped</span></p></div>
+    app.innerHTML = `<div class="w"><div class="ti" style="--h:${u.h}"><h1 tabindex="-1">${esc(f.n)}</h1><p><b>${esc(u.l)}</b>, ${esc(D.name)}. Nobody acts.</p></div><div class="pl"><div class="hero"><div class="map ask" id="map"></div><p class="leg"><span><i class="d"></i>The fault is here</span><span><i></i>Calm</span><span><i style="background:var(--s1)"></i>A reading moved</span><span><i style="background:var(--s2)"></i>Alarm</span><span><i style="background:var(--s3)"></i>Tripped</span></p></div>
       <div class="side"><div class="panel" id="gq"></div><div class="panel" id="tp" hidden><div class="cnt"><div class="ck"><span>Nobody acts</span><b id="ck">0:00</b></div><div id="c1"><span>${s.own ? 'Next' : 'First'} alarm</span><b></b></div><div id="c2"><span>${s.own ? 'Next' : 'First'} trip</span><b></b></div></div>
         <div class="tl"><div class="tk" id="tk" aria-hidden="true">${tk}</div><input id="sl" type="range" min="0" max="${T}" step="1" value="0" aria-label="Time since the fault"></div><div class="ax"><span>0:00</span><span>${mss(T)}</span></div><div class="go"><button type="button" class="btn alt" data-go="-1">Back</button><button type="button" class="btn" id="pb" data-go="0">Play</button><button type="button" class="btn alt" data-go="1">Next</button></div><div class="call" id="call" hidden></div></div>
         <section class="ev" id="evs" hidden><h2>What happened</h2><ol id="ev"></ol></section></div><section class="end" id="end" hidden></section></div></div>`;
-    draw(); question(); $('sl').addEventListener('input', e => { stop(); seek(+e.target.value); });
+    draw(); question(); $('sl').addEventListener('input', e => { stop(); seek(+e.target.value); label(); });
   }
   const GT = [['Under 2 min', 0, 120], ['2 to 10 min', 120, 600], ['10 to 55 min', 600, 1e9]];
   function question() {
@@ -114,7 +115,7 @@
       : `<h2>How long until ${s.own ? 'something else' : 'something'} trips?</h2><div class="ch">${GT.map((q, i) => `<button type="button" data-g2="${i}">${q[0]}</button>`).join('')}<button type="button" data-g2="-1">It does not trip</button></div><button type="button" class="lnk" data-skip>Skip the guess and play</button>`;
   }
   function guess(q, v) { if (q === 1) { P.g1 = v; P.ask = P.know ? 0 : 2; } else { P.g2 = v; P.ask = 0; } if (P.ask) question(); else begin(); }
-  function begin() { P.ask = 0; question(); $('tp').hidden = $('evs').hidden = false; $('call').hidden = P.g1 === undefined && P.g2 === undefined; seek(0); go(); }
+  function begin() { P.ask = 0; question(); $('tp').hidden = $('evs').hidden = false; $('call').hidden = P.g1 === undefined && P.g2 === undefined; seek(0); const r = $('tp').getBoundingClientRect(); if (r.bottom > innerHeight && innerWidth < 1000) $('map').scrollIntoView({ block: 'start', behavior: still.matches ? 'auto' : 'smooth' }); go(); }
 
   // the guess and the answer
   function first() { const s = sum(F); if (!s.others.length) return { ok: [''], t: D.len }; const t = s.others[0][1]; return { ok: s.others.filter(o => o[1] <= t + 2).map(o => o[0]), t }; }
@@ -128,9 +129,10 @@
   function paint() { // everything that depends on the time
     const t = P.t, s = sum(F), live = !P.ask;
     for (const n of app.querySelectorAll('.nd')) {
-      const u = n.dataset.u, k = live ? Q.state(F, u, t) : 0, al = k > 1 ? F.al.filter(a => a[4] === u && a[0] <= t && (a[6] == null || a[6] > t) && F.tg[a[7]]).pop() : null, m = F.mv[u], id = al ? al[7] : live && m && m.iv[0][0] <= t ? m.a : unit(u).k, g = D.tags[id], v = num(live ? val(F, id, t) : base(id)[0], g[4]), full = `${v} ${g[1]}`;
+      const u = n.dataset.u, k = live ? Q.state(F, u, t) : 0, kp = unit(u).k, al = k > 1 ? F.al.filter(a => a[4] === u && a[0] <= t && (a[6] == null || a[6] > t) && F.tg[a[7]]).pop() : null, m = F.mv[u], id = al ? al[7] : live && m && m.iv[0][0] <= t && !(F.tg[kp] && Math.abs(val(F, kp, t) - Q.at(D.ts, base(kp), t)) > .03 * (D.tags[kp][3] - D.tags[kp][2])) ? m.a : kp, g = D.tags[id], v = num(live ? val(F, id, t) : base(id)[0], g[4]), full = `${v} ${g[1]}`;
       const h = full.length <= P.chars ? `${v} <small>${esc(g[1])}</small>` : v; if (n._h !== h) { n._h = h; n.querySelector('output').innerHTML = h; }
-      if (P.last[u] !== k || n._l !== live) { const src = u === F.u; n._l = live; n.classList.remove('s0', 's1', 's2', 's3', 'pop'); n.classList.add('s' + k); if (k > (P.last[u] || 0) && live) { void n.offsetWidth; n.classList.add('pop'); } n.querySelector('em').textContent = k ? ST[k] : src ? 'fault here' : ST[0]; n.setAttribute('aria-label', `${unit(u).l}: ${k ? ST[k] : src ? 'the fault is here' : 'calm'}`); P.last[u] = k; }
+      if (P.last[u] !== k || n._l !== live) { const src = u === F.u; n._l = live; n.classList.remove('s0', 's1', 's2', 's3', 'pop'); n.classList.add('s' + k); if (k > (P.last[u] || 0) && live) { void n.offsetWidth; n.classList.add('pop'); }  n.setAttribute('aria-label', `${unit(u).l}: ${k ? ST[k] : src ? 'the fault is here' : 'calm'}`); P.last[u] = k; }
+      const w = k ? (P.ids ? id + ' · ' : '') + ST[k] : u === F.u ? 'fault here' : ST[0]; if (n._w !== w) { n._w = w; n.querySelector('em').textContent = w; }
     }
     for (const l of app.querySelectorAll('.lk')) l.classList.toggle('on', live && P.last[l.dataset.a] > 0 && P.last[l.dataset.b] > 0);
     if (!live) return;
@@ -151,7 +153,7 @@
     P.done = true; const s = sum(F), u = unit(F.u), v = verdict(P.T), N = D.units.length, A = D.asg[F.id] || [], q = /transmitter|gauge|monitor|reads/i.test(F.n);
     if (v.n) { const o = read(); o.r += v.r; o.n += v.n; save(o); }
     const say = s.kind === 'silent' ? ['Nothing moves until you need it.', q ? 'The instrument is wrong and the board looks normal. No alarm tells you.' : 'The fault is there, but no reading and no alarm shows it. You find out when the plant calls on this equipment.'] : s.kind === 'slow' ? [`Nothing leaves normal in ${MIN(D.len)} minutes.`, `The largest shift is ${F.most[1]} % of the scale, on ${D.tags[F.most[0]][0].toLowerCase()} (${F.most[0]}). This one needs longer than the recording.`] : s.kind === 'spare' ? ['The spare takes over.', 'One alarm, then nothing else moves. The plant runs on without a second spare until this one is repaired.'] : s.kind === 'alone' ? ['One alarm, then quiet.', `No reading moves in ${MIN(D.len)} minutes.`]
-      : [s.trip != null ? s.trip === 0 ? 'It trips at once.' : `You had ${long(s.trip)}.` : s.alarm != null ? `No trip in ${MIN(D.len)} minutes.` : 'No alarm ever came.', `${s.trip > 0 ? `${s.own ? 'The next' : 'The first'} trip: ${s.tripA[2]}. ` : ''}${s.reach === 1 ? `It stays in ${unit(s.hits[0][0]).l}.` : `It reaches ${s.reach} of ${N} units.`}${F.fz && !F.al.length ? ` ${F.fz[0]} is stuck, so the board looks normal.` : ''}`];
+      : [s.trip != null ? s.trip === 0 ? 'It trips at once.' : `You had ${long(s.trip)}.` : s.alarm != null ? `No trip in ${MIN(D.len)} minutes.` : 'No alarm ever came.', `${s.trip > 0 ? `${s.own ? 'The next' : 'The first'} trip: ${s.tripA[2]}. ` : ''}${s.reach === 1 ? `It stays in ${unit(s.hits[0][0]).l}.` : s.reach === N ? 'It reaches every unit.' : `It reaches ${s.reach} of ${N} units.`}${F.fz && !F.al.length ? ` ${F.fz[0]} is stuck, so the board looks normal.` : ''}`];
     const e = $('end'); e.hidden = false;
     e.innerHTML = `<h2>${esc(say[0])}</h2><p>${esc(say[1])}</p>${v.n ? `<p class="cal">You called ${v.r} of ${v.n} right.</p>` : ''}<h2>Can you stop it?</h2><p>${A.length ? `${A.length > 1 ? 'These assignments put' : 'This assignment puts'} the same fault in front of you, with the board in your hands.` : `No assignment uses this fault yet. In crew mode a second person can set it off while you run the board.`}</p><div class="acts">${A.map(a => `<a class="btn" href="../${D.id}/index.html#assignments/${encodeURIComponent(a[0])}">Play “${esc(a[1])}”</a>`).join('') || `<a class="btn" href="../${D.id}/index.html#crew">Open crew mode</a>`}<button type="button" class="btn alt" data-any="${D.id}">Another fault</button><button type="button" class="btn alt" data-share>Share this fault</button></div>`;
   }
@@ -161,7 +163,7 @@
     const U = unit(u), t = P.t, all = P.done, box = $('sheet'), m = F.mv[u], ids = Object.keys(F.tg).filter(id => D.tags[id][5] === u), k = Q.state(F, u, t), al = [...new Map(F.al.filter(a => a[4] === u && (all || a[0] <= t)).map(a => [a[1], a])).values()];
     const off = id => { const g = D.tags[id], a = ser(F, id), b = base(id); let d = 0; for (let i = 0; i < a.length; i++) if (all || D.ts[i] <= t) d = Math.max(d, Math.abs(a[i] - b[i]) / (g[3] - g[2])); return d; }, L = ids.map(id => [id, off(id)]).filter(x => x[1] >= .03 || al.some(a => a[7] === x[0])).sort((a, b) => (b[0] === (m && m.a)) - (a[0] === (m && m.a)) || b[1] - a[1]).map(x => x[0]);
     const wires = D.links.filter(l => l[0] === u || l[1] === u).map(([a, b, , w]) => `<li>${a === u ? `Sends ${esc((w || 'its product').toLowerCase())} to` : `Takes ${esc((w || 'its supply').toLowerCase())} from`} <b>${esc(unit(a === u ? b : a).l)}</b></li>`).join('');
-    box.innerHTML = `<div class="sh"><h2 id="shT" tabindex="-1">${esc(U.n)}</h2><button type="button" data-x>Close</button></div><div class="sb"><p>${k ? `At ${mss(t)}: ${ST[k] === 'moving' ? 'a reading has moved' : ST[k] === 'alarm' ? 'in alarm' : 'tripped'}.` : `At ${mss(t)}: calm.`} ${m || al.length ? '' : all ? 'This fault never reaches it.' : ''}</p>${L.length ? `<p class="key"><span><i></i>With the fault</span><span><i class="b"></i>Without it</span><span><i class="l"></i>Alarm limit</span></p>${L.map(id => trend(id, t, all)).join('')}` : all ? '' : '<p>No reading here has moved so far.</p>'}${al.length ? `<h3>Alarms</h3><ul class="wires">${al.map(a => `<li><b>${mss(a[0])}</b> ${esc(a[2])}</li>`).join('')}</ul>` : ''}${wires ? `<h3>How it is connected</h3><ul class="wires">${wires}</ul>` : ''}</div>`;
+    box.innerHTML = `<div class="sh"><h2 id="shT" tabindex="-1">${esc(U.n)}</h2><button type="button" data-x>Close</button></div><div class="sb"><p>${k ? `At ${mss(t)}: ${ST[k] === 'moving' ? 'a reading has moved' : ST[k] === 'alarm' ? 'in alarm' : 'tripped'}.` : `At ${mss(t)}: calm.`} ${m || al.length ? '' : all ? 'This fault never reaches it.' : ''}</p>${L.length ? `<p class="key"><span><i></i>With the fault</span><span><i class="b"></i>Without it</span><span><i class="l"></i>Alarm limit</span></p>${L.map(id => trend(id, t, all)).join('')}` : all ? '' : '<p>No reading here has moved so far.</p>'}${al.length ? `<h3>Alarms</h3><ul class="wires">${al.map(a => `<li><b>${mss(a[0])}</b> ${esc(words(a))}</li>`).join('')}</ul>` : ''}${wires ? `<h3>How it is connected</h3><ul class="wires">${wires}</ul>` : ''}</div>`;
     if (!box.open) box.showModal(); box.scrollTop = 0; $('shT').focus();
   }
   function trend(id, t, all) {

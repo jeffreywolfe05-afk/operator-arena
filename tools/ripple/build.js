@@ -33,7 +33,7 @@ function run(w, fault) { // every reading once a second, every alarm with its st
   return { ids, rows, al, log, frozen: ids.filter(i => S.tags[i].frozen && !froz.has(i)) };
 }
 function measure(w, f, unit, B) {
-  const S = w.PL.S, R = run(w, f), T = w.PL.S.tags, n = R.ids.length, moves = [], big = [];
+  const key = Object.fromEntries(Object.entries(flow(w.MAPKEY.replace('arena-', '')).u).map(([u, a]) => [u, a[1]])), R = run(w, f), T = w.PL.S.tags, n = R.ids.length, moves = [], big = [];
   const baseOn = (k, t) => B.al.some(a => a.key === k && a.t <= t + 60 && (a.end == null || a.end >= t - 60));
   const al = R.al.filter(a => !baseOn(a.key, a.t));
   for (let i = 0; i < n; i++) {
@@ -47,7 +47,7 @@ function measure(w, f, unit, B) {
   for (const u of Object.keys(w.PL.U)) {
     const L = moves.filter(m => m.u === u); if (!L.length) continue;
     const first = L.filter(m => m.iv.length).sort((a, b) => a.iv[0][0] - b.iv[0][0] || b.mx - a.mx)[0], alm = L.filter(m => al.some(a => a.tag === m.id));
-    const order = [...new Set([first, ...alm, ...L.slice().sort((a, b) => b.mx - a.mx)].filter(Boolean))].slice(0, Math.max(PER_UNIT, alm.length));
+    const order = [...new Set([first, L.find(m => m.id === key[u] && m.iv.length), ...alm, ...L.slice().sort((a, b) => b.mx - a.mx)].filter(Boolean))].slice(0, Math.max(PER_UNIT, alm.length + 2));
     for (const m of order) keep[m.id] = TIMES.map(t => enc(R.rows[t][m.i], T[m.id].lo, T[m.id].hi)).join('');
     const all = L.flatMap(m => m.iv).sort((a, b) => a[0] - b[0]), out = []; for (const [a, b] of all) { const l = out[out.length - 1]; if (l && (l[1] == null || a <= l[1] + 180)) { if (l[1] != null) l[1] = b == null ? null : Math.max(l[1], b); } else out.push([a, b]); }
     if (out.length) mv[u] = { a: first.id, iv: out };
