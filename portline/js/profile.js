@@ -6,7 +6,7 @@ window.Profile = (() => {
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const best = () => { if (window.APP && APP.store) return APP.store.get('best', {}) || {}; try { return JSON.parse(localStorage.getItem('portline.best')) || {}; } catch { return {}; } };
   const fresh = () => ({ name: 'Operator', since: Date.now(), simSec: 0, sessions: 0, alarms: 0, acks: [], trips: 0, crit: 0, sp: 0, mode: 0, ops: 0, fieldReq: 0, fieldDone: 0, decN: 0, dec1: 0, models: {}, lib: {}, explode: 0, cut: 0, night: 0, history: [], days: {} }), D = Object.assign(fresh(), load());
-  let dirty = false; const MIR = !!(window.Mirror && Mirror.on), save = () => { if (!MIR) dirty = true; }; // a second screen only shows the record, the first window keeps it
+  let dirty = false, kept = null; const MIR = !!(window.Mirror && Mirror.on), save = () => { if (!MIR && !kept) dirty = true; }; // a second screen only shows the record, the first window keeps it
   setInterval(() => { if (dirty) { dirty = false; try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } } }, 2000);
   addEventListener('pagehide', () => { if (!MIR && dirty) try { localStorage.setItem(KEY, JSON.stringify(D)); } catch { } });
   // two windows of one plant keep one record: what the other one wrote is added to what this one knows, nothing is lost
@@ -50,6 +50,9 @@ window.Profile = (() => {
     D.history.unshift({ id: def.id, title: def.title, unit: def.unit, score, at: Date.now(), sim: Math.round(PL.S.t), pen: (pen || []).map(p => p[0]).slice(0, 4) });
     D.history = D.history.slice(0, 40); flush(); updNav();
   }
+
+  // practice after a rewind (engine/rewind.js) leaves no trace: the record is put aside and comes back as it was
+  const hold = on => { if (on && !kept) { flush(); kept = JSON.stringify(D); } else if (!on && kept) { Object.assign(D, JSON.parse(kept)); kept = null; merge(load()); } };
 
   // ---------- scoring ----------
   const RANKS = [[0, 'Trainee operator'], [0.15, 'Console operator'], [0.35, 'Panel operator'], [0.6, 'Senior panel operator'], [0.85, 'Shift supervisor']];
@@ -146,5 +149,5 @@ window.Profile = (() => {
   const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'OP';
   function updNav() { try { const X = metrics(); document.querySelectorAll('[data-prof-av]').forEach(e => e.textContent = initials(D.name)); document.querySelectorAll('[data-prof-score]').forEach(e => e.textContent = X.overall); } catch { } }
   setTimeout(updNav, 300); setInterval(updNav, 15000);
-  return { render, shift, metrics, updNav };
+  return { hold, render, shift, metrics, updNav };
 })();
