@@ -211,7 +211,7 @@ window.CONTENT = (() => {
         { k: 'reach', t: 'Reactor below 1 % power', f: () => T() > 90 && g('NI-101') < 1, why: 'Boron swallows neutrons like the rods do. It only takes longer.' },
         { k: 'keep', t: 'Reactor pressure below 88 bar', f: () => g('PI-201') < 88, why: 'The vessel is built for 86 bar, with margin on top.' },
         { k: 'reach', t: 'Boron pump running', f: () => T() > 60 && run('P-614'), why: 'If the rods do not move, the only way down is in the water.' },
-        { k: 'keep', t: 'Core flow below 40 % after 40 seconds', f: () => T() < 100 || T() > 105 || g('FI-105') < 40, why: 'The protection stops the pumps too, but only when the level has fallen to −130 cm. Until then the reactor makes twice as much steam as it has to.' },
+        { k: 'keep', hard: true, t: 'Core flow below 40 % after 40 seconds', f: () => T() < 100 || T() > 105 || g('FI-105') < 40, why: 'The protection stops the pumps too, but only when the level has fallen to −130 cm. Until then the reactor makes twice as much steam as it has to.' },
         { k: 'reach', t: 'Pool cooling in service', f: () => T() > 60 && g('JI-609') > 5, why: 'The pool swallowed the first burst of steam. Take that heat out again.' },
         { k: 'keep', t: 'Pool temperature below 49 °C', f: () => g('TI-602') < 49, why: 'All the steam the turbine does not take can end up here.' },
         { k: 'keep', t: 'Reactor level above −250 cm', f: () => g('LI-202') > -250, why: 'Low is allowed here, dry is not.' },
