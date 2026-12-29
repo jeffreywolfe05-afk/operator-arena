@@ -346,10 +346,10 @@
   function fpTrend() {
     const cv = $('fp').querySelector('.fpt canvas'), c = UI.sel && UI.sel.k === 'ctl' && S().ctl[UI.sel.id]; if (!cv || !c || !cv.clientWidth) return;
     const t = S().tags[c.pv], W = cv.clientWidth, H = cv.clientHeight, k = Math.min(2, devicePixelRatio), n = 600, pv = PL.series(t.h, n), sp = PL.series(c.sph, n), x = cv.getContext('2d'); if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)) { cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
-    x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#0a111e'; x.fillRect(0, 0, W, H); const all = [...pv, ...sp].filter(q => !isNaN(q)); if (!all.length) return; let lo = Math.min(...all), hi = Math.max(...all); const m = (t.hi - t.lo) * 0.03; if (hi - lo < m) { const q = (hi + lo) / 2; lo = q - m / 2; hi = q + m / 2; }
+    x.setTransform(k, 0, 0, k, 0, 0); x.fillStyle = '#0a111e'; x.fillRect(0, 0, W, H); const gh = window.Duel ? Duel.ghost(t.id, n) : [], all = [...pv, ...sp, ...gh].filter(q => !isNaN(q)); if (!all.length) return; let lo = Math.min(...all), hi = Math.max(...all); const m = (t.hi - t.lo) * 0.03; if (hi - lo < m) { const q = (hi + lo) / 2; lo = q - m / 2; hi = q + m / 2; }
     x.strokeStyle = 'rgba(140,160,190,.2)'; x.lineWidth = 1; for (const f of [0.25, 0.5, 0.75]) { x.beginPath(); x.moveTo(W * f, 0); x.lineTo(W * f, H); x.stroke(); }
     const line = (ys, col, dash, lw) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash); x.beginPath(); let on = false; ys.forEach((q, i) => { if (isNaN(q)) { on = false; return; } const px = 2 + (W - 4) * i / (n - 1), py = H - 5 - (H - 10) * (q - lo) / (hi - lo); on ? x.lineTo(px, py) : x.moveTo(px, py); on = true; }); x.stroke(); x.setLineDash([]); };
-    line(sp, '#fff', [5, 4], 1.2); line(pv, '#5b9cff', [], 1.8); x.font = '10px IBM Plex Mono, monospace'; x.fillStyle = 'rgba(10,17,30,.75)'; const w1 = x.measureText(hi.toFixed(t.dec)).width; x.fillRect(2, 2, w1 + 5, 12); x.fillRect(2, H - 14, x.measureText(lo.toFixed(t.dec)).width + 5, 12); x.fillStyle = '#9fb0c8'; x.textAlign = 'left'; x.fillText(hi.toFixed(t.dec), 4, 11); x.fillText(lo.toFixed(t.dec), 4, H - 4);
+    line(sp, '#fff', [5, 4], 1.2); line(gh, 'rgba(255,179,107,.75)', [], 1.5); line(pv, '#5b9cff', [], 1.8); x.font = '10px IBM Plex Mono, monospace'; x.fillStyle = 'rgba(10,17,30,.75)'; const w1 = x.measureText(hi.toFixed(t.dec)).width; x.fillRect(2, 2, w1 + 5, 12); x.fillRect(2, H - 14, x.measureText(lo.toFixed(t.dec)).width + 5, 12); x.fillStyle = '#9fb0c8'; x.textAlign = 'left'; x.fillText(hi.toFixed(t.dec), 4, 11); x.fillText(lo.toFixed(t.dec), 4, H - 4);
   }
   function updFPLive() { fpTrend();
     const s = UI.sel, fp = $('fp'); if (!s) { const bp = fp.querySelector('.balp'); if (bp && UI.unit && S().bal[UI.unit]) bp.outerHTML = balPanel(UI.unit); return; }
@@ -507,6 +507,7 @@
         x.font = '600 11px IBM Plex Mono, monospace'; x.textAlign = 'right'; x.fillStyle = PEN[i]; const f3 = v => { const a = Math.abs(v); return a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2); }; x.fillText(f3(rh), L - 6, bT + 10); if (bH > 30) x.fillText(f3(rl), L - 6, bT + bH - 2); x.fillRect(L - 3, bT, 2, bH); x.textAlign = 'left'; const lb = id + ' ' + t.eu, tw = x.measureText(lb).width; x.fillStyle = 'rgba(10,18,36,.85)'; x.fillRect(L + 4, bT + 1, tw + 8, 15); x.fillStyle = PEN[i]; x.fillText(lb, L + 8, bT + 12); x.font = '11px IBM Plex Mono, monospace'; }
       const draw = (arr, dash) => { x.strokeStyle = PEN[i]; x.lineWidth = i === UI.focusPen ? 2.4 : 1.6; x.setLineDash(dash); x.beginPath(); let m = false; arr.forEach((v, k) => { if (isNaN(v)) { m = false; return; } const px = L + w * k / (n - 1), py = sc(v); m ? x.lineTo(px, py) : x.moveTo(px, py); m = true; }); x.stroke(); x.setLineDash([]); };
       const c = ctlOfPv(id); if (c) draw(PL.series(c.sph, n), [6, 4]);
+      if (window.Duel) { x.globalAlpha = 0.45; draw(Duel.ghost(id, n, null, rl, rh), []); x.globalAlpha = 1; } // the run you race
       draw(ys, []);
       if (CL) { x.font = '600 11px IBM Plex Mono, monospace'; x.textAlign = 'left'; const lb = id + ' ' + t.eu, tw = x.measureText(lb).width; x.fillStyle = 'rgba(10,18,36,.88)'; x.fillRect(L + 4, bT + 1, tw + 8, 15); x.fillStyle = PEN[i]; x.fillText(lb, L + 8, bT + 12); x.font = '11px IBM Plex Mono, monospace'; }
       const lab = $('pens').querySelector(`[data-pv="${i}"]`); if (lab) { const v = ci != null ? ys[ci] : t.v; lab.textContent = isNaN(v) ? '--' : `${v.toFixed(t.dec)} ${t.eu}`; }
@@ -746,6 +747,7 @@
       const line = (arr, dash, lw) => { x.strokeStyle = m.color; x.lineWidth = lw; x.setLineDash(dash); x.beginPath(); let on = false; arr.forEach((v, k) => { if (isNaN(v)) { on = false; return; } const px = L + w * k / (n - 1), py = sc(v); on ? x.lineTo(px, py) : x.moveTo(px, py); on = true; }); x.stroke(); x.setLineDash([]); };
       const c = ctlOfPv(id);
       if (c) line(PL.series(c.sph, n, end), [6, 5], 1.2);
+      if (window.Duel) { x.globalAlpha = 0.45; line(Duel.ghost(id, n, tEnd, lo, hi), [], 1.6); x.globalAlpha = 1; } // the run you race
       line(ys, [], 2);
       if (lanes) { x.font = '600 11.5px IBM Plex Mono, monospace'; x.textAlign = 'left'; const lb = id + ' ' + (t.eu || ''), tw = x.measureText(lb).width; x.fillStyle = 'rgba(10,18,36,.88)'; x.fillRect(L + 4, bT, tw + 8, 15); x.fillStyle = m.color; x.fillText(lb, L + 8, bT + 11.5); x.font = '11px IBM Plex Mono, monospace'; }
       { let lv = ci != null ? ys[ci] : NaN; if (ci == null) for (let k = ys.length - 1; k >= 0 && isNaN(lv); k--) lv = ys[k]; if (!isNaN(lv)) { const py = PL.clamp(sc(lv), bT + 6, bT + bH - 2), txt = fxv(fz == null && ci == null ? t.v : lv, t.dec); used.push({ py, txt, c: m.color, dot: ci != null ? sc(lv) : null }); } }
