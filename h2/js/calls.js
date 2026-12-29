@@ -133,9 +133,9 @@ window.CALLS = (() => {
     'h2-trailer': {
       par: { crit: 3, p1: 0.9 },
       limit: 2700, setup: S => { S.u.sto.m *= 1.6; S.tags['PI-601'].v = 285; },
-      obj: [{ k: 'reach', t: 'Trailer at least 80 % full', f: () => g('XI-607') >= 80, why: 'The bus depot needs the hydrogen.' }, { k: 'keep', t: 'Trailer gas below 80 °C', f: () => g('TI-606') < 80, why: 'Composite tubes are rated to 85 °C.' }],
+      obj: [{ k: 'reach', t: 'Trailer at least 80 % full', f: () => g('XI-607') >= 80, why: 'The bus depot needs the hydrogen.' }, { k: 'keep', t: 'Trailer gas below 70 °C', f: () => g('TI-606') < 70, why: 'The tubes are rated to 85 °C and the filling stops at the limit. Stay well clear of it.' }],
       calls: [{ at: 30, q: 'Before you open the filling valve, what do you start?', o: ['The precooler K-609', ['The fuel cell', 'It uses hydrogen, it does not cool it.'], ['A second booster', 'Storage has plenty of pressure.'], ['Nothing', 'Without precooling the tubes hit the limit half way.']], why: 'Hydrogen warms as it is packed in. Start cold and you can fill faster.' }, { at: S => g('XI-607') > 45, q: 'The gas temperature is climbing. What do you do with the rate?', o: ['Ease it off and let the tubes lose heat', ['Speed up and finish before it gets hot', 'The faster you pack it, the hotter it gets.'], ['Stop for the day', 'A slower rate is enough.'], ['Vent the trailer', 'You would throw away what you came for.']], why: 'Heat in depends on the rate, heat out on time. Above about 1200 kg/h the precooler cannot keep up either.' }],
-      hint: 'Start K-609, then FIC-605 to AUTO at about 1200 kg/h. Slow down when TI-606 passes 70 °C.',
+      hint: 'Start K-609, then FIC-605 to AUTO at about 1200 kg/h. Slow down when TI-606 passes 65 °C.',
       run: [[30, 'start K-609', 'Precooler first.'], [70, 'sp FIC-605 1200', 'Fill at a moderate rate.']],
     },
     'h2-edi': {
