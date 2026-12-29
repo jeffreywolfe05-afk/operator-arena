@@ -426,13 +426,15 @@
       // lean amine must enter warmer than the gas, or hydrocarbons condense in the absorber and the amine foams
       st('TI-414', lag(g('TI-414'), 33 + 30 * pos(S, 'TV-414') * (g('FI-407') > 5 ? 1 : 0) + 0.05 * (g('FI-407') - 40), 40, dt));
       st('TDI-414', g('TI-414') - 38);
-      const ft = Math.max(u.foamOn ? 1 : 0, clamp((2 - g('TDI-414')) / 6, 0, 1) * (g('FI-407') > 5 ? 1 : 0));
+      // foam grows with the load of the trays: less gas calms it, a little more amine hardly matters, a lot more floods the column
+      const al = g('FI-407') / 40 - 1, load = clamp(1 + 2.5 * (G / 16 - 1) + 0.5 * al + 7 * Math.max(0, al) ** 2, 0.3, 2.5);
+      const ft = load * Math.max(u.foamOn ? 1 : 0, clamp((2 - g('TDI-414')) / 6, 0, 1) * (g('FI-407') > 5 ? 1 : 0));
       u.foam = lag(u.foam, ft, ft > u.foam ? 400 : 200, dt);
       const ratio = g('FI-407') / Math.max(G, 1);
       const L = g('AI-412');
-      const ppm = G > 0.5 ? clamp(1 + 2e4 * Math.exp(-3.3 * ratio) * (L / 0.04) ** 1.5 * (1 + 4 * u.foam), 0, 200) : 0;
+      const ppm = G > 0.5 ? clamp(1 + 2e4 * Math.exp(-3.3 * ratio) * (L / 0.04) ** 1.5 * (1 + 4 * u.foam) + 40 * Math.max(0, u.foam - 1.3), 0, 200) : 0;
       st('AI-408', lag(g('AI-408'), ppm, 60, dt));
-      st('PDI-409', lag(g('PDI-409'), 0.15 * (G / 16) ** 2 + 0.5 * u.foam, 20, dt));
+      st('PDI-409', lag(g('PDI-409'), Math.min(1, 0.15 * (G / 16) ** 2 + 0.5 * u.foam), 20, dt));
       st('LI-410', clamp(g('LI-410') + (g('FI-407') * (1 - 0.15 * u.foam) - 90 * pos(S, 'FV-410')) / 15 * 100 / 3600 * dt, 0, 100));
       // regenerator
       st('FI-411', lag(g('FI-411'), 12 * pos(S, 'FV-411') * Math.sqrt(clamp(g('PI-502') / 40, 0, 1.2)), 2, dt));
