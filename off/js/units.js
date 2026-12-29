@@ -22,16 +22,18 @@
   /* The hurricane plan. S.u.utl.hur exists only in the assignment that uses it (startHurricane): the weather follows a fixed curve,
      and the drill floor, the BOP and the helideck get the jobs that belong to it. All plain data, so a shift survives a reload (the save skips the names c and h, so no key is called that). */
   const HUR = {
-    LIMIT: 50, CIRC: 300, HANG: 240, FLY: 240, // knots, and seconds of plant time
+    LIMIT: 50, CIRC: 300, HANG: 240, FLY: 240, CALL: 2400, // knots, and seconds of plant time. CALL: after this the wind passes the limit before everybody is on board
     GRP: { a: ['non-essential crew', 52, 'three flights'], b: ['drill crew', 26, 'two flights'], z: ['last crew', 18, 'one flight'] },
     CURVE: [[0, 24, 2.4], [900, 33, 3.4], [1500, 40, 4.3], [1700, 42.5, 4.7], [2550, 50, 6.2], [3000, 60, 8], [3500, 100, 12]], // time, wind, waves
     at(t) { const C = HUR.CURVE; let k = 1; while (k < C.length - 1 && t > C[k][0]) k++; const a = C[k - 1], b = C[k], f = clamp((t - a[0]) / (b[0] - a[0]), 0, 1); return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; },
     min: s => { const m = Math.max(1, Math.ceil(s / 60)); return m + (m > 1 ? ' minutes' : ' minute'); },
-    left: t => Math.max(0, Math.round((2550 - t) / 60)), // minutes until the wind stops the flights
+    left: t => Math.max(0, Math.round((HUR.CALL - t) / 60)), // minutes until the last helicopter can be called
+    shut: S => S.t >= HUR.CALL || S.u.utl.hur.wind >= HUR.LIMIT,
     no(text) { PL.log('sys', text); return text; },
     deny(S, k) { // why this flight cannot go now, or an empty text
       const h = S.u.utl.hur;
       if (h.wind >= HUR.LIMIT) return `${h.wind.toFixed(0)} knots on the deck, the limit is ${HUR.LIMIT}. Nobody can leave any more.`;
+      if (HUR.shut(S)) return `${h.wind.toFixed(0)} knots now, and more than ${HUR.LIMIT} before everybody is on board. The pilot does not come any more.`;
       if (h.f) return `The helicopter is busy with the ${HUR.GRP[h.f.k][0]}. About ${HUR.min(h.f.t0 + HUR.FLY - S.t)} to go.`;
       if (k === 'b' && !PLAN.settled(S, 'riser')) return `The well is not secured. ${PLAN.settled(S, 'rams') ? (h.plan.run.riser ? 'The drill crew is still unlatching the riser.' : 'Fill the riser with seawater and unlatch it first, on the storm plan.') : h.pk ? 'Close the blind rams over the storm packer first, under BOP controls on the Well control drawing.' : h.hang != null ? `The storm packer is set in about ${HUR.min(h.hang + HUR.HANG - S.t)}, then close the blind rams.` : 'On the Drilling drawing: pick up, circulate clean, stop the mud pumps and set the storm packer. Then close the blind rams.'}`;
       if (k === 'z' && !(PLAN.settled(S, 'sign') && !PLAN.block(S, 'sign'))) { if (hur(S).plan.run.sign) return 'The shift is still walking the list.'; const b = PLAN.block(S, 'sign'), w = PLAN.ids().find(x => x !== 'sign' && x !== 'pobZ' && !PLAN.settled(S, x)); return b ? `${b}${w ? ' ' + PLAN.item(S, w).note : ''}` : 'The storm plan is not signed off yet. Walk the list first.'; }
@@ -74,7 +76,7 @@
     },
     stDF(S) { const h = S.u.utl && S.u.utl.hur; if (!h) return ''; return h.pk ? 'String hung off, storm packer set' : h.hang != null ? `Hanging off the string: ${HUR.min(h.hang + HUR.HANG - S.t)} to go` : g('WI-102') > 2 ? 'On bottom' : h.circ >= HUR.CIRC ? 'Hole clean, ready to hang off' : g('FI-201') > 500 ? `Circulating clean: ${HUR.min(HUR.CIRC - h.circ)} to go` : 'Off bottom, cuttings still in the hole'; },
     stBOP(S) { const h = S.u.utl && S.u.utl.hur; return !h ? '' : S.vlv['XV-303'].pos < 5 ? (h.cut ? 'Shear rams closed on cut pipe' : 'Blind rams closed over the packer') : h.pk ? 'Bore clear, ready for the blind rams' : 'Drill pipe across the BOP'; },
-    stHELI(S) { const h = S.u.utl.hur, w = g('WI-707'); return !h ? (w >= HUR.LIMIT ? 'Too much wind to fly' : 'Flights on schedule') : h.gone != null ? 'Everybody is off' : h.f ? `Loading the ${HUR.GRP[h.f.k][0]}: ${HUR.min(h.f.t0 + HUR.FLY - S.t)} to go` : h.wind >= HUR.LIMIT ? 'Flights stopped: too much wind' : 'Helicopter ready'; },
+    stHELI(S) { const h = S.u.utl.hur, w = g('WI-707'); return !h ? (w >= HUR.LIMIT ? 'Too much wind to fly' : 'Flights on schedule') : h.gone != null ? 'Everybody is off' : h.f ? `Loading the ${HUR.GRP[h.f.k][0]}: ${HUR.min(h.f.t0 + HUR.FLY - S.t)} to go` : HUR.shut(S) ? 'Flights stopped: too much wind' : 'Helicopter ready'; },
   };
   const hur = S => S.u.utl && S.u.utl.hur;
 
@@ -213,13 +215,13 @@
     item(S, id) {
       const h = S.u.utl.hur, p = h.plan, m = s => HUR.min(s), j = PLAN.JOB[id], tk = PLAN.team(S, id), r = p.run[id], qd = PLAN.queue(S, id), hv = S.vlv['HV-400'], lvl = PLAN.lvl(S), fl = { pobA: 'a', pobB: 'b', pobZ: 'z' }[id];
       let s = 'todo', note = '', frac = null, win = null; const doing = (n, f) => { s = 'doing'; note = n; frac = clamp(f, 0, 1); };
-      if (j && j.end) win = Math.max(0, Math.round((j.end - S.t) / 60)); if (id === 'fuel') win = Math.max(0, Math.round((690 - S.t) / 60)); if (fl) win = Math.max(0, Math.round((2550 - (fl === 'a' ? 480 : fl === 'b' ? 240 : 0) - S.t) / 60));
+      if (j && j.end) win = Math.max(0, Math.round((j.end - S.t) / 60)); if (id === 'fuel') win = Math.max(0, Math.round((690 - S.t) / 60)); if (fl) win = Math.max(0, Math.round(((fl === 'a' ? (S.t < 1070 ? 1070 : HUR.CALL - 480) : HUR.CALL - (fl === 'b' ? 240 : 0)) - S.t) / 60));
       if (PLAN.done(S, id)) { s = 'done'; note = p.fb[id] ? { boat: 'Away half loaded. More containers stay on board.', fuel: 'Filled from the mud unit, enough for three days.', crane: 'Booms low, not in their rests.', cargo: 'Only the outer rows are chained.', loose: 'Under nets, not inside.' }[id] : h.cut && id === 'rams' ? 'Closed, but they cut the drill string.' : id === 'ssv' ? 'All six wells closed and tested.' : id === 'v401' ? `${lvl.toFixed(0)} % left.` : id === 'v601' ? `${g('LI-601').toFixed(0)} % left, pumps off.` : ''; if (p.fb[id]) s = 'done'; }
       else if (p.risk[id]) { s = 'risk'; note = `Accepted risk. ${PLAN.COST[id] || PLAN.COST.pack}`; }
       else if (id === 'pack' && h.cut) { s = 'risk'; note = 'The shear rams cut the string. The packer cannot be set.'; }
       else if (tk) { const t = p.tm[tk]; doing(t.job === 'boat' && t.w >= t.d ? 'Loaded. The boat waits for the diesel hose.' : `${PLAN.nm[tk]}, about ${m(PLAN.left(t))} to go.${h.f && /boat|crane/.test(id) && S.t - h.f.t0 < 110 ? ' The crane stops while the helicopter is on deck.' : ''}`, t.w / t.d); }
       else if (r) doing(`About ${m(r.t0 + r.d - S.t)} to go.`, (S.t - r.t0) / r.d);
-      else if (fl) { if (h.f && h.f.k === fl) doing(`Loading, ${h.left[fl]} still to board. ${m(h.f.t0 + HUR.FLY - S.t)} to go.`, (S.t - h.f.t0) / HUR.FLY); else { const y = HUR.deny(S, fl); note = y || (fl === 'a' ? 'Fly them while flying is easy.' : 'Ready to fly.'); if (h.wind >= HUR.LIMIT) s = 'late'; } }
+      else if (fl) { if (h.f && h.f.k === fl) doing(`Loading, ${h.left[fl]} still to board. ${m(h.f.t0 + HUR.FLY - S.t)} to go.`, (S.t - h.f.t0) / HUR.FLY); else { const y = HUR.deny(S, fl); note = y || (fl === 'a' ? 'Fly them before 35 knots, while flying is easy.' : 'Ready to fly.'); if (HUR.shut(S)) s = 'late'; } }
       else if ((j && PLAN.late(S, id) && !(id === 'doors')) || (id === 'fuel' && p.miss.fuel)) { s = 'late'; note = id === 'boat' ? 'The waves are too high to finish loading. Send it off half loaded, more containers then stay on board.' : j && j.end ? `Missed: ${j.lim}. The short way takes about ${m(j.fd)} and holds less.` : 'The boat is gone. The mud unit has some diesel left, about 6 minutes of pumping.'; }
       else if (id === 'up') { if (g('WI-102') > 2 || g('SI-101') > 10) note = 'Pick up off bottom and stop the rotation. Keep the pumps on for five minutes.'; else if (g('FI-201') > 500) doing(`Circulating clean, ${m(HUR.CIRC - h.circ)} to go.`, h.circ / HUR.CIRC); else note = 'The mud pumps are off too early. Put FIC-201 in MAN at 79 % and pump the hole clean.'; }
       else if (id === 'flow') { if (!PLAN.done(S, 'up')) note = 'After the hole is clean.'; else if (g('FI-201') < 100 && h.q0 != null) doing('Pumps are off. Watching if the well stands still.', (S.t - h.q0) / 60); else note = 'Hole is clean. Bring FIC-201 to 0 %.'; }
@@ -243,7 +245,7 @@
     next(S) {
       const h = S.u.utl.hur, p = h.plan, ok = id => PLAN.settled(S, id), it = id => PLAN.item(S, id), can = id => PLAN.acts(S, id).some(a => a.ok && !/\.(risk|off|back)$/.test(a.id)), free = ['t1', 't2'].filter(k => !p.tm[k].job), m = s => HUR.min(s);
       if (h.gone != null) return p.rep ? 'The storm has passed. Read the storm report.' : 'Everybody is off. Watch the storm from shore.';
-      if (h.wind >= HUR.LIMIT && !h.f) return 'Flights have stopped. Get everybody inside, close the doors and shut in what is still open.';
+      if (HUR.shut(S) && !h.f) return 'Flights have stopped. Get everybody inside, close the doors and shut in what is still open.';
       if (h.f && h.f.k === 'z') return 'The last crew is boarding. Nothing left to do on board.';
       if (can('pobZ')) return 'All signed off. Fly the last crew out now.'; if (can('pobA')) return 'Fly the 52 people out who are not needed.';
       if (can('pobB')) return 'The well is safe. Fly the drill crew out.';
@@ -255,7 +257,7 @@
       if (free.length && can('crane') && !PLAN.block(S, 'crane') && !PLAN.queue(S, 'crane')) return PLAN.late(S, 'crane') ? 'It is too windy for the crane rests. Send a team to lower the booms.' : `Lay the cranes in their rests within ${m(1070 - 150 - S.t)}, before 35 knots.`;
       if (g('WI-102') > 2 && !h.pk && !h.cut) return 'Start on the well, it is the longest job: pick up off bottom and keep the pumps on.';
       if (can('riser')) return 'The well has two barriers. Fill the riser with seawater and unlatch it.';
-      if (!ok('pobB') && !h.f && S.t > 2550 - 420) return 'The drill crew has to fly now, or the last crew cannot follow. Finish the well at once or sign it as a risk.';
+      if (!ok('pobB') && !h.f && S.t > HUR.CALL - 300) return 'The drill crew has to fly now, or the last crew cannot follow. Finish the well at once or sign it as a risk.';
       if (S.t >= PLAN.LAST && !ok('sign')) { const w = PLAN.ids().filter(k => !ok(k) && !/^pob|^sign/.test(k)); if (w.length) return `Time is running out. Finish or sign as a risk: ${PLAN.T[w[0]].toLowerCase().replace(/v-(\d)/g, 'V-$1').replace('k-501', 'K-501')}.`; }
       for (const id of ['up', 'flow', 'pack']) if (!ok(id)) { const q = it(id); if (q.s === 'todo') return q.note.replace(/^\d+ %\. /, ''); break; }
       const deck = ['loose', 'cargo', 'crane', 'doors'].find(id => can(id) && !PLAN.queue(S, id) && !PLAN.block(S, id));
@@ -301,6 +303,7 @@
     phases: S => PLAN.PH.map(([t, l]) => ({ t, items: l.map(id => PLAN.item(S, id)) })),
     act: (S, id) => PLAN.act(S, id),
     missed: S => hur(S) ? DECK.filter(id => hur(S).plan.miss[id] && !PLAN.settled(S, id)) : [], // windows missed and not put right yet
+    clean: S => !hur(S) || PLAN.settled(S, 'up') || g('FI-201') > 500, // pumps on until the cuttings are out
     risks: S => hur(S) ? Object.keys(hur(S).plan.risk).filter(id => !PLAN.done(S, id)) : [],
     report(S) { const r = hur(S) && hur(S).plan.rep; return r ? { days: r.d, items: r.it.map(x => ({ ok: !!x[0], t: x[1] })) } : null; },
   };
@@ -340,9 +343,9 @@
     step(S, dt) {
       const u = S.u.drl, w = S.u.wct, m = S.u.mud;
       const shut = w.shut;
-      const pwr = S.u.utl ? !S.u.utl.tdShed : true;
+      const pwr = S.u.utl ? !S.u.utl.tdShed && !S.u.utl.tdWait : true;
       // top drive: speed follows the command, stops if power is shed or the pipe rams are closed on a rotating string
-      const rpmT = pwr ? 220 * pos(S, 'SV-101') : 0; PL.needs('SIC-101', pwr, 'the generators dropped the top drive to save the platform');
+      const rpmT = pwr ? 220 * pos(S, 'SV-101') : 0; PL.needs('SIC-101', pwr, S.u.utl && S.u.utl.tdShed ? 'the generators dropped the top drive to save the platform' : 'the top drive waits for the mud pumps');
       st('SI-101', lag(g('SI-101'), rpmT, 2, dt));
       if (shut && g('SI-101') > 10) PL.raise('BOP.ROT', 'Rotating with the BOP closed: element damage', 1, { unit: 'wct', crit: true }); else PL.clearAlm('BOP.ROT');
       // weight on bit: the brake lets the string down; off bottom when the brake is shut or the well is shut in
@@ -357,9 +360,9 @@
       const clean = clamp(q / 2400, 0, 1);
       const dpEff = Math.exp(-6 * Math.max(-0.05, (w.ecd || 1.6) - w.pore));
       const rop = rpm > 20 && wob > 1 ? 45 * Math.pow(wob / 18, 1.05) * Math.pow(rpm / 140, 0.65) * (0.25 + 0.75 * u.bit) * dpEff * (0.35 + 0.65 * clean) * (w.pore > 1.5 ? 1.6 : 1) : 0;
-      st('RI-105', lag(g('RI-105'), rop, 6, dt));
-      u.depth += g('RI-105') / 3600 * dt; st('ZI-104', u.depth);
-      u.bit = clamp(u.bit - (g('RI-105') / 3600 * dt) * (0.00045 + u.wash * 0.002) * (wob / 18), 0, 1); st('XI-107', u.bit * 100);
+      u.rop = lag(u.rop ?? g('RI-105'), rop, 6, dt); st('RI-105', Math.min(60, u.rop));
+      u.depth += u.rop / 3600 * dt; st('ZI-104', u.depth);
+      u.bit = clamp(u.bit - (u.rop / 3600 * dt) * (0.00045 + u.wash * 0.002) * (wob / 18), 0, 1); st('XI-107', u.bit * 100);
       // torque and stick-slip: high weight with low speed winds up the string
       const ssT = clamp((wob / 18) * (110 / Math.max(rpm, 20)) - 0.9 + u.stick, 0, 1.5);
       u.ss = lag(u.ss, ssT, 20, dt); st('XI-108', clamp(u.ss * 70, 0, 100));
@@ -420,7 +423,7 @@
       P('MP-201A', { desc: 'Mud pump A (triplex, 1,600 kW)', rated: 1900, run: true, partner: 'MP-201C' });
       P('MP-201B', { desc: 'Mud pump B (triplex, 1,600 kW)', rated: 1900, run: true, partner: 'MP-201C' });
       P('MP-201C', { desc: 'Mud pump C (standby)', rated: 1900 });
-      C('FIC-201', { desc: 'Mud flow in', pv: 'FI-201', out: 'SV-201', sp: 3000, hi: 5000, kp: 0.02, ti: 3, op: 79 });
+      C('FIC-201', { desc: 'Mud flow in', pv: 'FI-201', out: 'SV-201', sp: 3000, hi: 5000, kp: 0.1, ti: 3, op: 79 });
       C('DIC-204', { desc: 'Active mud weight (barite feeder)', pv: 'DI-204', out: 'FV-205', sp: o.mw ?? 1.55, lo: 1, hi: 2.2, kp: 300, ti: 200, op: 0, mode: 'MAN' });
       F('mud-shaker', { at: 'SHK', label: 'Change the shale shaker screens', dur: 240, act: S => { const was = S.u.mud.shaker > 0; S.u.mud.shaker = 0; return was ? 'Two blinded screens replaced. Mud is going through the shakers again instead of over the top.' : 'Screens fine, only routine wear.'; } });
       F('mud-lcm', { at: 'PITS', label: 'Mix and pump a lost-circulation pill', dur: 420, act: S => { const was = S.u.mud.loss > 0; S.u.mud.loss = 0; return was ? 'LCM pill (fibres and calcium carbonate) spotted across the loss zone. Returns are back to normal.' : 'Pill mixed and held in the slug pit as a precaution.'; } });
@@ -430,19 +433,20 @@
     step(S, dt) {
       const u = S.u.mud, w = S.u.wct;
       const shed = S.u.utl ? S.u.utl.tdShed : false;
-      const n = shed ? 0 : nrun(S, 'MP-201A', 'MP-201B', 'MP-201C'); PL.needs('FIC-201', n > 0, shed ? 'the generators dropped the mud pumps to save the platform' : 'all three mud pumps are stopped');
+      const dead = S.vlv['XV-303'].pos < 5, dry = u.pit < 2; // nowhere to pump to, or nothing to pump
+      const n = shed || dead || dry ? 0 : nrun(S, 'MP-201A', 'MP-201B', 'MP-201C'); PL.needs('FIC-201', n > 0, dead ? 'the blind rams are closed, there is no way round the well' : dry ? 'the mud pits are empty' : shed ? 'the generators dropped the mud pumps to save the platform' : 'all three mud pumps are stopped');
       ['MP-201A', 'MP-201B', 'MP-201C'].forEach(id => { S.pmp[id].load = S.pmp[id].run ? pos(S, 'SV-201') : 0; });
       u.q = lag(u.q, 1900 * n * pos(S, 'SV-201'), 2, dt); st('FI-201', u.q);
       // mud weight: barite raises it; the well side follows in wct (displacement)
       st('DI-204', clamp(g('DI-204') + (pos(S, 'FV-205') * 0.00025) * dt, 1, 2.2));
       // returns: whatever the well gives back (open well: to the shakers; shut in: through choke and mud-gas separator)
       const ret = w.qret;
-      st('FI-207', lag(g('FI-207'), ret, 2, dt));
-      st('XI-210', g('FI-207') - g('FI-201'));
+      st('FI-207', Math.min(5000, lag(g('FI-207'), ret, 2, dt)));
+      st('XI-210', clamp(g('FI-207') - g('FI-201'), -1000, 1000));
       // pits: returns minus suction, shaker overflow and downhole losses
       const over = u.shaker * Math.max(0, ret - 2000) * 0.15;
       u.pit += (ret - u.q - over - w.qloss) / 60000 * dt;
-      st('LI-206', clamp(u.pit, 0, 200)); st('XI-211', u.pit - u.pit0);
+      st('LI-206', clamp(u.pit, 0, 200)); st('XI-211', clamp(u.pit - u.pit0, -30, 30));
       if (u.pit < 25) PL.raise('PITS.LOW', 'Active pits nearly empty: pump suction at risk', 1, { live: true, unit: 'mud', crit: true });
       // standpipe pressure: string and bit friction plus whatever the well holds at surface
       const fr = 165 * Math.pow(u.q / 3000, 1.86) * (w.mwWell / 1.55) * (1 - 0.35 * S.u.drl.wash);
@@ -498,7 +502,7 @@
       V('XV-303', { desc: 'Blind shear rams (100 = open; closing cuts the pipe)', kind: 'xv', stroke: 15, pos: 100 });
       V('XV-304', { desc: 'Choke line HCR valve', kind: 'xv', stroke: 6, pos: 0 });
       V('CV-305', { desc: 'Drilling choke', char: 'eq', stroke: 8, pos: 0 });
-      C('PIC-202', { desc: 'Choke: drill pipe pressure (kill)', pv: 'PI-202', out: 'CV-305', sp: 45, hi: 300, kp: 0.5, ti: 25, dir: -1, op: 0, mode: 'MAN' });
+      C('PIC-202', { desc: 'Choke: drill pipe pressure (kill)', pv: 'PI-202', out: 'CV-305', sp: 45, hi: 300, kp: 3, ti: 20, dir: -1, op: 0, mode: 'MAN' });
       F('wct-sub', { at: 'BOP', label: 'Subsea engineer: check BOP status and accumulator', dur: 120, act: S => { const c = id => (S.vlv[id].pos < 5 ? 'CLOSED' : 'open'); return `BOP: annular ${c('XV-301')}, pipe rams ${c('XV-302')}, shear rams ${c('XV-303')}. Accumulator 207 bar, all pods healthy.`; } });
       reg(S, WCT);
     },
@@ -543,7 +547,7 @@
       st('FI-310', lag(g('FI-310'), u.shut ? u.vent : 0, 3, dt));
       // returns to the pits
       u.qret = u.shut ? clamp(u.qch || 0, 0, q + u.qinf + qexp) : Math.max(0, qin - u.qloss);
-      st('PI-311', lag(g('PI-311'), u.bhp, 2, dt)); st('PI-307', lag(g('PI-307'), u.pc, 1, dt));
+      st('PI-311', lag(g('PI-311'), u.bhp, 2, dt)); st('XI-203', clamp(lag(g('XI-203'), u.ecd, 5, dt), 1, 2)); st('PI-307', Math.min(250, lag(g('PI-307'), u.pc, 1, dt)));
       st('XI-309', GR * (FRAC - u.mwWell) * SHOE); st('XI-312', u.vg); st('XI-313', u.gp * 100);
       if (u.vg > 1.5 && !u.shut) PL.raise('WCT.KICK', 'Kick: the well is flowing (pit gain and flow out up)', 1, { unit: 'wct', crit: true });
       if (u.vg < 0.3) PL.clearAlm('WCT.KICK');
@@ -556,7 +560,7 @@
     eqActions: {
       BOP: [
         { label: 'Hard shut-in: close annular, open choke line HCR (choke closed)', fn: S => { S.vlv['XV-301'].cmd = 0; S.vlv['XV-304'].cmd = 100; S.ctl['PIC-202'].mode = 'MAN'; S.ctl['PIC-202'].op = 0; PL.log('op', 'Well shut in: annular closed, HCR open, choke closed.'); return 'Annular closing (about 25 s), choke line open, choke closed. Watch casing and drill pipe pressure stabilise: those are SICP and SIDPP.'; } },
-        { label: 'Open the well (after it is dead)', fn: S => { const u = S.u.wct; if (u.kick > 0.1) return 'Refused: there is still gas in the well.'; if (g('PI-202') > 2 && S.u.mud.q < 100) return 'Refused: the well still shows shut-in drill pipe pressure. It is not dead.'; ['XV-301', 'XV-302'].forEach(i => S.vlv[i].cmd = 100); S.vlv['XV-304'].cmd = 0; PL.log('op', 'Well confirmed dead, BOP opened.'); return 'BOP opened and choke line isolated. Flow check before you drill on.'; } },
+        { label: 'Open the well (after it is dead)', fn: S => { const u = S.u.wct; if (u.kick > 0.1) return 'Refused: there is still gas in the well.'; if (u.pc > 2) return `Refused: the choke still holds ${u.pc.toFixed(0)} bar. The mud alone does not hold the well yet.`; if (g('PI-202') > 2 && S.u.mud.q < 100) return 'Refused: the well still shows shut-in drill pipe pressure. It is not dead.'; ['XV-301', 'XV-302'].forEach(i => S.vlv[i].cmd = 100); S.vlv['XV-304'].cmd = 0; PL.log('op', 'Well confirmed dead, BOP opened.'); return 'BOP opened and choke line isolated. Flow check before you drill on.'; } },
         { label: 'Close the blind rams over the storm packer', when: S => hur(S) && S.vlv['XV-303'].cmd > 0, fn: S => { if (!hur(S).pk) return HUR.no('Refused: there is still drill pipe across the BOP. Closing now would cut it. Set the storm packer first.'); S.vlv['XV-303'].cmd = 0; PL.log('op', 'Blind rams closed over the storm packer.'); return 'Blind rams closing. The well now has two barriers: the packer and the BOP.'; } },
       ],
     },
@@ -602,7 +606,7 @@
       V('LV-402', { desc: 'Oil level valve', pos: 50 });
       V('LV-403', { desc: 'Water interface valve', pos: 50 });
       C('LIC-402', { desc: 'Separator oil level', pv: 'LI-402', out: 'LV-402', sp: 50, kp: 2, ti: 60, dir: -1, op: 50 });
-      C('LIC-403', { desc: 'Separator water interface', pv: 'LI-403', out: 'LV-403', sp: 35, kp: 2, ti: 80, dir: -1, op: 50 });
+      C('LIC-403', { desc: 'Separator water interface', pv: 'LI-403', out: 'LV-403', sp: 35, kp: 3, ti: 200, dir: -1, op: 50 });
       F('sep-glass', { at: 'V-401', label: 'Read the separator level glasses', dur: 90, act: S => `Sight glasses: oil ${(g('LI-402') - S.u.sep.ltOff).toFixed(0)} %, interface ${g('LI-403').toFixed(0)} %. ${S.u.sep.ltOff ? 'The transmitter reads ' + Math.abs(S.u.sep.ltOff).toFixed(0) + (S.u.sep.ltOff > 0 ? ' % high.' : ' % low.') : 'Transmitters agree.'}` });
       F('sep-jet', { at: 'V-401', label: 'Sand jet the separator', dur: 600, act: S => { const was = S.u.sep.sand > 0; S.u.sep.sand = 0; return was ? 'Sand jetting done: about 2 m³ of sand flushed to the sand cleaning package. Interface reads normally again.' : 'Little sand found.'; } });
       reg(S, SEP);
@@ -621,7 +625,7 @@
       st('LI-402', L + u.ltOff);
       st('LI-403', clamp(g('LI-403') + (watIn - watOut) / 3600 / 0.45 * dt + u.sand * 0.002 * dt, 0, 100));
       st('FI-404', lag(g('FI-404'), oilOut, 3, dt)); st('FI-405', lag(g('FI-405'), watOut, 3, dt));
-      st('XI-407', g('FI-404') * 24 * 6.29);
+      st('XI-407', Math.min(60000, g('FI-404') * 24 * 6.29));
       u.gas = g('FI-400') * (1 - u.wc) * 120 * 24 / 1e6; // MSm³/d, GOR 120
       if (g('PI-401') > 62 && !u.trip) { u.trip = true; PL.raise('PROD.TRIP', 'Production shutdown: separator pressure high-high, wells closed', 1, { unit: 'sep', trip: true }); }
       if (L > 92 && !u.trip) { u.trip = true; PL.raise('PROD.TRIP', 'Production shutdown: separator level high-high, wells closed', 1, { unit: 'sep', trip: true }); }
@@ -754,7 +758,7 @@
       V('PDV-606', { desc: 'Hydrocyclone reject valve', pos: 50 });
       P('P-601A', { desc: 'Oil export pump A', rated: 300, run: true, partner: 'P-601B' });
       P('P-601B', { desc: 'Oil export pump B', rated: 300, partner: 'P-601A', auto: true });
-      C('LIC-601', { drv: ['P-601A', 'P-601B'], desc: 'Surge drum level (export flow)', pv: 'LI-601', out: 'FV-602', sp: 50, kp: 2, ti: 90, dir: -1, op: 55 });
+      C('LIC-601', { drv: ['P-601A', 'P-601B'], desc: 'Surge drum level (export flow)', pv: 'LI-601', out: 'FV-602', sp: 50, kp: 3, ti: 240, dir: -1, op: 55 });
       C('PDIC-606', { desc: 'Hydrocyclone reject ratio', pv: 'XI-606', out: 'PDV-606', sp: 2, hi: 5, kp: 10, ti: 15, op: 50 });
       F('exp-flush', { at: 'HC', label: 'Back-flush the hydrocyclone reject orifices', dur: 300, act: S => { const was = S.u.exp.hc > 0; S.u.exp.hc = 0; return was ? 'Reject orifices were half blocked with scale and sand. Flushed clear.' : 'Orifices clean.'; } });
       F('exp-sample', { at: 'HC', label: 'Take an oil-in-water lab sample', dur: 240, act: S => `Lab (infrared): ${g('AI-604').toFixed(1)} mg/L oil in water. ${g('AI-604') > 30 ? 'Over the 30 mg/L limit: this must be reported.' : 'Within the 30 mg/L limit.'}` });
@@ -842,9 +846,10 @@
       const mp = S.u.mud ? S.u.mud.q / 60000 * g('PI-202') * 1e5 / 1e6 / 0.85 : 1;
       const pw = { 'P-601A': 2.2, 'P-601B': 2.2, 'P-703A': 1.4, 'P-703B': 1.4, 'P-703C': 1.4 };
       let dem = 8.5 + (u.tdShed ? 0 : dr + mp + 1.2); for (const k in pw) if (S.pmp[k] && S.pmp[k].run) dem += pw[k];
-      st('JI-701', lag(g('JI-701'), dem, 3, dt)); st('JI-702', lag(g('JI-702'), Math.min(dem, cap), 2, dt)); st('XI-709', cap - g('JI-701'));
+      st('JI-701', lag(g('JI-701'), dem, 3, dt)); st('JI-702', lag(g('JI-702'), Math.min(dem, cap), 2, dt)); st('XI-709', Math.max(0, cap - g('JI-701')));
       gens.forEach(id => { S.pmp[id].load = cap ? g('JI-702') / cap : 0; });
       if (!u.tdShed && g('JI-701') > cap + 0.3) { u.tdShed = true; PL.raise('UTL.SHED', 'Load shedding: drilling package (top drive and mud pumps) shed', 1, { unit: 'utl' }); PL.log('sys', 'Under-frequency: the drilling package was shed to save the platform grid. Top drive and mud pumps stopped.'); }
+      if (u.tdShed) { u.tdWait = true; for (const k of ['MP-201A', 'MP-201B', 'MP-201C']) if (S.pmp[k].run) { S.pmp[k].run = false; PL.log('sys', `${k} stopped: no power on the drilling switchboard. It does not restart by itself.`); } } else if (g('FI-201') > 500) u.tdWait = false; // no rotation before there is mud to carry the cuttings
       if (u.tdShed && cap - (8.5 + 6.8) > 3) { u.tdShed = false; PL.clearAlm('UTL.SHED'); PL.log('sys', 'Drilling package power restored. Restart the mud pumps.'); }
       u.fuel = 0.03 * nrun(S, ...gens) + (S.pmp['K-501'] && S.pmp['K-501'].run ? 0.06 : 0);
       const ns = nrun(S, 'P-703A', 'P-703B', 'P-703C');
