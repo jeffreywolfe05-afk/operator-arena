@@ -3,35 +3,15 @@
 // 2. every reading stays finite and no alarm comes up in an hour hands off
 //    and the moves in WRONG, which an assignment teaches against, score low
 // 3. every level controller settles after a 5 % setpoint step instead of swinging
-const { execFile } = require('child_process'), os = require('os');
+const { execFile } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const MAPS = ['portline', 'lng', 'nh3', 'chem', 'h2', 'off', 'nuc'];
 const HOUR = 3600, PASS = 96, MAX_SWING = 3; // % of span, from minute 30 to minute 60
 // loops that cannot follow a step up because nothing the valve does can raise the level faster
 const SLOW = { lng: ['LIC-102'] };
 // Moves an assignment itself calls wrong, and the most they may score (a pass is 65).
 // swap: controllers left out of the model solution; add: moves put in. Without swap, add is the whole shift.
-const WRONG = {
-  portline: [
-    ['foaming', 'more amine without more steam', { add: [[230, 'sp FIC-407 55'], [1300, 'sp FIC-407 40']] }],
-    ['oil-slug', 'skimmer only at the high oil alarm', { add: [[1150, 'start P-602']] }],
-    ['charge-pump', 'pump A stopped before B runs', { add: [[60, 'stop P-201A'], [90, 'start P-201B']] }],
-    ['charge-pump', 'only a lower coil temperature', { add: [[60, 'sp TIC-201 320']] }],
-    ['pl-reflux', 'heat back before the reflux', { swap: ['P-203', 'TIC-204', 'TIC-201'], add: [[68, 'sp TIC-201 335; man TIC-204'], [130, 'sp TIC-201 320'], [985, 'sp TIC-201 355'], [1250, 'reset P-203; op TIC-204 30; start P-203'], [1300, 'sp TIC-204 135']] }, 74],
-    ['leaf-filter', 'far less clay at full feed', { add: [[330, 'sp FIC-707 30'], [3340, 'sp FIC-707 80']] }],
-  ],
-  lng: [['dryer-stuck', 'feed back up without switching the beds', { swap: ['D-209'] }]],
-  chem: [
-    ['ch-asu', 'oxygen controller left wound up', { swap: ['FIC-102'] }, 74],
-    ['ch-flood', 'less steam at the same product draw', { swap: ['FIC-412'] }],
-    ['ch-co2', 'higher drum pressure instead of less oxygen', { add: [[420, 'sp PIC-205 33']] }],
-    ['ch-eo-tank', 'lower nitrogen pressure on a warm tank', { swap: ['PIC-726', 'TIC-722'], add: [[150, 'sp PIC-726 1.8']] }],
-  ],
-  nuc: [
-    ['nu-vac', 'full load on a failing vacuum', { swap: ['JIC-101'] }],
-    ['nu-roll', 'turbine held at 1,200 rpm', { swap: ['SIC-302'], add: [[90, 'sp SIC-302 1200'], [800, 'sp SIC-302 1800']] }],
-  ],
-  off: [['of-tour', 'more weight without more speed', { swap: ['SIC-101'] }]],
-};
+// One file for each plant: [id, what, { swap, add }, most].
+const WRONG = Object.fromEntries(MAPS.map(m => { const f = path.join(__dirname, 'wrong', m + '.js'); return [m, fs.existsSync(f) ? require(f) : []]; }));
 const LINKS = { portline: ['oil-slug', 'charge-pump', 'foaming'] }; // opened by links in e-mails already sent: never rename
 
 function check(map, part, parts) {
