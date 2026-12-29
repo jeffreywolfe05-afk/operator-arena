@@ -172,7 +172,7 @@ window.Duel = (() => {
         ${l.map((q, i) => `<figure><figcaption>${esc(q.id)} · ${esc(T(q.id).desc)}${!T(q.id).eu || T(q.id).desc.toLowerCase().includes(T(q.id).eu.toLowerCase()) ? '' : ', ' + esc(T(q.id).eu)}</figcaption><canvas data-l="${i}" role="img" aria-label="${esc(q.id)} in both runs"></canvas></figure>`).join('')}${l.length ? `<p class="dl-k"><span class="me">You</span><span class="he">${short}</span><span class="tk">Marks below: moves</span></p>` : ''}
         ${self ? '' : '<p class="note">Scores in a link are not verified. The numbers on the right are what the link says.</p>'}`; }
     box.innerHTML = `${h}<button type="button" class="dl-go" data-duel="open">${g && !self ? 'Send a challenge back' : 'Challenge someone'}</button>${sendHtml()}`;
-    const mb = $('modalBody'), at = mb.querySelector('.bd-l'); at ? at.after(box) : mb.append(box); paint();
+    const mb = $('modalBody'), at = (g || G.score >= 65) && mb.querySelector('.f1l') || mb.querySelector('.bd-l'); at ? at.after(box) : mb.append(box); paint();
   }
   function paint() { if (!last || !last.g || !$('duelRes')) return; const { r, g } = last, t = Math.max(S().t, g.end, 60); $('duelRes').querySelectorAll('canvas').forEach(cv => { const l = g.lines[+cv.dataset.l], j = r.trace.k.findIndex(i => r.tags[i] === l.id); chart(cv, q => q > S().t ? NaN : mineAt(r, j, q), q => q > g.end ? NaN : val(l.v, g.end, q), 0, t, T(l.id), { axis: true, ticks: +cv.dataset.l ? [] : [[r.moves.map(m => m.t), ME, 2], [g.moves, HE, 8]] }); }); }
   addEventListener('resize', () => setTimeout(paint, 50));

@@ -161,7 +161,7 @@ window.Rewind = (() => {
   document.addEventListener('arena:result', ev => {
     const r = APP.run, d = ev.detail; if (!r || r.practice || !d || !Array.isArray(d.cats) || r !== Rewind.shift || !Rewind.list.length) return;
     if (!d.repeat || !F || F.r !== r) try { const G = { score: d.score, cats: d.cats, pen: penOf(d), flat: d.pen }; F = { r, G, st: Rewind.story(r), mom: Rewind.moments(r, G), ser: series(r), marks: r.st.slice() }; } catch (e) { console.error('rewind', e); F = null; }
-    show((mb, n) => { const a = mb.querySelector('.bd-l') || mb.querySelector('.mbtns'); a ? a.after(n) : mb.append(n); });
+    show((mb, n) => { const a = d.score < 65 && mb.querySelector('.f1l') || mb.querySelector('.bd-l') || mb.querySelector('.mbtns'); a ? a.after(n) : mb.append(n); });
   });
   const penOf = d => { const c = new Set(d.cats.flatMap(k => k.why.map(w => w[1] + w[0]))); return d.pen.filter(p => !c.has(p[0] + p[1])); }; // the ceilings, without what the five parts already list
   function series(r) { const S = PL.S, o = {}, n = Math.min(PL.HN - 2, Math.ceil(S.t)), u = r.def.unit; for (const t of Object.values(S.tags)) if (t.unit === u || r.tags.includes(t.id)) o[t.id] = Float32Array.from(PL.series(t.h, n)); return { t0: S.t - n, n, v: o }; }

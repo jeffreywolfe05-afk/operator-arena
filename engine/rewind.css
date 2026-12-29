@@ -25,3 +25,4 @@
 .rw-k .ga::before{background:#8fa0bd}.rw-k .gb::before{background:#3ecf6e}.rw-k .gc::before{background:#ff8a3d}
 .rw-tg{white-space:nowrap}.rw-g+h3{clear:both}.bd-p b{flex:none}
 body.practice #scnBar{position:relative;border-color:#5b8cff}body.practice #scnBar::after{content:"Practice, does not count";position:absolute;right:14px;top:100%;z-index:6;padding:1px 10px 2px;border-radius:0 0 8px 8px;background:#3563d8;color:#fff;font-size:14px;line-height:20px;font-weight:700;pointer-events:none}
+body.practice.f1on #scnBar::after{display:none} /* the coach says it (engine/first.js) */
