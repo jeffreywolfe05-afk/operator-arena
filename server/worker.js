@@ -172,6 +172,7 @@ const API = {
     const cents = await centsNow(env, id), key = newKey(), billing = newBilling(), meta = { product: id, access_key: key };
     const s = await stripe(env, 'POST', 'checkout/sessions', {
       mode: c.every ? 'subscription' : 'payment', integration_identifier: 'hosted_web_0001', ui_mode: 'hosted_page', origin_context: 'web', // as in Stripe's integration plan
+      managed_payments: { enabled: false }, // Stripe can turn this on by default for an account; it adds a fee and refuses custom_text
       client_reference_id: key, metadata: meta, allow_promotion_codes: true,
       line_items: [{ quantity: 1, price: await price(env, id, cents) }],
       ...(c.every ? { subscription_data: { metadata: meta, description: `${c.name}. Access key ${key}` } } : { customer_creation: 'always', payment_intent_data: { metadata: meta, description: `${c.name}. Access key ${key}` } }),
