@@ -32,6 +32,8 @@ await new Promise(r => stripe.listen(SP, r)); let w;
 try {
   w = await start({ STRIPE_API: STRIPE }); let a = new Browser();
   is('nothing on sale without a key', (await a.go('/api/config')).open, false); is('plants stay free then', await a.plant(), 200); is('buying is refused then', (await a.go('/api/buy', { product: 'jobs' })).s, 503);
+  const { default: worker } = await import('./worker.js'), at = async u => { const r = await worker.fetch(new Request(u), { ASSETS: { fetch: async () => new Response('page') } }, {}); return r.headers.get('location') || r.status; };
+  is('www and http lead to the one address', [await at('http://www.operatorarena.com/programs/'), await at('http://operatorarena.com/'), await at('https://operatorarena.com/')], ['https://operatorarena.com/programs/', 'https://operatorarena.com/', 200]);
   is('source is not served', [(await a.go('/server/worker.js')).s, (await a.go('/wrangler.jsonc')).s, (await a.go('/.git/config')).s], [404, 404, 404]); await stop(w);
 
   w = await start(ON); a = new Browser(); const c = await a.go('/api/config');

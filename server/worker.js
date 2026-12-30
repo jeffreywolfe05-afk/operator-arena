@@ -229,7 +229,7 @@ const API = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), m = url.pathname.match(/^\/api\/([a-z]+)$/);
-    if (url.hostname === 'www.operatorarena.com') { url.hostname = 'operatorarena.com'; return Response.redirect(url.href, 301); } // scores are kept per address, so there is one address
+    if (PUBLIC_HOSTS.includes(url.hostname) && (url.protocol === 'http:' || url.hostname !== PUBLIC_HOSTS[0])) { url.protocol = 'https:'; url.hostname = PUBLIC_HOSTS[0]; return Response.redirect(url.href, 301); } // scores are kept per address, so there is one address
     if (url.pathname.startsWith('/api/')) {
       try { const f = m && API[request.method + ' ' + m[1]]; if (!f) throw new Oops('Not found', 404); return await f(request, env, url, ctx); }
       catch (e) { if (e instanceof Oops) return json({ error: e.message }, e.status); console.error(e.stack || e.message); return json({ error: 'Something went wrong on our side. You were not charged by this step. Try again in a minute.' }, 500); }
