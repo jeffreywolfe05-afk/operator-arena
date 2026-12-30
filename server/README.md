@@ -19,7 +19,7 @@ The site makes its own products, prices and webhook in Stripe.
 ## Day to day, all in Stripe
 
 - **Refund:** refund the whole payment. The access ends by itself, and refunding the current payment of a subscription also cancels it. A partial refund changes nothing.
-- **College that pays by invoice:** make a one-time (not recurring) invoice for the product "Operator Arena for one college program". Managed Payments does not cover these invoices, so sales tax on them is yours to sort out. When it is paid, the customer in Stripe gets an `access_key` under Metadata, good for a year. Send it to them.
+- **College that pays by invoice:** make a one-time (not recurring) invoice for the product "Operator Arena for one college program". Type the price yourself, because Stripe starts it at $0. If they pay by check, use More actions > Mark as paid. Managed Payments does not cover these invoices, so sales tax on them is yours to sort out. When it is paid, the customer in Stripe gets an `access_key` under Metadata, good for a year. Send it to them.
 - **Lost key:** open the payment or subscription. The access key is in its description and metadata.
 - **Discount:** make a promotion code. Checkout has a box for it.
 
