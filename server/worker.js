@@ -10,12 +10,12 @@
 
 const DAY = 86400, STRIPE_VERSION = '2026-12-16.endive';
 const PUBLIC_HOSTS = ['operatorarena.com', 'www.operatorarena.com'];
-// cents, US dollars. every: how often it renews; days: a single payment that runs out; devices: how many can use one key
+// tax: Stripe's category, online software for personal or business use; Stripe adds and files the sales tax. cents, US dollars. every: how often it renews; days: a single payment that runs out; devices: how many can use one key
 export const CATALOG = {
-  jobs: { of: 'arena_pass', name: 'Operator Arena 30-day pass', text: 'All seven plants and the Instrument Shop for 30 days. Does not renew.', cents: 2900, days: 30, devices: 5 },
-  proMonth: { of: 'arena_pro', name: 'Operator Arena Pro', text: 'All seven plants and the Instrument Shop. Renews until you cancel.', cents: 999, every: 'month', devices: 5 },
-  proYear: { of: 'arena_pro', name: 'Operator Arena Pro', text: 'All seven plants and the Instrument Shop. Renews until you cancel.', cents: 7900, every: 'year', devices: 5 },
-  colleges: { of: 'arena_college', name: 'Operator Arena for one college program', text: 'Every student and instructor of one program, for one year.', cents: 490000, founding: { cents: 290000, first: 5 }, every: 'year', devices: 2000 }
+  jobs: { of: 'arena_pass', tax: 'txcd_10103000', name: 'Operator Arena 30-day pass', text: 'All seven plants and the Instrument Shop for 30 days. Does not renew.', cents: 2900, days: 30, devices: 5 },
+  proMonth: { of: 'arena_pro', tax: 'txcd_10103000', name: 'Operator Arena Pro', text: 'All seven plants and the Instrument Shop. Renews until you cancel.', cents: 999, every: 'month', devices: 5 },
+  proYear: { of: 'arena_pro', tax: 'txcd_10103000', name: 'Operator Arena Pro', text: 'All seven plants and the Instrument Shop. Renews until you cancel.', cents: 7900, every: 'year', devices: 5 },
+  colleges: { of: 'arena_college', tax: 'txcd_10103001', name: 'Operator Arena for one college program', text: 'Every student and instructor of one program, for one year.', cents: 490000, founding: { cents: 290000, first: 5 }, every: 'year', devices: 2000 }
 };
 const PAID = /^\/(lng|nh3|chem|h2|off|nuc)(\/.*)?$/;
 const EVENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'customer.subscription.updated', 'customer.subscription.deleted', 'charge.refunded', 'charge.dispute.created', 'invoice.paid'];
@@ -66,13 +66,13 @@ async function once(env, what, make) {
   const name = `${await account(env)} ${what}`, had = await one(env, 'SELECT value FROM settings WHERE name = ?', name); if (had) return had.value;
   const value = await make(name); await run(env, 'INSERT OR IGNORE INTO settings (name, value) VALUES (?, ?)', name, value); return value;
 }
-const product = (env, id) => once(env, 'product ' + CATALOG[id].of, async () => {
-  const c = CATALOG[id]; try { return (await stripe(env, 'GET', 'products/' + c.of)).id; } catch (e) { if (e.code !== 404) throw e; }
-  return (await stripe(env, 'POST', 'products', { id: c.of, name: c.name, description: c.text })).id;
+const product = (env, id) => once(env, `product ${CATALOG[id].of} ${CATALOG[id].tax}`, async () => {
+  const c = CATALOG[id]; try { return (await stripe(env, 'POST', 'products/' + c.of, { tax_code: c.tax })).id; } catch (e) { if (e.code !== 404) throw e; }
+  return (await stripe(env, 'POST', 'products', { id: c.of, name: c.name, description: c.text, tax_code: c.tax })).id;
 });
 const price = (env, id, cents) => once(env, `price ${id} ${cents}`, async () => {
   const c = CATALOG[id], key = `arena_${id}_${cents}`, had = await stripe(env, 'GET', 'prices', { lookup_keys: [key], active: true }); if (had.data?.length) return had.data[0].id;
-  return (await stripe(env, 'POST', 'prices', { product: await product(env, id), currency: 'usd', unit_amount: cents, lookup_key: key, ...(c.every ? { recurring: { interval: c.every } } : {}) })).id;
+  return (await stripe(env, 'POST', 'prices', { product: await product(env, id), currency: 'usd', unit_amount: cents, tax_behavior: 'exclusive', lookup_key: key, ...(c.every ? { recurring: { interval: c.every } } : {}) })).id;
 });
 // Stripe tells this address about payments, renewals, refunds, disputes and paid invoices. The site registers itself.
 const hook = (env, origin) => origin.startsWith('http://') && !env.STRIPE_API ? null : // on a developer's machine Stripe has no way in
@@ -169,14 +169,13 @@ const API = {
     sameSite(request, url); mustOpen(env, url); await slow(request, env, 'buy');
     const id = (await request.json().catch(() => ({}))).product, c = typeof id === 'string' && Object.hasOwn(CATALOG, id) ? CATALOG[id] : null; if (!c) throw new Oops('Pick something to buy first.');
     await hook(env, url.origin);
-    const cents = await centsNow(env, id), key = newKey(), billing = newBilling(), meta = { product: id, access_key: key };
+    await product(env, id); const cents = await centsNow(env, id), key = newKey(), billing = newBilling(), meta = { product: id, access_key: key };
     const s = await stripe(env, 'POST', 'checkout/sessions', {
       mode: c.every ? 'subscription' : 'payment', integration_identifier: 'hosted_web_0001', ui_mode: 'hosted_page', origin_context: 'web', // as in Stripe's integration plan
-      managed_payments: { enabled: false }, // Stripe can turn this on by default for an account; it adds a fee and refuses custom_text
+      managed_payments: { enabled: true }, // Stripe is the seller of record: it adds, files and pays the sales tax, for a fee
       client_reference_id: key, metadata: meta, allow_promotion_codes: true,
       line_items: [{ quantity: 1, price: await price(env, id, cents) }],
       ...(c.every ? { subscription_data: { metadata: meta, description: `${c.name}. Access key ${key}` } } : { customer_creation: 'always', payment_intent_data: { metadata: meta, description: `${c.name}. Access key ${key}` } }),
-      custom_text: { submit: { message: `By paying you agree to the terms and refund policy at ${url.origin}/legal/` } },
       success_url: url.origin + '/pass/?paid={CHECKOUT_SESSION_ID}', cancel_url: url.origin + '/programs/index.html'
     }, 'buy ' + key);
     await run(env, `INSERT INTO passes (key, billing, product, cents, session, live, status, created) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`, key, billing, id, cents, s.id, live(env), now());
